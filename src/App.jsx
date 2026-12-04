@@ -336,7 +336,7 @@ function Doodl() {
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
    {screen==='home'&&<div className="screen home-screen">
  {!groups.length?<div className="new-player-home">
-  <h1>Draw something<br/>together.</h1>
+  <h1>Just draw.</h1>
   <p>Draw a little every day, with your people. No sign-in needed.</p>
   <div className="welcome-art"><ThemeCover index={11}/><ThemeCover index={0}/><ThemeCover index={7}/></div>
   <Btn icon={Plus} onClick={()=>setModal('create')}>Create room</Btn>
