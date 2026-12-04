@@ -1,6 +1,6 @@
-# AGENTS.md — Doodl, Tarun branch
+# AGENTS.md — Doodl, shared main branch
 
-Work only on the **Tarun** branch. Never merge into main without review from both Madison and Esha.
+All three teammates work on **main**. Before making changes, run `git switch main` and `git pull --ff-only origin main` from a clean working tree. Coordinate overlapping edits, run `npm test` and `npm run build`, commit small scoped changes, and push normally. Never force-push main or discard teammates' commits. If a push is rejected, fetch and reconcile the changes before retrying.
 
 ## Product
 Mobile-first private drawing game for teens aged 14–18. Each day a private circle gets one theme; each member gets a different subprompt, draws between 7 AM and 7 PM (5–10 min with pause), votes 7 PM–7 AM, sees scores and a group artwork at 7 AM. Members can chat, comment and optionally share their collective artwork. Sharing requires explicit per-member consent; never share automatically. Friend search is not public.
@@ -15,7 +15,7 @@ Mobile-first private drawing game for teens aged 14–18. Each day a private cir
 - \`README.md\`: integration requirements, launch blockers and QA checklist.
 
 ## Critical constraints
-- A dedicated Doodl Supabase project is connected to the Tarun preview. Anonymous Sign-Ins are enabled and a guest identity was created. Do not claim multiplayer is verified until two-device tests pass.
+- A dedicated Doodl Supabase project is connected to the Doodl deployment. Anonymous Sign-Ins are enabled and a guest identity was created. Do not claim multiplayer is verified until two-device tests pass.
 - Do not modify other existing Supabase apps, databases, or infrastructure.
 - Never include a Supabase secret/service-role key in browser code. Only use VITE_SUPABASE_PUBLISHABLE_KEY.
 - RLS membership and time gating are enforced on the server; never bypass to make a demo look good.

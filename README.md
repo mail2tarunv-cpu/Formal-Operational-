@@ -1,10 +1,10 @@
 # Doodl — guest drawing rooms
 
-**Branch:** Tarun (do not merge into main without Madison and Esha's review)
+**Branch:** `main` — shared by Tarun, Esha and Madison.
 
 Doodl is a private, mobile-first creative drawing game for ages 14–18.
 
-This branch replaces the old browser-only demo with code for a real multi-user app. **Do not call the deployment finished until a dedicated Supabase project has been provisioned, the migration has been applied, live credentials are connected, and the security/UX checks below pass.** The Tarun preview has a dedicated connected Supabase backend; anonymous guests and room creation have been observed, but complete three-device gameplay remains unverified.
+The application replaces the old browser-only demo with code for a real multi-user app. **Do not call the deployment finished until a dedicated Supabase project has been provisioned, the migration has been applied, live credentials are connected, and the security/UX checks below pass.** Doodl has a dedicated connected Supabase backend; anonymous guests and room creation have been observed, but complete three-device gameplay remains unverified.
 
 ## Built into the app
 
@@ -19,15 +19,15 @@ This branch replaces the old browser-only demo with code for a real multi-user a
 - Report content, block members' messages, leave or delete circles; private artwork files with signed URLs.
 - Mobile-width UI and installable manifest.
 
-## Backend connection (Tarun preview only)
+## Backend connection
 
 1. Doodl has a dedicated Supabase project (`efhibksyoztceeyvfysn`).
 2. The initial [database migration](supabase/migrations/20261122_doodl_initial.sql) has been applied.
-3. The following are configured in Vercel for the `Tarun` branch preview:
+3. The following public browser variables are required in Vercel for the shared `main` production deployment:
    - \`VITE_SUPABASE_URL\` = your new Supabase project URL
    - \`VITE_SUPABASE_PUBLISHABLE_KEY\` = its **publishable** API key (never secret/service role)
 4. **Required:** enable `Anonymous Sign-Ins` in [Supabase → Authentication → Providers](https://supabase.com/dashboard/project/efhibksyoztceeyvfysn/auth/providers). Guest sessions do not use email redirects.
-5. Open the `Tarun` preview on separate devices. On one device create a room; on another use the invite code or link. Verify that membership, drawings and messages are isolated. Vercel preview access must also be configured for testers.
+5. Open the shared Doodl deployment on separate devices. On one device create a room; on another use the invite code or link. Verify that membership, drawings and messages are isolated. Vercel preview access must also be configured for testers.
 6. Review RLS, storage policies, SQL functions, email deliverability and age-appropriate moderation before letting teens use the app.
 
 The browser uses only the scoped Supabase **publishable** key. Never expose the service role or secret keys.
@@ -37,7 +37,8 @@ The browser uses only the scoped Supabase **publishable** key. Never expose the 
 \`\`\`bash
 git clone https://github.com/mail2tarunv-cpu/Formal-Operational-.git
 cd Formal-Operational-
-git switch Tarun
+git switch main
+git pull --ff-only origin main
 npm install
 cp .env.example .env.local
 # supply your dedicated Supabase publishable credentials
@@ -57,7 +58,7 @@ Production build: \`npm run build\`.
 
 ## Workflow
 
-- Push only to \`Tarun\`; Madison and Esha continue independently.
+- Everyone works on `main`. Pull the latest version before editing, coordinate overlapping changes, run `npm test` and `npm run build`, and push small commits. Never force-push `main`. If a push is rejected, fetch and reconcile the changes before retrying.
 - Work from \`AGENTS.md\` and report real versus unverified features accurately.
 - Never put private group drawings or member data in public storage buckets.
 
