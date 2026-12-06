@@ -1,4 +1,4 @@
-# AGENTS.md — Doodl, shared main branch
+# AGENTS.md — Doodl Connect, shared main branch
 
 All three teammates work on **main**. Before making changes, run `git switch main` and `git pull --ff-only origin main` from a clean working tree. Coordinate overlapping edits, run `npm test` and `npm run build`, commit small scoped changes, and push normally. Never force-push main or discard teammates' commits. If a push is rejected, fetch and reconcile the changes before retrying.
 

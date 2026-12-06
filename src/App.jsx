@@ -51,7 +51,7 @@ function Modal({title,subtitle,onClose,children}){
 function Waiting({message='Loading your circle…'}){return <div className="center-message"><div className="spinner"/><p>{message}</p></div>}
 function SetupRequired(){return <div className="setup-page">
  <div className="setup-mark"><Pencil size={30}/></div>
- <div className="eyebrow">DOODL / PROJECT SETUP</div>
+ <div className="eyebrow">DOODL CONNECT / PROJECT SETUP</div>
  <h1>The app is ready for its database.</h1>
  <p>Accounts, private circles, messages, drawings and votes need one dedicated Supabase project. The Vercel deployment does not have a database attached yet.</p>
  <div className="setup-checks">
@@ -78,7 +78,7 @@ function startGuestSession(){
 }
 function GuestUnavailable({error,onRetry}){
  return <main className="guest-unavailable">
-  <span className="wordmark">doodl<span>.</span></span>
+  <span className="wordmark">doodl connect</span>
   <div className="guest-unavailable-content"><div className="guest-unavailable-icon"><UsersRound size={29}/></div>
    <h1>Couldn't connect.</h1>
    <p>Check your connection and try again. You don't need an account to play.</p>
@@ -95,7 +95,7 @@ function composeArtwork(theme,members,submissions){
    if(!available.length||available.some(x=>!x.url))throw new Error('One or more drawings could not load. Refresh and try again.');
    const canvas=document.createElement('canvas');const c=canvas.getContext('2d');
    canvas.width=1080;canvas.height=1350;c.fillStyle='#f4f0ea';c.fillRect(0,0,1080,1350);
-   c.fillStyle='#1d1e20';c.font='bold 24px Arial';c.fillText('DOODL / MADE TOGETHER',62,78);
+   c.fillStyle='#1d1e20';c.font='bold 24px Arial';c.fillText('DOODL CONNECT / MADE TOGETHER',62,78);
    c.font='bold 50px Arial';c.fillText(theme.name,62,151);c.fillStyle='#d96f5e';c.fillRect(62,180,956,4);
    const cols=available.length===1?1:2;const rows=Math.ceil(available.length/cols);
    const cellW=(956-(cols-1)*14)/cols,cellH=Math.min(956,(995-(rows-1)*14)/rows);
@@ -108,7 +108,7 @@ function composeArtwork(theme,members,submissions){
     const scale=Math.min(cellW/img.width,cellH/img.height);const w=img.width*scale,h=img.height*scale;
     c.drawImage(img,x+(cellW-w)/2,y+(cellH-h)/2,w,h);img.close?.();
    }
-   c.fillStyle='#242526';c.font='24px Arial';c.fillText('Made by '+available.length+' '+(available.length===1?'artist':'artists')+' · Doodl',62,1287);
+   c.fillStyle='#242526';c.font='24px Arial';c.fillText('Made by '+available.length+' '+(available.length===1?'artist':'artists')+' · Doodl Connect',62,1287);
    canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not export artwork')),'image/png');
   }catch(e){reject(e)}
  });
@@ -268,9 +268,9 @@ function Doodl() {
   const invite=new URL(window.location.href);
   invite.pathname='/';invite.hash='';
   invite.searchParams.set('join',group.invite_code);
-  const message='Join my Doodl circle, '+group.name+'. Code: '+group.invite_code;
+  const message='Join my Doodl Connect circle, '+group.name+'. Code: '+group.invite_code;
   try{
-   if(navigator.share)await navigator.share({title:'Doodl · '+group.name,text:message,url:invite.toString()});
+   if(navigator.share)await navigator.share({title:'Doodl Connect · '+group.name,text:message,url:invite.toString()});
    else{await navigator.clipboard.writeText(invite.toString());alert('Invite link copied.')}
   }catch(e){if(e.name!=='AbortError')alert('Could not share. Copy the code instead.')}
  };
@@ -288,8 +288,8 @@ function Doodl() {
    else if(!canShareRound(round))return alert('Every contributing artist must approve sharing.');
    if(!(await canExportRound(round.id)))return alert('Sharing permission changed. Refresh your gallery.');
    const blob=await composeArtwork(THEMES[round.theme_index],members,round.submissions);
-   const file=new File([blob],'our-doodl.png',{type:'image/png'});
-   if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Our Doodl'});
+   const file=new File([blob],'our-doodl-connect.png',{type:'image/png'});
+   if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Our Doodl Connect'});
    else{const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);alert('Artwork saved.')}
    await refreshGroup(true);
   }catch(e){if(e.name!=='AbortError')handleError(e)}
@@ -329,7 +329,7 @@ function Doodl() {
  if(screen==='draw'&&group&&roomReady&&mine&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onClose={()=>switchTab('home')} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">
   
-  <header className="live-topbar"><button className="wordmark" onClick={()=>switchTab('home')}>doodl<span>.</span></button>
+  <header className="live-topbar"><button className="wordmark" onClick={()=>switchTab('home')}>doodl connect</button>
    <div className="live-top-actions"><button className="top-room-switch" onClick={()=>setModal('switch')} aria-label="Select room">{group?<><span>{group.name}</span><ChevronDown size={15}/></>:<><span>Rooms</span><Plus size={15}/></>}</button><button className="avatar-button" onClick={()=>switchTab('settings')} aria-label="Profile"><Avatar profile={profile} size={34}/></button></div>
   </header>
   <main className="live-scroll">
@@ -395,7 +395,7 @@ function Doodl() {
      <div className="setting-item"><Shield size={19}/><div><strong>Private circles</strong><small>Your content is only available to members of your circles.</small></div></div>
      
      <div className="guest-device-note"><LockKeyhole size={18}/><p>This browser remembers your guest profile. Clearing browser data loses your original player. Joining with a code from another browser creates a separate player.</p></div>
-    </div><p className="helper-note">Doodl does not provide public user discovery. Never share private group codes publicly.</p>
+    </div><p className="helper-note">Doodl Connect does not provide public user discovery. Never share private group codes publicly.</p>
    </div>}
   </main>
   {groups.length>0&&<nav className="live-tabs" aria-label="Primary navigation">{[

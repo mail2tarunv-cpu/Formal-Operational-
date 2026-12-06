@@ -1,5 +1,5 @@
 self.addEventListener('push',event=>{
- let data={title:'Your Doodl is ready',body:'Check in with your circle.',url:'/'};
+ let data={title:'Your Doodl Connect is ready',body:'Check in with your circle.',url:'/'};
  try{if(event.data)data={...data,...event.data.json()}}catch{}
  event.waitUntil(self.registration.showNotification(String(data.title).slice(0,100),{
   body:String(data.body).slice(0,180),

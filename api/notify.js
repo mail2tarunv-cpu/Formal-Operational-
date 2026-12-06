@@ -31,7 +31,7 @@ export default async function handler(req,res){
    const {count, error:countErr}=await db.from('circle_members').select('*',{count:'exact',head:true}).eq('user_id',s.user_id);
    if(countErr||!count)continue;
    const payload=JSON.stringify(hour===7
-    ?{title:'Your daily doodle is ready',body:'Open Doodl and see your prompt.',tag:'daily-prompt',url:'/'}
+    ?{title:'Your daily doodle is ready',body:'Open Doodl Connect and see your prompt.',tag:'daily-prompt',url:'/'}
     :{title:'Voting just opened',body:'Choose your favorite drawing before 7 AM.',tag:'daily-vote',url:'/'});
    try{
     await webpush.sendNotification({endpoint:s.endpoint,keys:{auth:s.auth,p256dh:s.p256dh}},payload,{TTL:3600});

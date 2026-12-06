@@ -9,7 +9,7 @@ export const supabase = backendConfigured ? createClient(
 ) : null;
 
 export function requireClient() {
-  if (!supabase) throw new Error('Doodl needs a dedicated Supabase project connected to Vercel.');
+  if (!supabase) throw new Error('Doodl Connect needs a dedicated Supabase project connected to Vercel.');
   return supabase;
 }
 

@@ -1,8 +1,8 @@
-# Doodl — guest drawing rooms
+# Doodl Connect — guest drawing rooms
 
 **Branch:** `main` — shared by Tarun, Esha and Madison.
 
-Doodl is a private, mobile-first creative drawing game for ages 14–18.
+Doodl Connect is a private, mobile-first creative drawing game for ages 14–18.
 
 The application replaces the old browser-only demo with code for a real multi-user app. **Do not call the deployment finished until a dedicated Supabase project has been provisioned, the migration has been applied, live credentials are connected, and the security/UX checks below pass.** Doodl has a dedicated connected Supabase backend; anonymous guests and room creation have been observed, but complete three-device gameplay remains unverified.
 
