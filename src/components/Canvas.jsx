@@ -11,8 +11,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  });
  const [sessionInfo,setSessionInfo]=useState(session||null);
  const [seconds,setSeconds]=useState(()=>remaining(session?.deadline));
- const [duration,setDuration]=useState(7);
- const [showPrompt,setShowPrompt]=useState(false),[busy,setBusy]=useState(false);
+  const [showPrompt,setShowPrompt]=useState(false),[busy,setBusy]=useState(false);
  const node=useRef(null),active=useRef(null),raf=useRef(0),uploading=useRef(false),autoAttempt=useRef(false),activePointer=useRef(null);
  const[uploadError,setUploadError]=useState('');
  const commit=useCallback(patch=>setState(s=>({...s,...patch})),[]);
@@ -74,7 +73,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const start=async()=>{
   if(sessionInfo){commit({paused:false});return}
   setBusy(true);
-  try{const next=await onStartSession(duration*60);setSessionInfo(next);setSeconds(remaining(next.deadline));commit({paused:false});}
+  try{const next=await onStartSession(10*60);setSessionInfo(next);setSeconds(remaining(next.deadline));commit({paused:false});}
   catch(err){onMessage(err.message||'Could not start drawing.')}
   finally{setBusy(false)}
  };
@@ -100,20 +99,17 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
    <button className="draw-prompt-link" onClick={()=>setShowPrompt(true)}><Eye size={17}/> Prompt</button>
   </header>
   <div className="draw-main">
-   <div className="draw-intro"><h1>{prompt.label}</h1>{!sessionInfo&&<p>{prompt.description}</p>}</div>
-   <div className="draw-canvas">
+   <div className="draw-intro"><h1>{prompt.label}</h1></div>
+   <div className="draw-stage"><div className="draw-canvas">
     <canvas ref={node} width={900} height={900} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="Drawing canvas" style={{touchAction:'none'}} />
     {(!sessionInfo||state.paused||ended)&&<div className="draw-screen-cover">
       <div className="draw-cover-icon">{ended?<Clock3 size={28}/>:state.paused&&sessionInfo?<Pause size={28}/>:<Pencil size={28}/>}</div>
       <h2>{ended?"Time's up":sessionInfo?'Resume your drawing':'Ready to draw?'}</h2>
-      <p>{ended?(busy?'Saving your drawing…':uploadError||'Your drawing time is over. You can save a local copy.') :sessionInfo?'Your draft is saved. The clock keeps running.':'Choose your drawing time. The clock starts when you tap below.'}</p>
-      {!sessionInfo&&<div className="duration-choices" aria-label="Choose drawing time">
-       {[5,7,10].map(n=><button key={n} className={duration===n?'active':''} aria-pressed={duration===n} onClick={()=>setDuration(n)}>{n} min</button>)}
-      </div>}
+      <p>{ended?(busy?'Saving your drawing…':uploadError||'Your drawing time is over. You can save a local copy.') :sessionInfo?'Your draft is saved. The clock keeps running.':'You have 10 minutes. The clock starts when you tap below.'}</p>
       {!ended&&<button className="cta" onClick={start} disabled={busy}>{busy?'Starting…':sessionInfo?'Keep drawing':'Start drawing'} <Play size={17}/></button>}
       {ended&&!busy&&<><button className="cta" disabled={!state.strokes.length} onClick={downloadDraft}>Save a copy</button><button className="draw-pause" onClick={onClose}>Back to Today</button></>}
      </div>}
-   </div>
+   </div></div>
    <div className="draw-tools" aria-label="Drawing tools">
     <div className="tools-top">
      <div className="draw-tool-mode">
@@ -127,7 +123,6 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
    {existing&&<p className="draw-note">Submitting again replaces your previous drawing for this round.</p>}
    {uploadError&&<p className="draw-note" role="alert">{uploadError}</p>}
    <button className="draw-submit" onClick={submit} disabled={!state.strokes.length||busy||!sessionInfo||(ended&&!uploadError)}>{busy?'Uploading…':'Submit drawing'} <Check size={18}/></button>
-   <p className="draw-footnote">Only your circle can see this drawing after the reveal opens.</p>
   </div>
   {showPrompt&&<div className="sheet-overlay" onClick={e=>e.target===e.currentTarget&&setShowPrompt(false)}><div className="sheet"><div className="sheet-head"><h2>Your part</h2><button onClick={()=>setShowPrompt(false)}><X size={20}/></button></div><div className="sheet-inner"><span className="eyebrow">{theme.name}</span><h3>{prompt.label}</h3><p>{prompt.description}</p><button className="cta" onClick={()=>setShowPrompt(false)}>Back to drawing</button></div></div></div>}
  </section>;

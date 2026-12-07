@@ -13,7 +13,7 @@ test('main app has only three navigation tabs',()=>{
 test('drawing timer is backed by Supabase session RPC',()=>{
  const canvas=read('src/components/Canvas.jsx');
  const data=read('src/lib/data.js');
- assert.ok(canvas.includes('onStartSession(duration*60)'));
+ assert.ok(canvas.includes('onStartSession(10*60)'));
  assert.ok(canvas.includes('remaining(sessionInfo.deadline)'));
  assert.ok(data.includes("rpc('start_drawing_session'"));
 });
