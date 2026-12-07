@@ -210,3 +210,6 @@ export async function toggleReaction(submissionId,emoji) {
 export async function listReactions(submissionId) {
   return check(await client().rpc('list_reactions',{p_submission_id:submissionId}));
 }
+export async function duoLeaderboard(circleId) {
+  return check(await client().rpc('duo_leaderboard',{p_circle_id:circleId}));
+}

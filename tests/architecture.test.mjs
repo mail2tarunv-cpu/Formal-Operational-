@@ -86,3 +86,8 @@ test('1-on-1 rounds award the same points for each submitted doodle',()=>{
  const m=read('supabase/migrations/20261207120000_doodl_duo_points.sql');
  assert.ok(m.includes("c.kind = 'duo'")&&m.includes('user_points'));
 });
+test('1-on-1 leaderboard is member-only and shows chat and total points',()=>{
+ const m=read('supabase/migrations/20261207130000_doodl_duo_leaderboard.sql');
+ assert.ok(m.includes('is_circle_member(p_circle_id)')&&m.includes('chat_points')&&m.includes('total_points'));
+ assert.ok(read('src/lib/data.js').includes("rpc('duo_leaderboard'"));
+});

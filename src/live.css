@@ -725,3 +725,16 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 .doodle-compose{flex:0 0 auto;position:static;border:0;padding:6px 0 0}
 .doodle-compose input{border-radius:24px}
 .doodle-compose button{width:auto;height:auto;background:transparent;color:var(--ink);border-radius:0;font-weight:800;font-size:14px;padding:0 8px}
+
+/* 14a One-on-one leaderboard */
+.duo-board{box-sizing:border-box;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.duo-board h2{margin:6px 0 0;font-size:20px;font-weight:800}
+.duo-board .room-note{margin:0;text-align:left}
+.duo-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px}
+.duo-row.leader{background:var(--panel)}
+.duo-row .rank{font-size:18px;width:14px;color:var(--muted)}
+.duo-row.leader .rank{color:var(--ink)}
+.duo-name{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.duo-name strong{font-size:16px}
+.total-pill{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;border:1px solid var(--muted);color:var(--muted)}
+.total-pill.you{background:var(--ink);border-color:var(--ink);color:#121212}
