@@ -433,7 +433,7 @@ function Doodl() {
  };
  const onSubmit=async blob=>{
   await submitDrawing(board.round.id,group.id,user.id,blob,mySubmission?.storage_path);
-  await refreshGroup(true);setScreen('room');alert('Drawing saved.');
+  await refreshGroup(true);setScreen('room');alert('Doodle submitted.');
  };
  const vote=async item=>{
   if(mode!=='trio')return;
@@ -529,7 +529,7 @@ function Doodl() {
  if(!backendConfigured)return <SetupRequired/>;
  if(user===undefined)return <Waiting message="Opening your studio…"/>;
  if(!user)return <GuestUnavailable error={guestError} onRetry={bootGuest}/>;
- if(screen==='draw'&&group&&roomReady&&mine&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onPauseSession={()=>pauseDrawingSession(board.round.id)} onResumeSession={()=>resumeDrawingSession(board.round.id)} onClose={()=>{switchTab('room');refreshGroup(true)}} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
+ if(screen==='draw'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onPauseSession={()=>pauseDrawingSession(board.round.id)} onResumeSession={()=>resumeDrawingSession(board.round.id)} onClose={()=>{switchTab('room');refreshGroup(true)}} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">
   
   <main className="live-scroll">
@@ -556,7 +556,7 @@ function Doodl() {
     <div className="room-tiles">{members.map(m=>{const sub=board.submissions.find(s=>s.user_id===m.user_id),st=sub?'done':stateOf(m.user_id);return <div key={m.user_id}>
      <button type="button" className={'room-tile'+(st==='not_started'?' empty':'')} disabled={!sub} onClick={()=>sub&&openDrawing(sub)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' drawing space'}>{sub?.url?<img src={sub.url} alt=""/>:st==='done'?<LockKeyhole size={20}/>:st==='drawing'?<Pencil size={20}/>:null}</button>
      <strong>{m.user_id===user.id?'You':m.profile.display_name}</strong><small>{label[st]}</small></div>})}</div>
-    {phase==='drawing'?(drawingExpired&&!mySubmission?<p className="room-note">Drawing time ended. Your next prompt opens with the next round.</p>:<Btn className="room-action" onClick={()=>switchTab('draw')} disabled={!roomReady||!mine}>{mySubmission?'Edit your doodle':board.session?'Continue doodling':'Start doodling'}</Btn>):
+    {phase==='drawing'?(drawingExpired&&!mySubmission?<p className="room-note">Drawing time ended. Your next prompt opens with the next round.</p>:<Btn className="room-action" onClick={()=>switchTab('draw')} disabled={!roomReady||!mine||Boolean(mySubmission)}>{mySubmission?'Doodle submitted':board.session?'Continue doodling':'Start doodling'}</Btn>):
      phase==='voting'||phase==='revealed'?<Btn className="room-action" onClick={()=>switchTab('gallery')}>{phase==='voting'?'View and vote':'See the reveal'}</Btn>:null}
    </div>
    

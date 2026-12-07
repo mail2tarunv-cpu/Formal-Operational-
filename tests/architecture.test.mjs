@@ -65,3 +65,9 @@ test('doodle timer pauses and resumes on the server',()=>{
  assert.ok(data.includes("rpc('pause_drawing_session'")&&data.includes("rpc('resume_drawing_session'"));
  assert.ok(read('src/components/Canvas.jsx').includes('Keep doodling'));
 });
+test('a submitted doodle cannot be edited or replaced',()=>{
+ const m=read('supabase/migrations/20261207080000_doodl_no_edit_after_submit.sql');
+ assert.ok(m.includes('drop policy if exists drawings_update'));
+ assert.ok(m.includes('revoke update on public.submissions from authenticated'));
+ assert.ok(!read('src/lib/data.js').includes("from('submissions').upsert"));
+});

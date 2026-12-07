@@ -128,9 +128,8 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
     <div className="draw-colors">{colors.map(color=><button key={color} aria-label={'Use color '+color} aria-pressed={state.color===color} className={state.color===color?'active':''} onClick={()=>commit({color,tool:state.tool==='eraser'?'pen':state.tool})} style={{backgroundColor:color}}/>)}<label className="custom-color" title="Custom color"><span>+</span><input type="color" aria-label="Custom color" value={state.color} onChange={e=>commit({color:e.target.value,tool:state.tool==='eraser'?'pen':state.tool})}/></label></div>
     <div className="size-row"><span>Brush size</span><input type="range" min="2" max="24" value={state.size} onChange={e=>commit({size:Number(e.target.value)})} aria-label="Brush size"/><span>{state.size}px</span></div>
    </div>
-   {existing&&<p className="draw-note">Submitting again replaces your previous drawing for this round.</p>}
    {uploadError&&<p className="draw-note" role="alert">{uploadError}</p>}
-   <button className="draw-submit" onClick={submit} disabled={!state.strokes.length||busy||!sessionInfo||(ended&&!uploadError)}>{busy?'Uploading…':'Submit doodle'} <Check size={18}/></button>
+   <button className="draw-submit" onClick={()=>{if(window.confirm('Submit your doodle? You can’t change it afterwards.'))submit()}} disabled={!state.strokes.length||busy||!sessionInfo||(ended&&!uploadError)}>{busy?'Uploading…':'Submit doodle'} <Check size={18}/></button>
   </div>
  </section>;
 }

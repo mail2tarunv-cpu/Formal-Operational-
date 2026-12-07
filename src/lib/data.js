@@ -83,9 +83,7 @@ export async function submitDrawing(round,circleId,userId,blob,oldPath) {
   const path=circleId+'/'+round+'/'+userId+'/'+crypto.randomUUID()+'.png';
   check(await client().storage.from('doodl-art').upload(path,blob,{contentType:'image/png',upsert:false}));
   try{
-    const saved=check(await client().from('submissions').upsert({round_id:round,user_id:userId,storage_path:path},
-      {onConflict:'round_id,user_id'}).select().single());
-    if(oldPath) client().storage.from('doodl-art').remove([oldPath]).catch(()=>{});
+    const saved=check(await client().from('submissions').insert({round_id:round,user_id:userId,storage_path:path}).select().single());
     return {...saved,url:await signedArtUrl(path)};
   }catch(e){
     await client().storage.from('doodl-art').remove([path]);
