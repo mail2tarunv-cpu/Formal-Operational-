@@ -92,10 +92,27 @@ function NewPlayerHome({onAdd,onJoin,onNotice}){
 }
 // Prototype-only invite code: stable per guest, but not unique and not backed by the database.
 const prototypeFriendCode=id=>'DOOD-'+String(1000+[...String(id||'0')].reduce((h,c)=>(h*31+c.charCodeAt(0))%9000,7)).padStart(4,'0');
-function AddFriend({myCode,onBack,onNotice}){
+// Prototype-only: there is no friends backend yet, so a valid code "adds" this placeholder friend.
+const PROTOTYPE_FRIEND={name:'Maya',points:485};
+function AddFriend({myCode,onBack,onChat,onNotice}){
  const[friendCode,setFriendCode]=useState('');
+ const[added,setAdded]=useState(null);
  const valid=/^DOOD-\d{4}$/.test(friendCode);
  const edit=v=>{const d=v.toUpperCase().replace(/[^A-Z0-9]/g,'');setFriendCode(d.startsWith('DOOD')?'DOOD'+(d.length>4?'-'+d.slice(4,8).replace(/\D/g,''):''):d.slice(0,4))};
+ if(added)return <div className="screen add-friend">
+  <div className="friend-toast" role="status"><Check size={18}/><span>{added.name} was added to your friends</span></div>
+  <div className="add-friend-head"><button type="button" className="back-btn" aria-label="Back" onClick={onBack}><ArrowLeft size={24}/></button><h1>Add a friend</h1></div>
+  <div className="friend-added">
+   <div className="friend-check" aria-hidden="true"><Check size={44} strokeWidth={3}/></div>
+   <h2>Friend added!</h2>
+   <div className="friend-card"><span className="friend-avatar" aria-hidden="true">{added.name[0]}</span><strong>{added.name}</strong><span className="friend-points">{added.points} pts</span></div>
+   <p>We let {added.name} know you added them. Start a chat to begin your first daily doodle.</p>
+  </div>
+  <div className="add-friend-actions">
+   <Btn onClick={()=>onChat(added)}>Start a chat with {added.name}</Btn>
+   <Btn secondary onClick={()=>{setAdded(null);setFriendCode('')}}>Add another friend</Btn>
+  </div>
+ </div>;
  return <div className="screen add-friend">
   <div className="add-friend-head"><button type="button" className="back-btn" aria-label="Back" onClick={onBack}><ArrowLeft size={24}/></button><h1>Add a friend</h1></div>
   <p className="add-friend-lead">Friends can only be added with an invite code, not by searching.</p>
@@ -106,7 +123,7 @@ function AddFriend({myCode,onBack,onNotice}){
   </section>
   <div className="or-divider"><span/><small>or</small><span/></div>
   <label className="add-friend-field"><small>Enter a friend's code</small><input className="field-input" value={friendCode} onChange={e=>edit(e.target.value)} placeholder="e.g. DOOD-1234" autoCapitalize="characters" autoComplete="off" maxLength={9} inputMode="text"/></label>
-  <Btn disabled={!valid} onClick={()=>onNotice("Adding friends isn't available yet.")}>Add friend</Btn>
+  <Btn disabled={!valid} onClick={()=>setAdded(PROTOTYPE_FRIEND)}>Add friend</Btn>
  </div>;
 }
 function Waiting({message='Loading your circle…'}){return <div className="center-message"><div className="spinner"/><p>{message}</p></div>}
@@ -411,7 +428,7 @@ function Doodl() {
   </header>}
   <main className="live-scroll">
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
-   {screen==='addfriend'&&<AddFriend myCode={prototypeFriendCode(user?.id)} onBack={()=>switchTab('home')} onNotice={alert}/>}
+   {screen==='addfriend'&&<AddFriend myCode={prototypeFriendCode(user?.id)} onBack={()=>switchTab('home')} onChat={f=>alert('Chats with friends are not available yet.')} onNotice={alert}/>}
    {screen==='home'&&<div className="screen home-screen">
  {!groups.length?<NewPlayerHome onAdd={()=>switchTab('addfriend')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/>:<>
   <div className="today-heading"><div className="today-date">{new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(now)}</div><h1>Today</h1><button className="room-members-shortcut" onClick={()=>setModal('members')}><UsersRound size={17}/>{members.length} / {group?.player_count} players <ChevronRight size={17}/></button></div>
