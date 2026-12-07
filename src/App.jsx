@@ -48,6 +48,13 @@ function Modal({title,subtitle,onClose,children}){
   </section>
  </div>;
 }
+function AppLoad(){return <main className="app-load" aria-label="Doodl Connect" aria-busy="true">
+ <div className="app-load-lockup">
+  <div className="app-load-icon" aria-hidden="true"><Pencil size={56} fill="currentColor" strokeWidth={1.5}/></div>
+  <h1>Doodl Connect</h1>
+  <p>Draw together, every day.</p>
+ </div>
+</main>}
 function Waiting({message='Loading your circle…'}){return <div className="center-message"><div className="spinner"/><p>{message}</p></div>}
 function SetupRequired(){return <div className="setup-page">
  <div className="setup-mark"><Pencil size={30}/></div>
@@ -122,6 +129,8 @@ function MemberPicker({circle,members,me,onReport,onBlock}){
 function Doodl() {
  const[user,setUser]=useState(undefined),[profile,setProfile]=useState(null);
  const[guestError,setGuestError]=useState('');
+ const[splashDone,setSplashDone]=useState(false);
+ useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),1800);return()=>clearTimeout(t)},[]);
  const[groups,setGroups]=useState([]),[groupId,setGroupId]=useState('');
  const[screen,setScreen]=useState('home'),[modal,setModal]=useState('');
  const[busy,setBusy]=useState(false),[error,setError]=useState(''),[toast,setToast]=useState('');
@@ -323,6 +332,7 @@ function Doodl() {
   try{await leaveCircle(group.id,group.owner_id===user.id);setModal('');setScreen('home');await refreshCircles();alert('Circle updated.')}
   catch(e){handleError(e)}
  };
+ if(!splashDone)return <AppLoad/>;
  if(!backendConfigured)return <SetupRequired/>;
  if(user===undefined)return <Waiting message="Opening your studio…"/>;
  if(!user)return <GuestUnavailable error={guestError} onRetry={bootGuest}/>;
