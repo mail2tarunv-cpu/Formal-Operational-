@@ -404,7 +404,7 @@ function Doodl() {
    try{
     const id=await createChat(kind==='one'?null:chatName,friendIds,Intl.DateTimeFormat().resolvedOptions().timeZone||'America/New_York');
     await loadChats();setGroupId(id);setChatWith('');setScreen('room');
-    alert(kind==='one'?'Invite sent. You can start once they accept.':'Invites sent. Friends join when they accept.');
+    if(kind!=='one')alert('Invites sent. Friends join when they accept.');
    }catch(e){handleError(e)}finally{setBusy(false)}
   };
   const respondInvite=async(invite,accept)=>{
