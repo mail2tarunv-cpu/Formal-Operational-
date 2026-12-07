@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('main app has only three navigation tabs',()=>{
  const app=read('src/App.jsx');
- for(const tab of ["label:'Today'","label:'Gallery'","label:'Chat'"])assert.ok(app.includes(tab),tab);
+ for(const tab of ["label:'Chats'","label:'Profile'","label:'Settings'"])assert.ok(app.includes(tab),tab);
+ assert.ok(!app.includes("label:'Today'"));
  assert.ok(!app.includes("screen==='circles'"));
  assert.ok(!app.includes("screen==='ranks'"));
  assert.ok(!app.includes("modal==='notifications'"));
@@ -35,4 +36,19 @@ test('friend list is a signed-in-only RPC that hides blocked people',()=>{
  assert.ok(m.includes('public.user_blocks'));
  assert.ok(m.includes('revoke execute on function public.list_friends() from public, anon'));
  assert.ok(read('src/lib/data.js').includes("rpc('list_friends'"));
+});
+
+test('chats are created from friends, need an accept step and retire room codes',()=>{
+ const m=read('supabase/migrations/20261207030000_doodl_chats.sql');
+ for(const name of ['create_chat','can_chat_with','chat_invites','respond_chat_invite','list_chats','list_chat_invites','mark_chat_read','post_round_results','You can only start chats with your friends'])assert.ok(m.includes(name),name);
+ for(const table of ['chat_invites','chat_reads'])assert.ok(m.includes('alter table public.'+table+' enable row level security'),table);
+ assert.ok(m.includes('revoke execute on function public.can_chat_with(uuid, uuid) from public, anon, authenticated'));
+ assert.ok(m.includes('revoke execute on function public.create_circle(text, integer, text) from authenticated'));
+ assert.ok(m.includes('revoke execute on function public.join_circle(text) from authenticated'));
+ assert.ok(m.includes('player_count between 1 and 4'));
+ assert.ok(m.includes("(kind = 'system') = (user_id is null)"));
+ const data=read('src/lib/data.js');
+ for(const rpc of ["rpc('create_chat'","rpc('list_chats'","rpc('list_chat_invites'","rpc('respond_chat_invite'","rpc('mark_chat_read'","rpc('chat_round_status'"])assert.ok(data.includes(rpc),rpc);
+ const app=read('src/App.jsx');
+ assert.ok(read('supabase/migrations/20261207040000_doodl_round_status.sql').includes('is_circle_member'));
 });

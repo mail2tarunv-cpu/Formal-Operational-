@@ -172,3 +172,28 @@ export function watchFriendships(userId,callback) {
 export async function listFriends() {
   return check(await client().rpc('list_friends'));
 }
+
+export async function listChats() {
+  return check(await client().rpc('list_chats'));
+}
+export async function listChatInvites() {
+  return check(await client().rpc('list_chat_invites'));
+}
+export async function createChat(name,friendIds,timezone) {
+  return check(await client().rpc('create_chat',{p_name:name||null,p_friend_ids:friendIds,p_timezone:timezone}));
+}
+export async function respondChatInvite(circleId,accept) {
+  return check(await client().rpc('respond_chat_invite',{p_circle_id:circleId,p_accept:accept}));
+}
+export async function markChatRead(circleId) {
+  return check(await client().rpc('mark_chat_read',{p_circle_id:circleId}));
+}
+export async function chatRoundStatus(roundId) {
+  return check(await client().rpc('chat_round_status',{p_round_id:roundId}));
+}
+export function watchChatInvites(userId,callback) {
+  const channel=client().channel('chat-invites-'+userId+'-'+crypto.randomUUID());
+  channel.on('postgres_changes',{event:'*',schema:'public',table:'chat_invites',filter:'invitee_id=eq.'+userId},callback);
+  channel.subscribe();
+  return ()=>{client().removeChannel(channel)};
+}

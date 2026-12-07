@@ -14,7 +14,8 @@ import {
  readProfile,updateProfile,allProfiles,uploadAvatar,readCircles,createCircle,joinCircle,leaveCircle,
  getMembers,loadRound,getPreviousRound,submitDrawing,castVote,approveSharing,leaderboard,listMessages,sendMessage,
  listComments,postComment,reportContent,blockUser,watchCircle,startDrawingSession,startQuickRound,canExportRound,listRoundHistory,getRoundDetails,listRoundVotes,listBlocks,
- myFriendCode,addFriendByCode,listFriends,pendingFriendNotices,markFriendNoticeSeen,watchFriendships
+ myFriendCode,addFriendByCode,listFriends,pendingFriendNotices,markFriendNoticeSeen,watchFriendships,
+ listChats,listChatInvites,createChat,respondChatInvite,markChatRead,chatRoundStatus,watchChatInvites
 } from './lib/data.js';
 
 const ThemeCover=({index,className='',alt=''})=><img className={'theme-cover '+className} src={themeImage(index)} alt={alt} decoding="async"/>;
@@ -91,6 +92,45 @@ function NewPlayerHome({onNewChat,onJoin,onNotice}){
   </div>
  </div>;
 }
+const clock=iso=>{if(!iso)return '';const d=new Date(iso);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString([],{month:'short',day:'numeric'})};
+const chatTitle=c=>c.kind==='duo'?(c.other_name||c.name):c.name;
+const needsDrawing=c=>c.phase==='drawing'&&c.has_part&&!c.has_drawn&&c.member_count>1;
+const needsVote=c=>c.phase==='voting'&&!c.has_voted&&c.player_count>=3&&c.member_count>1;
+function chatBadge(c){
+ if(c.unread_count>0)return{label:'New',n:c.unread_count};
+ if(needsVote(c))return{label:'Vote',n:1};
+ if(needsDrawing(c))return{label:'Draw',n:1};
+ return null;
+}
+function chatPreview(c,me){
+ if(!c.last_body)return c.member_count<2?'Waiting for friends to accept':'No messages yet';
+ const who=c.last_kind==='system'?'Doodl Connect':c.last_sender_id===me?'You':(c.last_sender_name||'Artist');
+ return who+': '+c.last_body;
+}
+function ChatsHome({me,chats,invites,onOpen,onNewChat,onNotice,onRespond,onStartDoodling,respondBusy}){
+ const waiting=chats.filter(needsDrawing);
+ return <div className="chats-home">
+  <div className="chats-head">
+   <div className="chats-title"><h1>Chats</h1></div>
+   <div className="chats-actions">
+    <button type="button" className="ring-btn bell-btn" aria-label="Chat invites" onClick={()=>invites.length?document.getElementById('chat-invites')?.scrollIntoView({behavior:'smooth'}):onNotice('No new activity.')}><Bell size={18} fill="currentColor"/>{invites.length>0&&<span className="bell-count">{invites.length}</span>}</button>
+    <button type="button" className="plus-btn" aria-label="New chat" onClick={onNewChat}><Plus size={22}/></button>
+   </div>
+  </div>
+  {waiting.length>0&&<div className="doodle-ready"><h2>Today’s doodle is ready!</h2><p>Respond by 7:00 PM. {waiting.length} {waiting.length===1?'chat is':'chats are'} waiting.</p><Btn onClick={()=>onStartDoodling(waiting[0])}>Start doodling</Btn></div>}
+  {invites.length>0&&<section id="chat-invites" className="chat-invites"><small>Chat invites</small>{invites.map(i=><div className="invite-row" key={i.circle_id}>
+   <span className="chat-avatar" aria-hidden="true">{(i.inviter_name||'?')[0]}</span>
+   <div><strong>{i.inviter_name}</strong><p>{i.kind==='duo'?'wants to start a 1-on-1 chat':'invited you to “'+i.name+'”'}</p></div>
+   <div className="invite-actions"><button type="button" className="decline" disabled={respondBusy} onClick={()=>onRespond(i,false)}>Decline</button><button type="button" className="accept" disabled={respondBusy} onClick={()=>onRespond(i,true)}>Accept</button></div>
+  </div>)}</section>}
+  <small className="your-chats">Your chats</small>
+  {chats.length===0?<p className="chats-none">No chats yet. Tap + to start one with a friend.</p>:<div className="chat-list">{chats.map(c=>{const b=chatBadge(c),title=chatTitle(c);return <button type="button" key={c.circle_id} className="chat-row" onClick={()=>onOpen(c)}>
+   <span className="chat-avatar" aria-hidden="true">{(title||'?')[0]}</span>
+   <span className="chat-main"><span className="chat-line"><strong>{title}</strong><time>{clock(c.last_at||c.created_at)}</time></span>
+    <span className="chat-line"><span className="chat-preview">{chatPreview(c,me)}</span>{b&&<span className="chat-badge"><i>{b.label}</i><b>{b.n}</b></span>}</span></span>
+  </button>})}</div>}
+ </div>;
+}
 function FriendResult({toast,title,heading,friend,text,primary,onPrimary,secondary,onSecondary,onBack}){
  return <div className="screen add-friend">
   <div className="friend-toast" role="status"><Check size={18}/><span>{toast}</span></div>
@@ -137,11 +177,11 @@ function AddFriend({onBack,onAdded,onChat,onNotice}){
   <Btn disabled={!valid||sending} onClick={submit}>{sending?'Adding…':'Add friend'}</Btn>
  </div>;
 }
-function NewChat({friends,startWith,onBack,onAddFriend,onStart}){
+function NewChat({friends,startWith,busy,onBack,onAddFriend,onStart}){
  const[kind,setKind]=useState('one');
  const[picked,setPicked]=useState(startWith?[startWith]:[]);
  const[chatName,setChatName]=useState('');
- const toggle=id=>setPicked(list=>kind==='one'?[id]:list.includes(id)?list.filter(x=>x!==id):list.length<4?[...list,id]:list);
+ const toggle=id=>setPicked(list=>kind==='one'?[id]:list.includes(id)?list.filter(x=>x!==id):list.length<3?[...list,id]:list);
  const choose=k=>{setKind(k);setPicked(list=>k==='one'?list.slice(0,1):list)};
  const first=friends.find(f=>f.friend_id===picked[0]);
  const ready=kind==='one'?picked.length===1:picked.length>=2&&chatName.trim().length>=2;
@@ -149,7 +189,7 @@ function NewChat({friends,startWith,onBack,onAddFriend,onStart}){
   <div className="add-friend-head"><button type="button" className="back-btn" aria-label="Back" onClick={onBack}><ArrowLeft size={24}/></button><h1>New chat</h1></div>
   <div className="chat-kind" role="group" aria-label="Chat type">{[['one','1-on-1'],['group','Group']].map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} className={kind===k?'active':''} onClick={()=>choose(k)}>{label}</button>)}</div>
   {kind==='group'&&<label className="add-friend-field"><small>Chat name</small><input className="field-input" value={chatName} onChange={e=>setChatName(e.target.value)} placeholder="Name your chat" maxLength={40}/></label>}
-  <div className="friends-head"><span>{kind==='one'?'Choose a friend':'Choose friends'}</span><span>{kind==='one'?'Pick 1 friend':picked.length+' of 4 selected'}</span></div>
+  <div className="friends-head"><span>{kind==='one'?'Choose a friend':'Choose friends'}</span><span>{kind==='one'?'Pick 1 friend':picked.length+' of 3 selected'}</span></div>
   <div className="friend-list">
    <button type="button" className="friend-row" onClick={onAddFriend}><span className="add-icon" aria-hidden="true"><Plus size={20}/></span><strong>Add a friend</strong><ChevronRight className="row-chevron" size={22} aria-hidden="true"/></button>
    {friends.map(f=>{const on=picked.includes(f.friend_id);return <button key={f.friend_id} type="button" className="friend-row" role={kind==='one'?'radio':'checkbox'} aria-checked={on} onClick={()=>toggle(f.friend_id)}>
@@ -158,7 +198,7 @@ function NewChat({friends,startWith,onBack,onAddFriend,onStart}){
    </button>})}
    {!friends.length&&<p className="friend-empty">No friends yet. Add one with an invite code.</p>}
   </div>
-  <div className="add-friend-actions"><Btn disabled={!ready} onClick={()=>onStart({kind,friendIds:picked,chatName:chatName.trim()})}>{kind==='one'?'Start chat'+(first?' with '+first.display_name:''):'Create chat'}</Btn></div>
+  <div className="add-friend-actions"><Btn disabled={!ready||busy} onClick={()=>onStart({kind,friendIds:picked,chatName:chatName.trim()})}>{kind==='one'?'Start chat'+(first?' with '+first.display_name:''):'Create chat'}</Btn></div>
  </div>;
 }
 function Waiting({message='Loading your circle…'}){return <div className="center-message"><div className="spinner"/><p>{message}</p></div>}
@@ -247,7 +287,7 @@ function Doodl() {
  const[historyBusy,setHistoryBusy]=useState(false),[sending,setSending]=useState(false);
  const chatEnd=useRef(null),chatScroll=useRef(null);
  const[newCircle,setNewCircle]=useState(''),[playerCount,setPlayerCount]=useState(3),[joinCode,setJoinCode]=useState('');
- const initialInvite=useMemo(()=>new URLSearchParams(window.location.search).get('join')?.toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,16)||'',[]);
+ const initialInvite='';
  const[message,setMessage]=useState(''),[comment,setComment]=useState(''),[selectedDrawing,setSelectedDrawing]=useState(null),[comments,setComments]=useState([]);
  const[displayName,setDisplayName]=useState(''),[now,setNow]=useState(new Date()),[avatarBusy,setAvatarBusy]=useState(false);
  const[reportTarget,setReportTarget]=useState(null),[reportReason,setReportReason]=useState('');
@@ -262,13 +302,14 @@ function Doodl() {
  useEffect(()=>{if(notifyDone&&friendNotices.length&&(screen==='home'||screen==='addfriend'))setScreen('friendjoined')},[notifyDone,friendNotices,screen]);
  const openNewChat=id=>{if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
  const dismissFriendNotice=async()=>{const n=friendNotices[0];if(n){try{await markFriendNoticeSeen(n.friend_id)}catch{}}setFriendNotices(l=>l.slice(1));setScreen('home')};
- const activeDrawingRef=useRef(null);
+ const[chats,setChats]=useState([]),[invites,setInvites]=useState([]),[chatsLoaded,setChatsLoaded]=useState(false),[respondBusy,setRespondBusy]=useState(false),[status,setStatus]=useState([]);
+  const activeDrawingRef=useRef(null);
  const group=groups.find(g=>g.id===groupId)||null;
  const board=loadedBoard?.round?.circle_id===groupId?loadedBoard:null;
  activeGroupRef.current=group?.id||'';
  const mode=gameMode(group?.player_count);
- const roomReady=Boolean(group&&board&&members.length===group.player_count);
- const canQuickStart=Boolean(group&&board&&group.owner_id===user?.id&&roomReady&&!board.round.quick_started_at&&!board.submissions.length);
+ const roomReady=Boolean(group&&board&&members.length>=Math.min(2,group.player_count));
+ const canQuickStart=Boolean(group&&board&&group.owner_id===user?.id&&roomReady&&members.length===group.player_count&&!board.round.quick_started_at&&!board.submissions.length);
  const theme=THEMES[board?.round?.theme_index]||THEMES[0];
  const mine=board?.parts.find(p=>p.user_id===user?.id);
  const prompt={label:theme.prompt[mine?.prompt_index||0]||'Your prompt',description:theme.description[mine?.prompt_index||0]||''};
@@ -307,7 +348,19 @@ function Doodl() {
   setGroupId(previousId=>data.some(g=>g.id===previousId)?previousId:(data[0]?.id||''));
   return data;
  },[user?.id]);
- const refreshProfile=useCallback(async()=>{
+ const loadChats=useCallback(async()=>{
+   if(!user?.id)return;
+   try{const [c,i]=await Promise.all([listChats(),listChatInvites()]);setChats(c);setInvites(i);await refreshCircles();setChatsLoaded(true)}
+   catch(e){setChatsLoaded(true);handleError(e)}
+  },[user?.id,refreshCircles]);
+  useEffect(()=>{
+   if(!user?.id)return;
+   loadChats();
+   const stop=watchChatInvites(user.id,loadChats),t=setInterval(()=>{if(screen==='home')loadChats()},15000);
+   return()=>{stop();clearInterval(t)};
+  },[user?.id,screen==='home',loadChats]);
+  useEffect(()=>{if(screen==='room'&&group)markChatRead(group.id).catch(()=>{})},[screen,group?.id,chat.length]);
+  const refreshProfile=useCallback(async()=>{
   if(!user)return;
   setProfileLoading(true);
   try{const p=await readProfile(user.id);let avatar_url='';
@@ -327,15 +380,15 @@ function Doodl() {
   const requested=group.id;
   if(!silent)setLoading(true);
   try{
-   const [m,b,msg,rank,blocks]=await Promise.all([getMembers(requested),loadRound(requested,user.id),listMessages(requested),group.player_count===3?leaderboard(requested):Promise.resolve([]),listBlocks(user.id)]);
-   const [past,votes]=await Promise.all([listRoundHistory(requested,b.round.day),b.phase==='revealed'&&group.player_count===3?listRoundVotes(b.round.id):Promise.resolve([])]);
+   const [m,b,msg,rank,blocks]=await Promise.all([getMembers(requested),loadRound(requested,user.id),listMessages(requested),group.player_count>=3?leaderboard(requested):Promise.resolve([]),listBlocks(user.id)]);
+   const [past,votes,stat]=await Promise.all([listRoundHistory(requested,b.round.day),b.phase==='revealed'&&group.player_count>=3?listRoundVotes(b.round.id):Promise.resolve([]),chatRoundStatus(b.round.id).catch(()=>[])]);
    if(activeGroupRef.current!==requested)return;
-   setMembers(m);setBoard(b);setChat(msg);setScores(rank);setBlocked(blocks.map(x=>x.blocked_id));setRoundVotes(votes);setHistory(old=>old.length>24&&old[0]?.id===past[0]?.id?old:past);setHistoryMore(old=>past.length===24&&(history.length<=24||old));
+   setMembers(m);setBoard(b);setChat(msg);setScores(rank);setBlocked(blocks.map(x=>x.blocked_id));setRoundVotes(votes);setStatus(stat);setHistory(old=>old.length>24&&old[0]?.id===past[0]?.id?old:past);setHistoryMore(old=>past.length===24&&(history.length<=24||old));
   }catch(e){if(activeGroupRef.current===requested)handleError(e)}
   finally{if(!silent&&activeGroupRef.current===requested)setLoading(false)}
  },[group?.id,group?.player_count,user?.id,history.length>24]);
  useEffect(()=>{setBoard(null);setMembers([]);setChat([]);setScores([]);setPrevious(null);setHistory([]);setHistoryMore(false);setRoundVotes([]);activeDrawingRef.current=null;setSelectedDrawing(null);setComments([]);setMessage('');setComment('')},[groupId]);
- useEffect(()=>{const el=chatScroll.current;if(screen==='chat'&&el&&(el.scrollHeight-el.scrollTop-el.clientHeight<180||chat.length<4))chatEnd.current?.scrollIntoView({block:'end'});},[chat.length,screen]);
+ useEffect(()=>{const el=chatScroll.current;if(screen==='room'&&el&&(el.scrollHeight-el.scrollTop-el.clientHeight<180||chat.length<4))chatEnd.current?.scrollIntoView({block:'end'});},[chat.length,screen]);
  useEffect(()=>{
   if(!group)return;
   refreshGroup();
@@ -345,7 +398,20 @@ function Doodl() {
   return()=>{stop();clearInterval(interval)};
  },[group?.id,refreshGroup,board?.round?.id]);
  const switchTab=(name)=>{setScreen(name);setModal('');setError('')};
- const create=async()=>{
+ const startChat=async({kind,friendIds,chatName})=>{
+   if(busy)return;setBusy(true);
+   try{
+    const id=await createChat(kind==='one'?null:chatName,friendIds,Intl.DateTimeFormat().resolvedOptions().timeZone||'America/New_York');
+    await loadChats();setGroupId(id);setChatWith('');setScreen('room');
+    alert(kind==='one'?'Invite sent. You can start once they accept.':'Invites sent. Friends join when they accept.');
+   }catch(e){handleError(e)}finally{setBusy(false)}
+  };
+  const respondInvite=async(invite,accept)=>{
+   setRespondBusy(true);
+   try{const joined=await respondChatInvite(invite.circle_id,accept);await loadChats();if(joined){setGroupId(invite.circle_id);setScreen('room')}else alert(accept?'That invite is no longer available.':'Invite declined.')}
+   catch(e){handleError(e)}finally{setRespondBusy(false)}
+  };
+  const create=async()=>{
   const roomName=newCircle.trim()||(playerCount===1?'My studio':playerCount===2?'Drawing duo':'Drawing trio');
   if(roomName.length<2)return alert('Enter a room name with at least two characters.');
   setBusy(true);try{
@@ -367,7 +433,7 @@ function Doodl() {
  };
  const onSubmit=async blob=>{
   await submitDrawing(board.round.id,group.id,user.id,blob,mySubmission?.storage_path);
-  await refreshGroup(true);setScreen('home');alert('Drawing saved.');
+  await refreshGroup(true);setScreen('room');alert('Drawing saved.');
  };
  const vote=async item=>{
   if(mode!=='trio')return;
@@ -445,8 +511,8 @@ function Doodl() {
   catch(e){handleError(e)}
  };
  const exitCircle=async()=>{
-  if(!window.confirm(group?.owner_id===user.id?'Delete this room and its artwork for everyone?':'Leave this room? Your permission to share its artwork will be withdrawn.'))return;
-  try{await leaveCircle(group.id,group.owner_id===user.id);setModal('');setScreen('home');await refreshCircles();alert('Circle updated.')}
+  if(!window.confirm(group?.owner_id===user.id?'Delete this chat and its artwork for everyone?':'Leave this chat? Your permission to share its artwork will be withdrawn.'))return;
+  try{await leaveCircle(group.id,group.owner_id===user.id);setModal('');setScreen('home');await loadChats();alert(group.owner_id===user.id?'Chat deleted.':'You left the chat.')}
   catch(e){handleError(e)}
  };
  if(!splashDone)return <AppLoad/>;
@@ -463,38 +529,49 @@ function Doodl() {
  if(!backendConfigured)return <SetupRequired/>;
  if(user===undefined)return <Waiting message="Opening your studio…"/>;
  if(!user)return <GuestUnavailable error={guestError} onRetry={bootGuest}/>;
- if(screen==='draw'&&group&&roomReady&&mine&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onClose={()=>switchTab('home')} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
+ if(screen==='draw'&&group&&roomReady&&mine&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onClose={()=>switchTab('room')} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">
   
-  {!((!groups.length&&screen==='home')||screen==='addfriend'||screen==='friendjoined'||screen==='newchat')&&<header className="live-topbar"><button className="wordmark" onClick={()=>switchTab('home')}>doodl connect</button>
-   <div className="live-top-actions"><button className="top-room-switch" onClick={()=>setModal('switch')} aria-label="Select room">{group?<><span>{group.name}</span><ChevronDown size={15}/></>:<><span>Rooms</span><Plus size={15}/></>}</button><button className="avatar-button" onClick={()=>switchTab('settings')} aria-label="Profile"><Avatar profile={profile} size={34}/></button></div>
-  </header>}
   <main className="live-scroll">
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
-   {screen==='newchat'&&<NewChat key={chatWith} friends={friends} startWith={chatWith} onBack={()=>switchTab('home')} onAddFriend={()=>switchTab('addfriend')} onStart={()=>alert('Chats with friends are not available yet.')}/>}
+   {screen==='newchat'&&<NewChat key={chatWith} friends={friends} startWith={chatWith} onBack={()=>switchTab('home')} onAddFriend={()=>switchTab('addfriend')} busy={busy} onStart={startChat}/>}
    {screen==='friendjoined'&&friendNotices[0]&&<FriendJoined friend={friendNotices[0]} onBack={dismissFriendNotice} onChat={f=>openNewChat(f.id)}/>}
    {screen==='addfriend'&&<AddFriend onBack={()=>switchTab('home')} onAdded={loadFriends} onChat={f=>openNewChat(f.id)} onNotice={alert}/>}
-   {screen==='home'&&<div className="screen home-screen">
- {!groups.length?<NewPlayerHome onNewChat={()=>openNewChat('')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/>:<>
-  <div className="today-heading"><div className="today-date">{new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(now)}</div><h1>Today</h1><button className="room-members-shortcut" onClick={()=>setModal('members')}><UsersRound size={17}/>{members.length} / {group?.player_count} players <ChevronRight size={17}/></button></div>
-  {!roomReady&&!loading&&board?<div className="lobby-view"><h2>{group.name}</h2><p>Waiting for {Math.max(0,group.player_count-members.length)} more {group.player_count-members.length===1?'friend':'friends'}.</p><RoomSlots members={members} count={group.player_count}/><div className="invite-box"><span>Room code</span><strong>{formatInvite(group.invite_code)}</strong><button onClick={copyCode} aria-label="Copy code"><Copy size={18}/></button></div><Btn icon={Share2} onClick={shareCode}>Invite friends</Btn><p className="helper-note">Drawing opens when everyone has joined.</p></div>:loading?<Waiting message="Loading your prompt…"/>:!board?<div className="load-retry"><strong>Couldn't load this room.</strong><p>Check your connection and try again.</p><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
-   <div className="challenge-poster">
-    <div className="poster-image"><ThemeCover index={board.round.theme_index}/><div><h2>{titleCase(theme.name)}</h2></div></div>
-    <div className="challenge-details">
-     <div className="status-row"><span className="phase-tag"><span/>{phase==='drawing'?'Drawing':phase==='voting'?'Voting':phase==='revealed'?'Revealed':'Upcoming'}</span><span>{board.round.quick_started_at?'Quick round':'7 AM – 7 PM · '+(group?.timezone?.split('/').at(-1).replaceAll('_',' ')||'Local')}</span></div>
-     {phase==='drawing'?<>{drawingExpired&&!mySubmission?<><h3>Drawing time ended.</h3><p>Your next prompt will open with the next round.</p><Btn secondary onClick={()=>switchTab('gallery')}>View gallery</Btn></>:<><h3>{mySubmission?'Your drawing is saved.':'Your part: '+prompt.label}</h3><p>{mySubmission?'Your drawing is saved privately. Come back when the next phase opens.':prompt.description}</p>{mySubmission?.url&&<img className="submitted-preview" src={mySubmission.url} alt="Your submitted drawing"/>}<Btn icon={mySubmission?Images:Pencil} onClick={()=>switchTab(mySubmission?'gallery':'draw')}>{mySubmission?'View your drawing':board.session?'Continue drawing':'Start drawing'}</Btn>{mySubmission&&!drawingExpired&&<button className="subtle-action" onClick={()=>switchTab('draw')}>Draw again</button>}</>}</>:
-     phase==='voting'?<><h3>Pick a favorite.</h3><p>Choose a favorite from the drawings that were submitted.</p><Btn icon={Heart} onClick={()=>switchTab('gallery')}>View and vote</Btn></>:
-     phase==='revealed'?<><h3>The reveal is here.</h3><p>{mode==='solo'?'See what you made.':mode==='duo'?'See what you made together.':'See the drawings and results.'}</p><Btn icon={Images} onClick={()=>switchTab('gallery')}>See the reveal</Btn></>:
-     <><h3>Your next prompt is coming.</h3><p>Drawing opens at 7 AM.</p><Btn secondary onClick={()=>switchTab('gallery')}>View past artwork</Btn></>}
-    </div>
+   {screen==='home'&&(!chatsLoaded?<Waiting message="Opening your chats…"/>:(!chats.length&&!invites.length)?<div className="screen home-screen"><NewPlayerHome onNewChat={()=>openNewChat('')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/></div>:<div className="screen home-screen"><ChatsHome me={user.id} chats={chats} invites={invites} respondBusy={respondBusy} onOpen={c=>{setGroupId(c.circle_id);setScreen('room')}} onNewChat={()=>openNewChat('')} onNotice={alert} onRespond={respondInvite} onStartDoodling={c=>{setGroupId(c.circle_id);setScreen('room')}}/></div>)}
+  {screen==='room'&&group&&(()=>{
+   const other=members.find(m=>m.user_id!==user.id),title=group.kind==='duo'?(other?.profile?.display_name||group.name):group.name;
+   const stateOf=id=>status.find(s=>s.user_id===id)?.state||'not_started';
+   const label={done:'Done',drawing:'Drawing',not_started:'Not started'};
+   const waitingFriends=members.length<2;
+   return <div className="screen room-screen">
+   <div className="room-head"><button type="button" className="back-btn" aria-label="Back to chats" onClick={()=>switchTab('home')}><ArrowLeft size={24}/></button>{group.kind==='duo'&&other&&<Avatar profile={other.profile} size={40}/>}<h1>{title}</h1><button type="button" className="ring-btn room-more" aria-label="Chat options" onClick={()=>setModal('members')}><Ellipsis size={20}/></button></div>
+   <div className="room-pills">{group.player_count>=3&&<button type="button" onClick={()=>setModal('members')}><Trophy size={16}/>Leaderboard</button>}<button type="button" onClick={()=>switchTab('gallery')}><Images size={16}/>Gallery</button>{group.kind==='group'&&<button type="button" onClick={()=>setModal('members')}><UsersRound size={16}/>Members</button>}</div>
+   {waitingFriends?<div className="room-card"><h2>Waiting for friends</h2><p>{group.kind==='duo'?'Your friend has not accepted yet.':'Your friends have not accepted yet.'} Today’s doodle starts as soon as someone joins.</p></div>:
+   loading&&!board?<Waiting message="Loading today’s doodle…"/>:!board?<div className="room-card"><h2>Couldn’t load today’s doodle</h2><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
+   <div className="room-card">
+    <p className="room-theme">Today’s theme: <strong>{titleCase(theme.name)}</strong></p>
+    {phase==='drawing'?<><small>Your part to draw</small><h2>{prompt.label}</h2><p>{prompt.description}</p>
+     <div className="room-chips"><span>5–10 min · pause any time</span><span>{board.round.quick_started_at?'Quick round':'Open until 7 PM'}</span></div></>:
+    phase==='voting'?<><h2>Time to vote</h2><p>Pick your favorite drawing. Results arrive at 7 AM.</p></>:
+    phase==='revealed'?<><h2>The reveal is here</h2><p>{mode==='trio'?'See every drawing and the results.':'See what you made together.'}</p></>:
+    <><h2>Opens at 7 AM</h2><p>Your next prompt is coming.</p></>}
+    <small className="room-space">Everyone’s drawing space · tap to view</small>
+    <div className="room-tiles">{members.map(m=>{const sub=board.submissions.find(s=>s.user_id===m.user_id),st=sub?'done':stateOf(m.user_id);return <div key={m.user_id}>
+     <button type="button" className={'room-tile'+(st==='not_started'?' empty':'')} disabled={!sub} onClick={()=>sub&&openDrawing(sub)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' drawing space'}>{sub?.url?<img src={sub.url} alt=""/>:st==='done'?<LockKeyhole size={20}/>:st==='drawing'?<Pencil size={20}/>:null}</button>
+     <strong>{m.user_id===user.id?'You':m.profile.display_name}</strong><small>{label[st]}</small></div>})}</div>
    </div>
-   
-   {canQuickStart&&<div className="quick-round"><div><strong>Want to try a round now?</strong><p>10 minutes to draw; trios then have 5 minutes to vote.</p></div><button disabled={busy} onClick={launchQuickRound}>Start quick round <ArrowRight size={16}/></button></div>}
-  </>}
- </>}
- </div>}
- {screen==='gallery'&&<div className="screen gallery-screen">
- <h1>Gallery</h1>
+   {phase==='drawing'?(drawingExpired&&!mySubmission?<p className="room-note">Drawing time ended. Your next prompt opens with the next round.</p>:<Btn className="room-action" onClick={()=>switchTab('draw')} disabled={!roomReady||!mine}>{mySubmission?'Edit your drawing':'Start sketching'}</Btn>):
+    phase==='voting'||phase==='revealed'?<Btn className="room-action" onClick={()=>switchTab('gallery')}>{phase==='voting'?'View and vote':'See the reveal'}</Btn>:null}
+   {canQuickStart&&<div className="quick-round"><div><strong>Want to try a round now?</strong><p>10 minutes to draw; groups then have 5 minutes to vote.</p></div><button disabled={busy} onClick={launchQuickRound}>Start quick round <ArrowRight size={16}/></button></div>}
+   </>}
+   <section className="room-chat" ref={chatScroll}>
+    <header><strong>Chat</strong><span>{title}</span></header>
+    <div className="messages-scroll">{chat.length===0?<p className="room-note">No messages yet. Say hi!</p>:chat.map(m=>m.kind==='system'?<div className="message system" key={m.id}><p><b>Doodl Connect</b>{m.body}</p></div>:<div className={'message '+(m.user_id===user.id?'mine':'')} key={m.id}>{m.user_id!==user.id&&<Avatar profile={people[m.user_id]} size={28}/>}<div><p>{m.body}</p><div className="message-meta"><time>{new Date(m.created_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>{m.user_id!==user.id&&<button type="button" aria-label="Report message" onClick={()=>{setReportTarget(m.id);setReportReason('');setModal('report-message')}}><Flag size={14}/></button>}</div></div></div>)}<div ref={chatEnd}/></div>
+    <form className="message-compose" onSubmit={send}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={800} placeholder={'Message '+title+'…'} aria-label="Message"/><button type="submit" disabled={!message.trim()||sending}>Send</button></form>
+   </section>
+  </div>})()}
+  {screen==='gallery'&&<div className="screen gallery-screen">
+  <div className="room-head"><button type="button" className="back-btn" aria-label="Back to chat" onClick={()=>switchTab('room')}><ArrowLeft size={24}/></button><h1>Gallery</h1></div>
  {!group?<div className="empty-small"><Images size={32}/><p>Join a room to see drawings.</p></div>:loading?<Waiting message="Loading your gallery…"/>:!board?<div className="load-retry"><strong>Couldn't load the gallery.</strong><p>Try refreshing your room.</p><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
   <div className="gallery-period"><ThemeCover index={board.round.theme_index} className="gallery-cover"/><div><span className="phase-tag"><span/>{phase==='drawing'?'Drawing':phase==='voting'?'Voting':phase==='revealed'?'Revealed':'Upcoming'}</span><h3>{titleCase(theme.name)}</h3><p>{phase==='drawing'?'Your friends’ artwork stays hidden for now.':board.submissions.length+' drawing'+(board.submissions.length===1?'':'s')}</p></div></div>
   {phase==='drawing'&&<p className="helper-note"><LockKeyhole size={16}/> Only your drawing is visible until the reveal.</p>}
@@ -515,13 +592,7 @@ function Doodl() {
   {history.length>0&&<section className="past-round"><h2>Past rounds</h2><div className="history-list">{history.map(r=><button key={r.id} className="history-row" onClick={()=>openHistory(r)} disabled={historyBusy}><ThemeCover index={r.theme_index}/><span><strong>{titleCase(THEMES[r.theme_index]?.name||'Earlier artwork')}</strong><small>{new Date(r.day+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</small></span><ChevronRight size={18}/></button>)}</div>{historyMore&&<Btn secondary onClick={moreHistory} disabled={historyBusy}>{historyBusy?'Loading…':'Load older rounds'}</Btn>}</section>}
  </>}
  </div>}
- {screen==='chat'&&<div className="screen chat-screen">
-    <header className="chat-screen-head"><h1>{group?.name||'Messages'}</h1><div className="chat-avatars"><GroupAvatars members={members} size={29}/><span>{members.length} members</span></div></header>
-    {!group?<div className="empty-small"><MessageCircle size={31}/><p>Create a circle first.</p></div>:
-    <><div className="messages-scroll" ref={chatScroll}>{chat.length===0?<div className="empty-chat"><MessageCircle size={32}/><h3>Start a conversation</h3><p>This conversation is private to your room.</p></div>:chat.map(m=><div className={'message '+(m.user_id===user.id?'mine':'')} key={m.id}>{m.user_id!==user.id&&<Avatar profile={people[m.user_id]} size={31}/>}<div><span className="message-name">{m.user_id===user.id?'You':people[m.user_id]?.display_name||'Artist'}</span><p>{m.body}</p><div className="message-meta"><time>{new Date(m.created_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>{m.user_id!==user.id&&<button type="button" aria-label="Report message" onClick={()=>{setReportTarget(m.id);setReportReason('');setModal('report-message')}}><Flag size={14}/></button>}</div></div></div>)}<div ref={chatEnd}/></div>
-    <form className="message-compose" onSubmit={send}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={800} placeholder="Message your room…" aria-label="Message"/><button type="submit" aria-label="Send" disabled={!message.trim()||sending}>{sending?<Clock3 size={20}/>:<Send size={20}/>}</button></form></>}
-   </div>}
-   {screen==='settings'&&<div className="screen">
+ {screen==='settings'&&<div className="screen">
     <h1>Profile</h1>
     <div className="profile-card"><div className="profile-picture"><Avatar profile={profile} size={76}/><label className="upload-overlay" htmlFor="avatar-file" aria-label="Upload profile photo"><UploadCloud size={17}/></label><input id="avatar-file" accept="image/jpeg,image/png,image/webp" type="file" disabled={avatarBusy} onChange={changeAvatar}/></div><div><strong>{profile?.display_name||'Artist'}</strong><small>{user.email||'Guest on this device'}</small></div></div>
     <label className="field-label" htmlFor="displayname">DISPLAY NAME</label><input className="field-input" id="displayname" maxLength={32} value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your name"/><Btn onClick={saveProfile} disabled={busy||profileLoading} icon={Check}>Save profile</Btn>
@@ -532,21 +603,16 @@ function Doodl() {
     </div><p className="helper-note">Doodl Connect does not provide public user discovery. Never share private group codes publicly.</p>
    </div>}
   </main>
-  {!groups.length&&(screen==='home'||screen==='settings')&&<nav className="live-tabs" aria-label="Primary navigation">{[
-   {id:'home',icon:MessageCircle,label:'Chats',go:()=>switchTab('home')},
-   {id:'profile',icon:UserRound,label:'Profile',go:()=>{switchTab('home');setModal('name')}},
-   {id:'settings',icon:Settings,label:'Settings',go:()=>switchTab('settings')}
-  ].map(item=><button key={item.id} className={'tab '+(screen===item.id?'selected':'')} onClick={item.go} aria-label={item.label} aria-current={screen===item.id?'page':undefined}><span className="tab-icon"><item.icon size={22} fill={screen===item.id&&item.id==='home'?'currentColor':'none'}/></span><small>{item.label}</small></button>)}</nav>}
-  {groups.length>0&&<nav className="live-tabs" aria-label="Primary navigation">{[
-  {id:'home',icon:Home,label:'Today'},
-  {id:'gallery',icon:Images,label:'Gallery'},
-  {id:'chat',icon:MessageCircle,label:'Chat'}
- ].map(item=><button key={item.id} className={'tab '+(screen===item.id?'selected':'')} onClick={()=>switchTab(item.id)} aria-label={item.label} aria-current={screen===item.id?'page':undefined}><span className="tab-icon"><item.icon size={22}/></span><small>{item.label}</small></button>)}</nav>}
- {modal==='create'&&<Modal title="Create a room" subtitle="How do you want to play?" onClose={()=>setModal('')}><div className="field-label">Game mode</div><div className="player-choice" role="group" aria-label="Number of players">{[1,2,3].map(n=><button key={n} type="button" aria-pressed={playerCount===n} className={playerCount===n?'active':''} onClick={()=>setPlayerCount(n)}><strong>{n===1?'Solo':n===2?'Duo':'Trio'}</strong><span>{n===1?'Draw on your own':n===2?'Draw with a friend':'Draw together and vote'}</span>{playerCount===n&&<Check size={17}/>}</button>)}</div><label className="field-label" htmlFor="circle">Room name</label><input id="circle" className="field-input" maxLength={48} value={newCircle} onChange={e=>setNewCircle(e.target.value)} placeholder={playerCount===1?'My studio':playerCount===2?'Drawing duo':'Drawing trio'}/><p className="sheet-help">{playerCount===1?'A private space just for you.':'You count as one player. Invite '+(playerCount-1)+' '+(playerCount===2?'friend':'friends')+' with your code.'}</p><Btn icon={ArrowRight} disabled={busy||(newCircle.trim().length===1)} onClick={create}>{busy?'Creating…':'Create room'}</Btn></Modal>}
+     {(screen==='home'||screen==='settings')&&<nav className="live-tabs" aria-label="Primary navigation">{[
+    {id:'home',icon:MessageCircle,label:'Chats',go:()=>switchTab('home')},
+    {id:'profile',icon:UserRound,label:'Profile',go:()=>{switchTab('home');setModal('name')}},
+    {id:'settings',icon:Settings,label:'Settings',go:()=>switchTab('settings')}
+   ].map(item=><button key={item.id} className={'tab '+(screen===item.id?'selected':'')} onClick={item.go} aria-label={item.label} aria-current={screen===item.id?'page':undefined}><span className="tab-icon"><item.icon size={22} fill={screen===item.id&&item.id==='home'?'currentColor':'none'}/></span><small>{item.label}</small></button>)}</nav>}
+{modal==='create'&&<Modal title="Create a room" subtitle="How do you want to play?" onClose={()=>setModal('')}><div className="field-label">Game mode</div><div className="player-choice" role="group" aria-label="Number of players">{[1,2,3].map(n=><button key={n} type="button" aria-pressed={playerCount===n} className={playerCount===n?'active':''} onClick={()=>setPlayerCount(n)}><strong>{n===1?'Solo':n===2?'Duo':'Trio'}</strong><span>{n===1?'Draw on your own':n===2?'Draw with a friend':'Draw together and vote'}</span>{playerCount===n&&<Check size={17}/>}</button>)}</div><label className="field-label" htmlFor="circle">Room name</label><input id="circle" className="field-input" maxLength={48} value={newCircle} onChange={e=>setNewCircle(e.target.value)} placeholder={playerCount===1?'My studio':playerCount===2?'Drawing duo':'Drawing trio'}/><p className="sheet-help">{playerCount===1?'A private space just for you.':'You count as one player. Invite '+(playerCount-1)+' '+(playerCount===2?'friend':'friends')+' with your code.'}</p><Btn icon={ArrowRight} disabled={busy||(newCircle.trim().length===1)} onClick={create}>{busy?'Creating…':'Create room'}</Btn></Modal>}
   {modal==='created'&&group&&<Modal title="Invite your friends" subtitle="Share a link or room code." onClose={()=>setModal('')}><h3>{group.name}</h3><RoomSlots members={members} count={group.player_count}/><div className="field-label">PRIVATE INVITE CODE</div><div className="created-code" role="status">{formatInvite(group.invite_code)}</div><button className="copy-invite" onClick={copyCode}><Copy size={16}/> Copy code</button><p className="sheet-help">{group.player_count===1?'Start your drawing whenever the round opens.':'Send the code or link to friends. They can join without signing in.'}</p>{group.player_count>1&&<Btn icon={Share2} onClick={shareCode}>Share invite code</Btn>}<Btn secondary onClick={()=>{setModal('');setScreen('home')}}>Open room <ArrowRight size={16}/></Btn></Modal>}
    {modal==='join'&&<Modal title="Join a room" subtitle="Enter the invitation code from your friend." onClose={()=>setModal('')}><label className="field-label" htmlFor="invite">INVITATION CODE</label><input className="field-input invite-code-input" id="invite" value={joinCode} onChange={e=>setJoinCode(normalizeInvite(e.target.value))} maxLength={23} placeholder="ENTER CODE" autoCapitalize="characters"/><Btn icon={ArrowRight} disabled={busy||joinCode.trim().length!==16} onClick={join}>Join room</Btn></Modal>}
   {modal==='switch'&&<Modal title="Your rooms" subtitle="Choose where to draw." onClose={()=>setModal('')}><div className="circle-list">{groups.map(g=><button key={g.id} className={'circle-row '+(g.id===group?.id?'selected':'')} onClick={()=>{setGroupId(g.id);setModal('');setScreen('home')}}><span className="circle-icon"><UsersRound size={22}/></span><span><strong>{g.name}</strong><small>{g.player_count} players</small></span>{g.id===group?.id?<CheckCircle2 size={18}/>:<ChevronRight size={18}/>}</button>)}</div><div className="room-menu-actions"><Btn icon={Plus} onClick={()=>setModal('create')}>Create room</Btn><Btn secondary onClick={()=>setModal('join')}>Join with code</Btn>{group&&<button className="sheet-link" onClick={()=>setModal('members')}>Room details <ChevronRight size={15}/></button>}</div></Modal>}
- {modal==='members'&&group&&<Modal title={group.name} subtitle={members.length+' of '+group.player_count+' players'} onClose={()=>setModal('')}><div className="code-card"><span>ROOM CODE</span><strong>{formatInvite(group.invite_code)}</strong><p>Only people with this code can join.</p><Btn secondary icon={Share2} onClick={shareCode}>Share invite</Btn><button className="copy-invite" onClick={copyCode}><Copy size={15}/> Copy code</button></div><div className="list-section-label">PLAYERS</div><MemberPicker circle={group} members={members} me={user.id} onReport={id=>{setReportTarget(id);setModal('report')}}/><button className="danger-link" onClick={exitCircle}><Trash2 size={16}/>{group.owner_id===user.id?'Delete room':'Leave room'}</button></Modal>}
+ {modal==='members'&&group&&<Modal title={group.kind==='duo'?'Chat options':group.name} subtitle={members.length+' of '+group.player_count+' people'} onClose={()=>setModal('')}><div className="list-section-label">PLAYERS</div><MemberPicker circle={group} members={members} me={user.id} onReport={id=>{setReportTarget(id);setModal('report')}}/><button className="danger-link" onClick={exitCircle}><Trash2 size={16}/>{group.owner_id===user.id?'Delete chat':'Leave chat'}</button></Modal>}
  {modal==='drawing'&&selectedDrawing&&<Modal title={people[selectedDrawing.user_id]?.display_name||'Doodle'} subtitle="Submitted artwork" onClose={()=>setModal('')}>
     <div className="detail-art">{selectedDrawing.url?<img src={selectedDrawing.url} alt="Selected friend's drawing"/>:<ImageIcon size={38}/>}</div>
     <div className="detail-caption"><Avatar profile={people[selectedDrawing.user_id]} size={35}/><strong>{people[selectedDrawing.user_id]?.display_name||'Artist'}</strong>
