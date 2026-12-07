@@ -592,7 +592,7 @@ function Doodl() {
    const pts=mineDoodle?myPts:friendPts[sub.user_id];
    const part=theme.prompt[board.parts.find(x=>x.user_id===sub.user_id)?.prompt_index||0];
    const ordered=[...members].sort((a,b)=>(a.user_id===user.id?-1:b.user_id===user.id?1:0));
-   const quick=[...REACTIONS.slice(0,3),...reacts.map(r=>r.emoji).filter(e=>!REACTIONS.slice(0,3).includes(e))];
+   const quick=reacts.filter(r=>r.count>0).map(r=>r.emoji);
    const countOf=e=>reacts.find(r=>r.emoji===e)?.count||0,isMine=e=>reacts.some(r=>r.emoji===e&&r.mine);
    const visibleComments=comments.filter(c=>!blocked.includes(c.user_id));
    return <div className="screen doodle-screen">

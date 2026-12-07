@@ -1,7 +1,7 @@
 import React, {useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowLeft,Check,Clock3,Eraser,Highlighter,Pencil,Pause,Play,RotateCcw,RotateCw,Trash2,X} from 'lucide-react';
 import {titleCase} from '../lib/themeArt.js';
-const W=800,H=1000;
+const W=1000,H=1000;
 const colors=['#201d23','#ffffff','#ec706c','#ecab52','#ece26b','#6bbfa7','#759bd3','#a58bd6'];
 const EMPTY=()=>({strokes:[],redo:[],paused:true,size:6,color:colors[0],tool:'pen'});
 const remaining=deadline=>deadline?Math.max(0,Math.ceil((new Date(deadline).getTime()-Date.now())/1000)):0;
