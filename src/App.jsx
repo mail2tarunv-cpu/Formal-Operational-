@@ -73,7 +73,7 @@ function NotificationPrompt({busy,onAllow,onSkip}){
   </div>
  </main>;
 }
-function NewPlayerHome({onAdd,onJoin,onNotice}){
+function NewPlayerHome({onNewChat,onJoin,onNotice}){
  const steps=['Add friends with an invite code','Start a 1-on-1 or group chat (up to 4)','Draw each day\u2019s prompt together'];
  return <div className="chats-empty">
   <div className="chats-head">
@@ -81,7 +81,7 @@ function NewPlayerHome({onAdd,onJoin,onNotice}){
    <div className="chats-actions">
     <button type="button" className="ring-btn" aria-label="Activity" onClick={()=>onNotice('No activity yet.')}><Bell size={18} fill="currentColor"/></button>
     <button type="button" className="ring-btn" aria-label="Leaderboard" onClick={()=>onNotice('The leaderboard appears once you are in a room.')}><span className="bars" aria-hidden="true"><i/><i/><i/></span></button>
-    <button type="button" className="plus-btn" aria-label="Add a friend" onClick={onAdd}><Plus size={22}/></button>
+    <button type="button" className="plus-btn" aria-label="New chat" onClick={onNewChat}><Plus size={22}/></button>
    </div>
   </div>
   <div className="chats-empty-text"><h2>No chats yet</h2><p>Add a friend with an invite code to start your first daily doodle together.</p></div>
@@ -475,7 +475,7 @@ function Doodl() {
    {screen==='friendjoined'&&friendNotices[0]&&<FriendJoined friend={friendNotices[0]} onBack={dismissFriendNotice} onChat={f=>openNewChat(f.id)}/>}
    {screen==='addfriend'&&<AddFriend onBack={()=>switchTab('home')} onAdded={loadFriends} onChat={f=>openNewChat(f.id)} onNotice={alert}/>}
    {screen==='home'&&<div className="screen home-screen">
- {!groups.length?<NewPlayerHome onAdd={()=>switchTab('addfriend')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/>:<>
+ {!groups.length?<NewPlayerHome onNewChat={()=>openNewChat('')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/>:<>
   <div className="today-heading"><div className="today-date">{new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(now)}</div><h1>Today</h1><button className="room-members-shortcut" onClick={()=>setModal('members')}><UsersRound size={17}/>{members.length} / {group?.player_count} players <ChevronRight size={17}/></button></div>
   {!roomReady&&!loading&&board?<div className="lobby-view"><h2>{group.name}</h2><p>Waiting for {Math.max(0,group.player_count-members.length)} more {group.player_count-members.length===1?'friend':'friends'}.</p><RoomSlots members={members} count={group.player_count}/><div className="invite-box"><span>Room code</span><strong>{formatInvite(group.invite_code)}</strong><button onClick={copyCode} aria-label="Copy code"><Copy size={18}/></button></div><Btn icon={Share2} onClick={shareCode}>Invite friends</Btn><p className="helper-note">Drawing opens when everyone has joined.</p></div>:loading?<Waiting message="Loading your prompt…"/>:!board?<div className="load-retry"><strong>Couldn't load this room.</strong><p>Check your connection and try again.</p><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
    <div className="challenge-poster">
