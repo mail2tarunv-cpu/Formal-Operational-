@@ -91,6 +91,23 @@ function NewPlayerHome({onCreate,onJoin,onNotice}){
   </div>
  </div>;
 }
+function AddFriend({onBack,onNotice}){
+ const[friendCode,setFriendCode]=useState('');
+ const valid=/^DOOD-\d{4}$/.test(friendCode);
+ const edit=v=>{const d=v.toUpperCase().replace(/[^A-Z0-9]/g,'');setFriendCode(d.startsWith('DOOD')?'DOOD'+(d.length>4?'-'+d.slice(4,8).replace(/\D/g,''):''):d.slice(0,4))};
+ return <div className="add-friend">
+  <div className="add-friend-head"><button type="button" className="back-btn" aria-label="Back" onClick={onBack}><ArrowLeft size={24}/></button><h1>Add a friend</h1></div>
+  <p className="add-friend-lead">Friends can only be added with an invite code, not by searching.</p>
+  <section className="my-code" aria-label="Your invite code">
+   <small>Your invite code</small>
+   <strong>Not available yet</strong>
+   <div className="my-code-actions"><Btn secondary disabled>Copy</Btn><Btn secondary disabled>Share</Btn></div>
+  </section>
+  <div className="or-divider"><span/><small>or</small><span/></div>
+  <label className="add-friend-field"><small>Enter a friend's code</small><input className="field-input" value={friendCode} onChange={e=>edit(e.target.value)} placeholder="e.g. DOOD-1234" autoCapitalize="characters" autoComplete="off" maxLength={9} inputMode="text"/></label>
+  <Btn disabled={!valid} onClick={()=>onNotice("Adding friends isn't available yet.")}>Add friend</Btn>
+ </div>;
+}
 function Waiting({message='Loading your circle…'}){return <div className="center-message"><div className="spinner"/><p>{message}</p></div>}
 function SetupRequired(){return <div className="setup-page">
  <div className="setup-mark"><Pencil size={30}/></div>
@@ -388,13 +405,14 @@ function Doodl() {
  if(screen==='draw'&&group&&roomReady&&mine&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onClose={()=>switchTab('home')} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">
   
-  {!(!groups.length&&screen==='home')&&<header className="live-topbar"><button className="wordmark" onClick={()=>switchTab('home')}>doodl connect</button>
+  {!((!groups.length&&screen==='home')||screen==='addfriend')&&<header className="live-topbar"><button className="wordmark" onClick={()=>switchTab('home')}>doodl connect</button>
    <div className="live-top-actions"><button className="top-room-switch" onClick={()=>setModal('switch')} aria-label="Select room">{group?<><span>{group.name}</span><ChevronDown size={15}/></>:<><span>Rooms</span><Plus size={15}/></>}</button><button className="avatar-button" onClick={()=>switchTab('settings')} aria-label="Profile"><Avatar profile={profile} size={34}/></button></div>
   </header>}
   <main className="live-scroll">
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
+   {screen==='addfriend'&&<AddFriend onBack={()=>switchTab('home')} onNotice={alert}/>}
    {screen==='home'&&<div className="screen home-screen">
- {!groups.length?<NewPlayerHome onCreate={()=>setModal('create')} onJoin={()=>setModal('join')} onNotice={alert}/>:<>
+ {!groups.length?<NewPlayerHome onCreate={()=>setModal('create')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/>:<>
   <div className="today-heading"><div className="today-date">{new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(now)}</div><h1>Today</h1><button className="room-members-shortcut" onClick={()=>setModal('members')}><UsersRound size={17}/>{members.length} / {group?.player_count} players <ChevronRight size={17}/></button></div>
   {!roomReady&&!loading&&board?<div className="lobby-view"><h2>{group.name}</h2><p>Waiting for {Math.max(0,group.player_count-members.length)} more {group.player_count-members.length===1?'friend':'friends'}.</p><RoomSlots members={members} count={group.player_count}/><div className="invite-box"><span>Room code</span><strong>{formatInvite(group.invite_code)}</strong><button onClick={copyCode} aria-label="Copy code"><Copy size={18}/></button></div><Btn icon={Share2} onClick={shareCode}>Invite friends</Btn><p className="helper-note">Drawing opens when everyone has joined.</p></div>:loading?<Waiting message="Loading your prompt…"/>:!board?<div className="load-retry"><strong>Couldn't load this room.</strong><p>Check your connection and try again.</p><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
    <div className="challenge-poster">
