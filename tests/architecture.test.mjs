@@ -52,3 +52,9 @@ test('chats are created from friends, need an accept step and retire room codes'
  const app=read('src/App.jsx');
  assert.ok(read('supabase/migrations/20261207040000_doodl_round_status.sql').includes('is_circle_member'));
 });
+test('prototype rounds end when everyone has finished, not at a fixed clock time',()=>{
+ const m=read('supabase/migrations/20261207060000_doodl_demo_round_flow.sql');
+ assert.ok(m.includes('subs < parts'));
+ assert.ok(m.includes('cast_votes < parts'));
+ assert.ok(!m.includes("interval '19 hours'"));
+});

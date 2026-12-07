@@ -551,8 +551,8 @@ function Doodl() {
    loading&&!board?<Waiting message="Loading today’s doodle…"/>:!board?<div className="room-card"><h2>Couldn’t load today’s doodle</h2><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
    <div className="room-card">
     <p className="room-theme">Today’s theme: <strong>{titleCase(theme.name)}</strong></p>
-    <small>Your part to draw</small><h2>{prompt.label}</h2><p>{prompt.description}</p>
-    <div className="room-chips">{phase==='drawing'?<><span>5–10 min · pause any time</span><span>{board.round.quick_started_at?'Quick round':'Open until 7 PM'}</span></>:phase==='voting'?<span>Voting is open · results at 7 AM</span>:phase==='revealed'?<span>Today’s round is over · results are in</span>:<span>Drawing opens at 7 AM</span>}</div>
+    <small>Your part to draw</small><h2>{prompt.label}</h2>
+    <div className="room-chips">{phase==='drawing'?<><span>5–10 min · pause any time</span><span>{board.round.quick_started_at?'Quick round':'Open until 7 PM'}</span></>:phase==='voting'?<span>Voting until 7 AM</span>:phase==='revealed'?<span>Results are in</span>:<span>Opens at 7 AM</span>}</div>
     <small className="room-space">Everyone’s drawing space · tap to view</small>
     <div className="room-tiles">{members.map(m=>{const sub=board.submissions.find(s=>s.user_id===m.user_id),st=sub?'done':stateOf(m.user_id);return <div key={m.user_id}>
      <button type="button" className={'room-tile'+(st==='not_started'?' empty':'')} disabled={!sub} onClick={()=>sub&&openDrawing(sub)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' drawing space'}>{sub?.url?<img src={sub.url} alt=""/>:st==='done'?<LockKeyhole size={20}/>:st==='drawing'?<Pencil size={20}/>:null}</button>
