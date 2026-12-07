@@ -58,3 +58,10 @@ test('prototype rounds end when everyone has finished, not at a fixed clock time
  assert.ok(m.includes('cast_votes < parts'));
  assert.ok(!m.includes("interval '19 hours'"));
 });
+test('doodle timer pauses and resumes on the server',()=>{
+ const m=read('supabase/migrations/20261207070000_doodl_pause_drawing.sql');
+ for(const name of ['paused_at','paused_total','pause_drawing_session','resume_drawing_session','session_end'])assert.ok(m.includes(name),name);
+ const data=read('src/lib/data.js');
+ assert.ok(data.includes("rpc('pause_drawing_session'")&&data.includes("rpc('resume_drawing_session'"));
+ assert.ok(read('src/components/Canvas.jsx').includes('Keep doodling'));
+});

@@ -200,3 +200,9 @@ export function watchChatInvites(userId,callback) {
 export async function myPoints() {
   return Number(check(await client().rpc('my_points')))||0;
 }
+export async function pauseDrawingSession(roundId) {
+  return check(await client().rpc('pause_drawing_session',{p_round_id:roundId}));
+}
+export async function resumeDrawingSession(roundId) {
+  return check(await client().rpc('resume_drawing_session',{p_round_id:roundId}));
+}

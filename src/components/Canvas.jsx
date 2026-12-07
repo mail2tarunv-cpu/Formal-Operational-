@@ -5,7 +5,7 @@ const W=800,H=1000;
 const colors=['#201d23','#ffffff','#ec706c','#ecab52','#ece26b','#6bbfa7','#759bd3','#a58bd6'];
 const EMPTY=()=>({strokes:[],redo:[],paused:true,size:6,color:colors[0],tool:'pen'});
 const remaining=deadline=>deadline?Math.max(0,Math.ceil((new Date(deadline).getTime()-Date.now())/1000)):0;
-export default function Canvas({roundId,userId,prompt,theme,existing,session,onStartSession,onClose,onSubmit,onMessage}) {
+export default function Canvas({roundId,userId,prompt,theme,existing,session,onStartSession,onPauseSession,onResumeSession,onClose,onSubmit,onMessage}) {
  const key='doodl-canvas-'+roundId+'-'+userId;
  const [state,setState]=useState(()=>{
   try{const stored=JSON.parse(localStorage.getItem(key));return stored?{...EMPTY(),...stored,paused:true}:EMPTY();}
@@ -14,16 +14,17 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const [sessionInfo,setSessionInfo]=useState(session||null);
  const [seconds,setSeconds]=useState(()=>remaining(session?.deadline));
   const [busy,setBusy]=useState(false);
+ const pauseRef=useRef(null);pauseRef.current=()=>{if(sessionInfo)Promise.resolve(onPauseSession?.()).catch(()=>{})};
  const node=useRef(null),active=useRef(null),raf=useRef(0),uploading=useRef(false),autoAttempt=useRef(false),activePointer=useRef(null);
  const[uploadError,setUploadError]=useState('');
  const commit=useCallback(patch=>setState(s=>({...s,...patch})),[]);
  useEffect(()=>{if(session?.deadline){setSessionInfo(session);setSeconds(remaining(session.deadline));}},[session?.deadline]);
  useEffect(()=>{
-  if(!sessionInfo?.deadline)return;
+  if(!sessionInfo?.deadline||state.paused)return;
   const update=()=>setSeconds(remaining(sessionInfo.deadline));
   update();const id=setInterval(update,500);
   return()=>clearInterval(id);
- },[sessionInfo?.deadline]);
+ },[sessionInfo?.deadline,state.paused]);
  const drawAll=useCallback(()=>{
   const c=node.current;if(!c)return;
   const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
@@ -43,11 +44,11 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  useEffect(()=>{drawAll()},[drawAll]);
  useEffect(()=>{try{localStorage.setItem(key,JSON.stringify({...state,paused:true}))}catch{}},[state,key]);
  useEffect(()=>{
-  const hide=()=>{if(document.hidden)setState(s=>({...s,paused:true}))};
-  document.addEventListener('visibilitychange',hide);
-  return()=>document.removeEventListener('visibilitychange',hide);
+  const hide=()=>{if(document.hidden){setState(s=>({...s,paused:true}));pauseRef.current?.()}};
+  document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',hide);
+  return()=>{document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',hide)};
  },[]);
- useEffect(()=>()=>{if(raf.current)cancelAnimationFrame(raf.current)},[]);
+ useEffect(()=>{pauseRef.current?.();return()=>{pauseRef.current?.();if(raf.current)cancelAnimationFrame(raf.current)}},[]);
  const point=e=>{
   const rect=node.current.getBoundingClientRect();
   return [Math.max(0,Math.min(W,(e.clientX-rect.left)*W/rect.width)),
@@ -73,7 +74,12 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const undo=()=>setState(s=>s.strokes.length?{...s,strokes:s.strokes.slice(0,-1),redo:[...s.redo,s.strokes.at(-1)]}:s);
  const redo=()=>setState(s=>s.redo.length?{...s,strokes:[...s.strokes,s.redo.at(-1)],redo:s.redo.slice(0,-1)}:s);
  const start=async()=>{
-  if(sessionInfo){commit({paused:false});return}
+  if(sessionInfo){
+   setBusy(true);
+   try{const deadline=await onResumeSession();setSessionInfo({...sessionInfo,deadline});setSeconds(remaining(deadline));commit({paused:false})}
+   catch(err){onMessage(err.message||'Could not resume.')}
+   finally{setBusy(false)}
+   return}
   setBusy(true);
   try{const next=await onStartSession(10*60);setSessionInfo(next);setSeconds(remaining(next.deadline));commit({paused:false});}
   catch(err){onMessage(err.message||'Could not start drawing.')}
@@ -106,9 +112,9 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
     <canvas ref={node} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="Drawing canvas" style={{touchAction:'none'}} />
     {(!sessionInfo||state.paused||ended)&&<div className="draw-screen-cover">
       <div className="draw-cover-icon">{ended?<Clock3 size={28}/>:state.paused&&sessionInfo?<Pause size={28}/>:<Pencil size={28}/>}</div>
-      <h2>{ended?"Time's up":sessionInfo?'Resume your drawing':'Ready to draw?'}</h2>
-      <p>{ended?(busy?'Saving your drawing…':uploadError||'Your drawing time is over. You can save a local copy.') :sessionInfo?'Your draft is saved. The clock keeps running.':'You have 10 minutes. The clock starts when you tap below.'}</p>
-      {!ended&&<button className="cta" onClick={start} disabled={busy}>{busy?'Starting…':sessionInfo?'Keep drawing':'Start drawing'} <Play size={17}/></button>}
+      <h2>{ended?"Time's up":sessionInfo?'Resume doodling':'Ready to draw?'}</h2>
+      <p>{ended?(busy?'Saving your drawing…':uploadError||'Your drawing time is over. You can save a local copy.') :sessionInfo?'Your draft is saved. Your timer is paused.':'You have 10 minutes. The clock starts when you tap below.'}</p>
+      {!ended&&<button className="cta" onClick={start} disabled={busy}>{busy?'Starting…':sessionInfo?'Keep doodling':'Start doodling'} <Play size={17}/></button>}
       {ended&&!busy&&<><button className="cta" disabled={!state.strokes.length} onClick={downloadDraft}>Save a copy</button><button className="draw-pause" onClick={onClose}>Back to Today</button></>}
      </div>}
    </div></div>
@@ -124,7 +130,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
    </div>
    {existing&&<p className="draw-note">Submitting again replaces your previous drawing for this round.</p>}
    {uploadError&&<p className="draw-note" role="alert">{uploadError}</p>}
-   <button className="draw-submit" onClick={submit} disabled={!state.strokes.length||busy||!sessionInfo||(ended&&!uploadError)}>{busy?'Uploading…':'Submit drawing'} <Check size={18}/></button>
+   <button className="draw-submit" onClick={submit} disabled={!state.strokes.length||busy||!sessionInfo||(ended&&!uploadError)}>{busy?'Uploading…':'Submit doodle'} <Check size={18}/></button>
   </div>
  </section>;
 }
