@@ -30,3 +30,9 @@ test('friend invite codes are private, rate limited and callable only when signe
  const data=read('src/lib/data.js');
  for(const rpc of ["rpc('my_friend_code'","rpc('add_friend_by_code'","rpc('pending_friend_notices'","rpc('mark_friend_notice_seen'"])assert.ok(data.includes(rpc),rpc);
 });
+test('friend list is a signed-in-only RPC that hides blocked people',()=>{
+ const m=read('supabase/migrations/20261206230000_doodl_list_friends.sql');
+ assert.ok(m.includes('public.user_blocks'));
+ assert.ok(m.includes('revoke execute on function public.list_friends() from public, anon'));
+ assert.ok(read('src/lib/data.js').includes("rpc('list_friends'"));
+});

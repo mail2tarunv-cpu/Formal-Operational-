@@ -14,7 +14,7 @@ import {
  readProfile,updateProfile,allProfiles,uploadAvatar,readCircles,createCircle,joinCircle,leaveCircle,
  getMembers,loadRound,getPreviousRound,submitDrawing,castVote,approveSharing,leaderboard,listMessages,sendMessage,
  listComments,postComment,reportContent,blockUser,watchCircle,startDrawingSession,startQuickRound,canExportRound,listRoundHistory,getRoundDetails,listRoundVotes,listBlocks,
- myFriendCode,addFriendByCode,pendingFriendNotices,markFriendNoticeSeen,watchFriendships
+ myFriendCode,addFriendByCode,listFriends,pendingFriendNotices,markFriendNoticeSeen,watchFriendships
 } from './lib/data.js';
 
 const ThemeCover=({index,className='',alt=''})=><img className={'theme-cover '+className} src={themeImage(index)} alt={alt} decoding="async"/>;
@@ -105,10 +105,10 @@ function FriendResult({toast,title,heading,friend,text,primary,onPrimary,seconda
  </div>;
 }
 function FriendJoined({friend,onBack,onChat}){
- const f={name:friend.display_name,points:Number(friend.points)||0};
+ const f={id:friend.friend_id,name:friend.display_name,points:Number(friend.points)||0};
  return <FriendResult toast={f.name+' joined with your invite code'} title="New friend" heading="New friend!" friend={f} text={f.name+' used your invite code'+(friend.code?' '+friend.code:'')+' to add you. Start a chat to begin your first daily doodle.'} primary={'Start a chat with '+f.name} onPrimary={()=>onChat(f)} secondary="Back to chats" onSecondary={onBack} onBack={onBack}/>;
 }
-function AddFriend({onBack,onChat,onNotice}){
+function AddFriend({onBack,onAdded,onChat,onNotice}){
  const[myCode,setMyCode]=useState(''),[codeError,setCodeError]=useState(false);
  const[friendCode,setFriendCode]=useState(''),[added,setAdded]=useState(null),[sending,setSending]=useState(false),[problem,setProblem]=useState('');
  const loadCode=useCallback(()=>{setCodeError(false);myFriendCode().then(setMyCode).catch(()=>setCodeError(true))},[]);
@@ -117,7 +117,7 @@ function AddFriend({onBack,onChat,onNotice}){
  const edit=v=>{setProblem('');const d=v.toUpperCase().replace(/[^A-Z0-9]/g,'');setFriendCode(d.startsWith('DOOD')?'DOOD'+(d.length>4?'-'+d.slice(4,8).replace(/\D/g,''):''):d.slice(0,4))};
  const submit=async()=>{
   setSending(true);setProblem('');
-  try{const f=await addFriendByCode(friendCode);setAdded({name:f.display_name,points:Number(f.points)||0,already:f.already_friends})}
+  try{const f=await addFriendByCode(friendCode);setAdded({id:f.friend_id,name:f.display_name,points:Number(f.points)||0,already:f.already_friends});onAdded?.()}
   catch(e){setProblem(explainError(e))}
   finally{setSending(false)}
  };
@@ -135,6 +135,30 @@ function AddFriend({onBack,onChat,onNotice}){
   <label className="add-friend-field"><small>Enter a friend's code</small><input className="field-input" value={friendCode} onChange={e=>edit(e.target.value)} placeholder="e.g. DOOD-1234" autoCapitalize="characters" autoComplete="off" maxLength={9} inputMode="text"/></label>
   {problem&&<p className="add-friend-problem" role="alert">{problem}</p>}
   <Btn disabled={!valid||sending} onClick={submit}>{sending?'Adding…':'Add friend'}</Btn>
+ </div>;
+}
+function NewChat({friends,startWith,onBack,onAddFriend,onStart}){
+ const[kind,setKind]=useState('one');
+ const[picked,setPicked]=useState(startWith?[startWith]:[]);
+ const[chatName,setChatName]=useState('');
+ const toggle=id=>setPicked(list=>kind==='one'?[id]:list.includes(id)?list.filter(x=>x!==id):list.length<4?[...list,id]:list);
+ const choose=k=>{setKind(k);setPicked(list=>k==='one'?list.slice(0,1):list)};
+ const first=friends.find(f=>f.friend_id===picked[0]);
+ const ready=kind==='one'?picked.length===1:picked.length>=2&&chatName.trim().length>=2;
+ return <div className="screen new-chat">
+  <div className="add-friend-head"><button type="button" className="back-btn" aria-label="Back" onClick={onBack}><ArrowLeft size={24}/></button><h1>New chat</h1></div>
+  <div className="chat-kind" role="group" aria-label="Chat type">{[['one','1-on-1'],['group','Group']].map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} className={kind===k?'active':''} onClick={()=>choose(k)}>{label}</button>)}</div>
+  {kind==='group'&&<label className="add-friend-field"><small>Chat name</small><input className="field-input" value={chatName} onChange={e=>setChatName(e.target.value)} placeholder="Name your chat" maxLength={40}/></label>}
+  <div className="friends-head"><span>{kind==='one'?'Choose a friend':'Choose friends'}</span><span>{kind==='one'?'Pick 1 friend':picked.length+' of 4 selected'}</span></div>
+  <div className="friend-list">
+   <button type="button" className="friend-row" onClick={onAddFriend}><span className="add-icon" aria-hidden="true"><Plus size={20}/></span><strong>Add a friend</strong><ChevronRight className="row-chevron" size={22} aria-hidden="true"/></button>
+   {friends.map(f=>{const on=picked.includes(f.friend_id);return <button key={f.friend_id} type="button" className="friend-row" role={kind==='one'?'radio':'checkbox'} aria-checked={on} onClick={()=>toggle(f.friend_id)}>
+    <span className="friend-avatar" aria-hidden="true">{f.display_name[0]}</span><strong>{f.display_name}</strong><span className="friend-points">{Number(f.points)||0} pts</span>
+    {kind==='one'?<span className={'radio-dot'+(on?' on':'')} aria-hidden="true"/>:<span className={'friend-check-box'+(on?' on':'')} aria-hidden="true">{on&&<Check size={15} strokeWidth={3}/>}</span>}
+   </button>})}
+   {!friends.length&&<p className="friend-empty">No friends yet. Add one with an invite code.</p>}
+  </div>
+  <div className="add-friend-actions"><Btn disabled={!ready} onClick={()=>onStart({kind,friendIds:picked,chatName:chatName.trim()})}>{kind==='one'?'Start chat'+(first?' with '+first.display_name:''):'Create chat'}</Btn></div>
  </div>;
 }
 function Waiting({message='Loading your circle…'}){return <div className="center-message"><div className="spinner"/><p>{message}</p></div>}
@@ -230,11 +254,13 @@ function Doodl() {
  const[loading,setLoading]=useState(false),[profileLoading,setProfileLoading]=useState(false);
  const activeGroupRef=useRef('');
  const namePrompted=useRef(false);
- const[friendNotices,setFriendNotices]=useState([]);
+ const[friendNotices,setFriendNotices]=useState([]),[friends,setFriends]=useState([]),[chatWith,setChatWith]=useState('');
+ const loadFriends=useCallback(()=>listFriends().then(setFriends).catch(()=>{}),[]);
  const loadFriendNotices=useCallback(()=>pendingFriendNotices().then(setFriendNotices).catch(()=>{}),[]);
- useEffect(()=>{if(!user?.id)return;loadFriendNotices();return watchFriendships(user.id,loadFriendNotices)},[user?.id,loadFriendNotices]);
+ useEffect(()=>{if(!user?.id)return;loadFriendNotices();loadFriends();return watchFriendships(user.id,()=>{loadFriendNotices();loadFriends()})},[user?.id,loadFriendNotices,loadFriends]);
  // A friend used my code: show the "New friend" screen once onboarding is done, but never interrupt drawing.
  useEffect(()=>{if(notifyDone&&friendNotices.length&&(screen==='home'||screen==='addfriend'))setScreen('friendjoined')},[notifyDone,friendNotices,screen]);
+ const openNewChat=id=>{if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
  const dismissFriendNotice=async()=>{const n=friendNotices[0];if(n){try{await markFriendNoticeSeen(n.friend_id)}catch{}}setFriendNotices(l=>l.slice(1));setScreen('home')};
  const activeDrawingRef=useRef(null);
  const group=groups.find(g=>g.id===groupId)||null;
@@ -440,13 +466,14 @@ function Doodl() {
  if(screen==='draw'&&group&&roomReady&&mine&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onClose={()=>switchTab('home')} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">
   
-  {!((!groups.length&&screen==='home')||screen==='addfriend'||screen==='friendjoined')&&<header className="live-topbar"><button className="wordmark" onClick={()=>switchTab('home')}>doodl connect</button>
+  {!((!groups.length&&screen==='home')||screen==='addfriend'||screen==='friendjoined'||screen==='newchat')&&<header className="live-topbar"><button className="wordmark" onClick={()=>switchTab('home')}>doodl connect</button>
    <div className="live-top-actions"><button className="top-room-switch" onClick={()=>setModal('switch')} aria-label="Select room">{group?<><span>{group.name}</span><ChevronDown size={15}/></>:<><span>Rooms</span><Plus size={15}/></>}</button><button className="avatar-button" onClick={()=>switchTab('settings')} aria-label="Profile"><Avatar profile={profile} size={34}/></button></div>
   </header>}
   <main className="live-scroll">
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
-   {screen==='friendjoined'&&friendNotices[0]&&<FriendJoined friend={friendNotices[0]} onBack={dismissFriendNotice} onChat={()=>alert('Chats with friends are not available yet.')}/>}
-   {screen==='addfriend'&&<AddFriend onBack={()=>switchTab('home')} onChat={f=>alert('Chats with friends are not available yet.')} onNotice={alert}/>}
+   {screen==='newchat'&&<NewChat key={chatWith} friends={friends} startWith={chatWith} onBack={()=>switchTab('home')} onAddFriend={()=>switchTab('addfriend')} onStart={()=>alert('Chats with friends are not available yet.')}/>}
+   {screen==='friendjoined'&&friendNotices[0]&&<FriendJoined friend={friendNotices[0]} onBack={dismissFriendNotice} onChat={f=>openNewChat(f.id)}/>}
+   {screen==='addfriend'&&<AddFriend onBack={()=>switchTab('home')} onAdded={loadFriends} onChat={f=>openNewChat(f.id)} onNotice={alert}/>}
    {screen==='home'&&<div className="screen home-screen">
  {!groups.length?<NewPlayerHome onAdd={()=>switchTab('addfriend')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/>:<>
   <div className="today-heading"><div className="today-date">{new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(now)}</div><h1>Today</h1><button className="room-members-shortcut" onClick={()=>setModal('members')}><UsersRound size={17}/>{members.length} / {group?.player_count} players <ChevronRight size={17}/></button></div>

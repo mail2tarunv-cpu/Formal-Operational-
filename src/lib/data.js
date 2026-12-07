@@ -169,3 +169,6 @@ export function watchFriendships(userId,callback) {
   channel.subscribe();
   return ()=>{client().removeChannel(channel)};
 }
+export async function listFriends() {
+  return check(await client().rpc('list_friends'));
+}
