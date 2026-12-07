@@ -48,7 +48,7 @@ function Modal({title,subtitle,onClose,children}){
   </section>
  </div>;
 }
-function AppLoad(){return <main className="app-load" aria-label="Doodl Connect" aria-busy="true">
+function AppLoad(){return <main className="live-app app-load" aria-label="Doodl Connect" aria-busy="true">
  <div className="app-load-lockup">
   <div className="app-load-icon" aria-hidden="true"><Pencil size={56} fill="currentColor" strokeWidth={1.5}/></div>
   <h1>Doodl Connect</h1>

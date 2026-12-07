@@ -473,7 +473,7 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 .live-topbar .wordmark{white-space:nowrap;flex-shrink:0;font-size:clamp(22px,6.6vw,32px);letter-spacing:-.06em}.live-topbar .live-top-actions{min-width:0}.live-topbar .top-room-switch{min-width:0;max-width:min(150px,32vw)}.live-topbar .top-room-switch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* 00 App Load Screen: first screen on every launch (from the Figma wireframe). */
-.app-load{display:flex;align-items:center;justify-content:center;width:100%;max-width:430px;min-height:100dvh;margin:0 auto;padding:24px;background:var(--bg);color:var(--ink);animation:app-load-in .35s ease-out both}
+.app-load{align-items:center;justify-content:center;padding:24px;color:var(--ink);animation:app-load-in .35s ease-out both}
 .app-load-lockup{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
 .app-load-icon{display:grid;place-items:center;width:104px;height:104px;border-radius:26px;background:var(--panel);border:1px solid var(--line);color:#fff}
 .app-load h1{margin:0;font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
