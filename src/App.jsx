@@ -59,7 +59,7 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
 const NOTIFY_KEY='doodl-notification-prompt';
 const notifyAnswered=()=>{try{return localStorage.getItem(NOTIFY_KEY)==='done'}catch{return false}};
 function NotificationPrompt({busy,notice,onAllow,onSkip}){
- const items=[[Pencil,'Your doodle prompt is ready','7:00 AM'],[Heart,'Voting opens','7:00 PM'],[Eye,'Results are revealed','7:00 AM']];
+ const items=[[Pencil,'Your doodle prompt is ready','7:00 AM'],[Heart,'Voting opens','7:00 PM'],[Eye,'Results are revealed','7:00 AM the next day']];
  return <main className="live-app notify-prompt" aria-labelledby="notify-title">
   <div className="notify-body">
    <div className="notify-bell" aria-hidden="true"><Bell size={64} fill="currentColor" strokeWidth={1.5}/></div>
