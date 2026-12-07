@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, Bell, Check, CheckCircle2, ChevronDown, ChevronR
 import Canvas from './components/Canvas.jsx';
 import {themeImage,titleCase,formatInvite,normalizeInvite} from './lib/themeArt.js';
 import {canShareRound,contributed,gameMode,isGuestName} from './lib/game.js';
+import {enablePush} from './lib/push.js';
 import {supabase,backendConfigured,groupDate,THEMES,explainError,check,signedAvatarUrl} from './lib/client.js';
 import {
  readProfile,updateProfile,allProfiles,uploadAvatar,readCircles,createCircle,joinCircle,leaveCircle,
@@ -55,6 +56,25 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
   <p>Draw together, every day.</p>
  </div>
 </main>}
+const NOTIFY_KEY='doodl-notification-prompt';
+const notifyAnswered=()=>{try{return localStorage.getItem(NOTIFY_KEY)==='done'}catch{return false}};
+function NotificationPrompt({busy,notice,onAllow,onSkip}){
+ const items=[[Pencil,'Your doodle prompt is ready','7:00 AM'],[Heart,'Voting opens','7:00 PM'],[Eye,'Results are revealed','7:00 AM']];
+ return <main className="live-app notify-prompt" aria-labelledby="notify-title">
+  <div className="notify-body">
+   <div className="notify-bell" aria-hidden="true"><Bell size={64} fill="currentColor" strokeWidth={1.5}/></div>
+   <h1 id="notify-title">Never miss your daily doodle</h1>
+   <p className="notify-lead">Turn on notifications so Doodl Connect can let you know when something is waiting for you.</p>
+   <ul className="notify-list">{items.map(([Icon,title,time])=><li key={title}><span className="notify-item-icon" aria-hidden="true"><Icon size={17}/></span><span><strong>{title}</strong><small>{time}</small></span></li>)}</ul>
+  </div>
+  <div className="notify-actions">
+   {notice&&<p className="notify-notice" role="status">{notice}</p>}
+   <Btn onClick={onAllow} disabled={busy}>{busy?'Asking…':'Allow notifications'}</Btn>
+   <button type="button" className="notify-skip" onClick={onSkip}>Not now</button>
+   <p className="notify-footnote">You can change this any time in Settings.</p>
+  </div>
+ </main>;
+}
 function Waiting({message='Loading your circle…'}){return <div className="center-message"><div className="spinner"/><p>{message}</p></div>}
 function SetupRequired(){return <div className="setup-page">
  <div className="setup-mark"><Pencil size={30}/></div>
@@ -130,6 +150,7 @@ function Doodl() {
  const[user,setUser]=useState(undefined),[profile,setProfile]=useState(null);
  const[guestError,setGuestError]=useState('');
  const[splashDone,setSplashDone]=useState(false);
+ const[notifyDone,setNotifyDone]=useState(notifyAnswered),[notifyBusy,setNotifyBusy]=useState(false),[notifyNotice,setNotifyNotice]=useState('');
  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),1800);return()=>clearTimeout(t)},[]);
  const[groups,setGroups]=useState([]),[groupId,setGroupId]=useState('');
  const[screen,setScreen]=useState('home'),[modal,setModal]=useState('');
@@ -333,6 +354,16 @@ function Doodl() {
   catch(e){handleError(e)}
  };
  if(!splashDone)return <AppLoad/>;
+ if(!notifyDone){
+  const finish=()=>{try{localStorage.setItem(NOTIFY_KEY,'done')}catch{}setNotifyDone(true)};
+  const allow=async()=>{
+   setNotifyBusy(true);setNotifyNotice('');
+   try{if(!user?.id)throw new Error('Still connecting. Try again in a moment.');await enablePush(user.id,group?.timezone);finish()}
+   catch(e){setNotifyNotice(explainError(e)+' You can continue without notifications.')}
+   finally{setNotifyBusy(false)}
+  };
+  return <NotificationPrompt busy={notifyBusy} notice={notifyNotice} onAllow={allow} onSkip={finish}/>;
+ }
  if(!backendConfigured)return <SetupRequired/>;
  if(user===undefined)return <Waiting message="Opening your studio…"/>;
  if(!user)return <GuestUnavailable error={guestError} onRetry={bootGuest}/>;

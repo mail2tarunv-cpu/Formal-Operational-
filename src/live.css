@@ -480,3 +480,20 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 .app-load p{margin:0;font-size:15px;color:var(--muted)}
 @keyframes app-load-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.app-load{animation:none}}
+
+/* 04 Notifications Permission: shown once after the load screen (from the Figma wireframe). */
+.notify-prompt{justify-content:space-between;padding:24px;color:var(--ink);overflow-y:auto}
+.notify-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.notify-bell{display:grid;place-items:center;width:120px;height:120px;border-radius:60px;background:var(--panel);border:1px solid var(--line);color:#fff}
+.notify-prompt h1{margin:0;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.notify-lead{margin:0;font-size:15px;line-height:1.45;color:var(--muted);max-width:320px}
+.notify-list{list-style:none;margin:0;padding:16px;width:100%;display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;text-align:left}
+.notify-list li{display:flex;align-items:center;gap:12px}
+.notify-item-icon{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;background:#2a2a2d;color:var(--accent2)}
+.notify-list strong{display:block;font-size:15px;font-weight:600}
+.notify-list small{display:block;font-size:12px;color:var(--muted)}
+.notify-actions{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:16px}
+.notify-actions .button{width:100%}
+.notify-notice{margin:0;font-size:13px;line-height:1.4;color:#f3b8b8;text-align:center}
+.notify-skip{font-size:15px;font-weight:600;color:var(--muted);padding:6px 16px}
+.notify-footnote{margin:0;font-size:12px;color:#8a8a8f;text-align:center}
