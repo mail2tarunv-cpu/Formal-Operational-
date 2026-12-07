@@ -551,18 +551,15 @@ function Doodl() {
    loading&&!board?<Waiting message="Loading today’s doodle…"/>:!board?<div className="room-card"><h2>Couldn’t load today’s doodle</h2><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
    <div className="room-card">
     <p className="room-theme">Today’s theme: <strong>{titleCase(theme.name)}</strong></p>
-    {phase==='drawing'?<><small>Your part to draw</small><h2>{prompt.label}</h2><p>{prompt.description}</p>
-     <div className="room-chips"><span>5–10 min · pause any time</span><span>{board.round.quick_started_at?'Quick round':'Open until 7 PM'}</span></div></>:
-    phase==='voting'?<><h2>Time to vote</h2><p>Pick your favorite drawing. Results arrive at 7 AM.</p></>:
-    phase==='revealed'?<><h2>The reveal is here</h2><p>{mode==='trio'?'See every drawing and the results.':'See what you made together.'}</p></>:
-    <><h2>Opens at 7 AM</h2><p>Your next prompt is coming.</p></>}
+    <small>Your part to draw</small><h2>{prompt.label}</h2><p>{prompt.description}</p>
+    <div className="room-chips">{phase==='drawing'?<><span>5–10 min · pause any time</span><span>{board.round.quick_started_at?'Quick round':'Open until 7 PM'}</span></>:phase==='voting'?<span>Voting is open · results at 7 AM</span>:phase==='revealed'?<span>Today’s round is over · results are in</span>:<span>Drawing opens at 7 AM</span>}</div>
     <small className="room-space">Everyone’s drawing space · tap to view</small>
     <div className="room-tiles">{members.map(m=>{const sub=board.submissions.find(s=>s.user_id===m.user_id),st=sub?'done':stateOf(m.user_id);return <div key={m.user_id}>
      <button type="button" className={'room-tile'+(st==='not_started'?' empty':'')} disabled={!sub} onClick={()=>sub&&openDrawing(sub)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' drawing space'}>{sub?.url?<img src={sub.url} alt=""/>:st==='done'?<LockKeyhole size={20}/>:st==='drawing'?<Pencil size={20}/>:null}</button>
      <strong>{m.user_id===user.id?'You':m.profile.display_name}</strong><small>{label[st]}</small></div>})}</div>
+    {phase==='drawing'?(drawingExpired&&!mySubmission?<p className="room-note">Drawing time ended. Your next prompt opens with the next round.</p>:<Btn className="room-action" onClick={()=>switchTab('draw')} disabled={!roomReady||!mine}>{mySubmission?'Edit your drawing':'Start sketching'}</Btn>):
+     phase==='voting'||phase==='revealed'?<Btn className="room-action" onClick={()=>switchTab('gallery')}>{phase==='voting'?'View and vote':'See the reveal'}</Btn>:null}
    </div>
-   {phase==='drawing'?(drawingExpired&&!mySubmission?<p className="room-note">Drawing time ended. Your next prompt opens with the next round.</p>:<Btn className="room-action" onClick={()=>switchTab('draw')} disabled={!roomReady||!mine}>{mySubmission?'Edit your drawing':'Start sketching'}</Btn>):
-    phase==='voting'||phase==='revealed'?<Btn className="room-action" onClick={()=>switchTab('gallery')}>{phase==='voting'?'View and vote':'See the reveal'}</Btn>:null}
    {canQuickStart&&<div className="quick-round"><div><strong>Want to try a round now?</strong><p>10 minutes to draw; groups then have 5 minutes to vote.</p></div><button disabled={busy} onClick={launchQuickRound}>Start quick round <ArrowRight size={16}/></button></div>}
    </>}
    <section className="room-chat" ref={chatScroll}>

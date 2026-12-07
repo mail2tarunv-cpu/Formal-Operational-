@@ -644,3 +644,4 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 .pts-outline{font-style:normal;flex:0 0 auto;border:1px solid var(--muted);color:var(--muted);border-radius:11px;font-size:11px;padding:1px 8px}
 .room-head .pts-outline{margin-right:2px}
 .room-head h1{flex:0 1 auto}
+.room-card .room-action{margin-top:8px}
