@@ -672,3 +672,17 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 .draw-colors{margin:10px 0 8px}
 .draw-note{margin:0;font-size:11px}
 .draw-submit{flex:0 0 auto;margin-top:2px;min-height:46px}
+/* 08 Doodle canvas: timer pill, prompt card, tall canvas that fills the screen. */
+.draw-head{justify-content:space-between}
+.draw-head-center{background:var(--ink);color:#121212;font-size:17px;letter-spacing:.5px;font-weight:800;padding:6px 20px;border-radius:18px;font-variant-numeric:tabular-nums}
+.draw-head-spacer{width:39px;height:39px}
+.draw-prompt-card{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 13px;display:flex;flex-direction:column;gap:3px}
+.draw-prompt-card p{margin:0;font-size:13px;color:var(--muted)}
+.draw-prompt-card strong{color:var(--ink);font-weight:800}
+.draw-stage .draw-canvas{width:min(100cqw,calc(100cqh * .8));height:min(100cqh,calc(100cqw * 1.25));aspect-ratio:4/5}
+.drawing-app .draw-screen-cover{background:#1b1c20f2;color:#f4f2f1}
+.drawing-app .draw-screen-cover h2{color:#f4f2f1}
+.drawing-app .draw-screen-cover p{color:#b4b4bc}
+.drawing-app .draw-cover-icon{background:#2d2e34;color:#f09b8e}
+.draw-tools{padding:7px 10px}
+.draw-colors{margin:8px 0 6px}

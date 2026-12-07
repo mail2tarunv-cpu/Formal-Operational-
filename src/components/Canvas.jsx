@@ -1,5 +1,7 @@
 import React, {useCallback,useEffect,useRef,useState} from 'react';
-import {ArrowLeft,Check,Clock3,Eraser,Eye,Highlighter,Pencil,Pause,Play,RotateCcw,RotateCw,Trash2,X} from 'lucide-react';
+import {ArrowLeft,Check,Clock3,Eraser,Highlighter,Pencil,Pause,Play,RotateCcw,RotateCw,Trash2,X} from 'lucide-react';
+import {titleCase} from '../lib/themeArt.js';
+const W=800,H=1000;
 const colors=['#201d23','#ffffff','#ec706c','#ecab52','#ece26b','#6bbfa7','#759bd3','#a58bd6'];
 const EMPTY=()=>({strokes:[],redo:[],paused:true,size:6,color:colors[0],tool:'pen'});
 const remaining=deadline=>deadline?Math.max(0,Math.ceil((new Date(deadline).getTime()-Date.now())/1000)):0;
@@ -11,7 +13,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  });
  const [sessionInfo,setSessionInfo]=useState(session||null);
  const [seconds,setSeconds]=useState(()=>remaining(session?.deadline));
-  const [showPrompt,setShowPrompt]=useState(false),[busy,setBusy]=useState(false);
+  const [busy,setBusy]=useState(false);
  const node=useRef(null),active=useRef(null),raf=useRef(0),uploading=useRef(false),autoAttempt=useRef(false),activePointer=useRef(null);
  const[uploadError,setUploadError]=useState('');
  const commit=useCallback(patch=>setState(s=>({...s,...patch})),[]);
@@ -48,8 +50,8 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  useEffect(()=>()=>{if(raf.current)cancelAnimationFrame(raf.current)},[]);
  const point=e=>{
   const rect=node.current.getBoundingClientRect();
-  return [Math.max(0,Math.min(900,(e.clientX-rect.left)*900/rect.width)),
-          Math.max(0,Math.min(900,(e.clientY-rect.top)*900/rect.height))];
+  return [Math.max(0,Math.min(W,(e.clientX-rect.left)*W/rect.width)),
+          Math.max(0,Math.min(H,(e.clientY-rect.top)*H/rect.height))];
  };
  const down=e=>{
   if(!sessionInfo||state.paused||seconds<=0||busy||activePointer.current!==null)return;
@@ -95,13 +97,13 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  return <section className="drawing-app">
   <header className="draw-head">
    <button onClick={onClose} className="draw-back" aria-label="Exit drawing studio"><ArrowLeft size={21}/></button>
-   <span className="draw-head-center">{sessionInfo?time:'Your drawing'}</span>
-   <button className="draw-prompt-link" onClick={()=>setShowPrompt(true)}><Eye size={17}/> Prompt</button>
+   <span className="draw-head-center" role="timer">{sessionInfo?time:'10:00'}</span>
+   <span className="draw-head-spacer" aria-hidden="true"/>
   </header>
   <div className="draw-main">
-   <div className="draw-intro"><h1>{prompt.label}</h1></div>
+   <div className="draw-prompt-card"><p>Today’s theme: <strong>{titleCase(theme?.name||'')}</strong></p><p>Your part: <strong>{prompt.label}</strong></p></div>
    <div className="draw-stage"><div className="draw-canvas">
-    <canvas ref={node} width={900} height={900} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="Drawing canvas" style={{touchAction:'none'}} />
+    <canvas ref={node} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="Drawing canvas" style={{touchAction:'none'}} />
     {(!sessionInfo||state.paused||ended)&&<div className="draw-screen-cover">
       <div className="draw-cover-icon">{ended?<Clock3 size={28}/>:state.paused&&sessionInfo?<Pause size={28}/>:<Pencil size={28}/>}</div>
       <h2>{ended?"Time's up":sessionInfo?'Resume your drawing':'Ready to draw?'}</h2>
@@ -124,6 +126,5 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
    {uploadError&&<p className="draw-note" role="alert">{uploadError}</p>}
    <button className="draw-submit" onClick={submit} disabled={!state.strokes.length||busy||!sessionInfo||(ended&&!uploadError)}>{busy?'Uploading…':'Submit drawing'} <Check size={18}/></button>
   </div>
-  {showPrompt&&<div className="sheet-overlay" onClick={e=>e.target===e.currentTarget&&setShowPrompt(false)}><div className="sheet"><div className="sheet-head"><h2>Your part</h2><button onClick={()=>setShowPrompt(false)}><X size={20}/></button></div><div className="sheet-inner"><span className="eyebrow">{theme.name}</span><h3>{prompt.label}</h3><p>{prompt.description}</p><button className="cta" onClick={()=>setShowPrompt(false)}>Back to drawing</button></div></div></div>}
  </section>;
 }
