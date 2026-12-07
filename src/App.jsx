@@ -367,7 +367,7 @@ function Doodl() {
   catch(e){handleError(e)}
  };
  const saveProfile=async()=>{if(displayName.trim().length<2)return alert('Please enter at least two characters.');
-  try{setBusy(true);await updateProfile(user.id,{display_name:displayName.trim()});sessionStorage.setItem('doodl-name-prompt-'+user.id,'1');await refreshProfile();setModal(m=>m==='name'?'':m);alert('Name saved.')}
+  try{setBusy(true);await updateProfile(user.id,{display_name:displayName.trim()});sessionStorage.setItem('doodl-name-prompt-'+user.id,'1');await refreshProfile();setModal(m=>m==='name'?'':m);}
   catch(e){handleError(e)}finally{setBusy(false)}
  };
  const changeAvatar=async e=>{const file=e.target.files?.[0];if(!file)return;setAvatarBusy(true);
