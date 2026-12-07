@@ -82,3 +82,7 @@ test('1-on-1 chats start without an invite while group chats still need acceptan
  assert.ok(m.includes('insert into public.circle_members(circle_id, user_id) values(cid, ids[1])'));
  assert.ok(m.includes('insert into public.chat_invites'));
 });
+test('1-on-1 rounds award the same points for each submitted doodle',()=>{
+ const m=read('supabase/migrations/20261207120000_doodl_duo_points.sql');
+ assert.ok(m.includes("c.kind = 'duo'")&&m.includes('user_points'));
+});
