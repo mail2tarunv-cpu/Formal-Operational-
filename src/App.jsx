@@ -56,8 +56,6 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
   <p>Draw together, every day.</p>
  </div>
 </main>}
-const NOTIFY_KEY='doodl-notification-prompt';
-const notifyAnswered=()=>{try{return localStorage.getItem(NOTIFY_KEY)==='done'}catch{return false}};
 function NotificationPrompt({busy,onAllow,onSkip}){
  const items=[[Pencil,'Your doodle prompt is ready','7:00 AM'],[Heart,'Voting opens','7:00 PM'],[Eye,'Results are revealed','7:00 AM the next day']];
  return <main className="live-app notify-prompt" aria-labelledby="notify-title">
@@ -149,7 +147,7 @@ function Doodl() {
  const[user,setUser]=useState(undefined),[profile,setProfile]=useState(null);
  const[guestError,setGuestError]=useState('');
  const[splashDone,setSplashDone]=useState(false);
- const[notifyDone,setNotifyDone]=useState(notifyAnswered),[notifyBusy,setNotifyBusy]=useState(false);
+ const[notifyDone,setNotifyDone]=useState(false),[notifyBusy,setNotifyBusy]=useState(false);
  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),1800);return()=>clearTimeout(t)},[]);
  const[groups,setGroups]=useState([]),[groupId,setGroupId]=useState('');
  const[screen,setScreen]=useState('home'),[modal,setModal]=useState('');
@@ -356,7 +354,7 @@ function Doodl() {
  };
  if(!splashDone)return <AppLoad/>;
  if(!notifyDone){
-  const finish=()=>{try{localStorage.setItem(NOTIFY_KEY,'done')}catch{}setNotifyDone(true)};
+  const finish=()=>setNotifyDone(true);
   const allow=async()=>{
    setNotifyBusy(true);
    // Try to subscribe, but always move on to the next screen (push may not be configured yet).
