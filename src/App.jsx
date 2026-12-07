@@ -455,7 +455,7 @@ function Doodl() {
   const viewDoodle=userId=>{
    const item=board?.submissions.find(s=>s.user_id===userId);if(!item)return;
    activeDrawingRef.current=item.id;setSelectedDrawing(item);setComments([]);setReacts([]);setComment('');setMorePicker(false);setScreen('doodle');
-   if(phase==='voting'||phase==='revealed')loadSocial(item);
+   loadSocial(item);
   };
   const openDrawing=item=>viewDoodle(item.user_id);
   const react=async emoji=>{
@@ -464,7 +464,7 @@ function Doodl() {
    catch(e){handleError(e)}
   };
   useEffect(()=>{
-   if(screen!=='doodle'||!selectedDrawing||!(phase==='voting'||phase==='revealed'))return;
+   if(screen!=='doodle'||!selectedDrawing)return;
    const t=setInterval(()=>loadSocial(selectedDrawing),8000);return()=>clearInterval(t);
   },[screen,selectedDrawing?.id,phase,group?.id]);
  const sendComment=async e=>{
@@ -587,7 +587,7 @@ function Doodl() {
   {screen==='doodle'&&group&&(()=>{
    const sub=selectedDrawing&&board?.submissions.find(s=>s.id===selectedDrawing.id)||selectedDrawing;
    if(!sub||!board)return <div className="screen"><Btn secondary onClick={()=>switchTab('room')}>Back to chat</Btn></div>;
-   const owner=members.find(m=>m.user_id===sub.user_id),mineDoodle=sub.user_id===user.id,social=phase==='voting'||phase==='revealed';
+   const owner=members.find(m=>m.user_id===sub.user_id),mineDoodle=sub.user_id===user.id,social=true;
    const ownerName=mineDoodle?'Your':(owner?.profile?.display_name||'Artist')+'’s';
    const pts=mineDoodle?myPts:friendPts[sub.user_id];
    const part=theme.prompt[board.parts.find(x=>x.user_id===sub.user_id)?.prompt_index||0];
@@ -598,7 +598,7 @@ function Doodl() {
    return <div className="screen doodle-screen">
     <div className="doodle-head"><button type="button" className="back-btn" aria-label="Back to chat" onClick={()=>switchTab('room')}><ArrowLeft size={24}/></button>
      <div className="doodle-title"><h1>{ownerName} doodle{pts!=null&&<em className="pts-outline">{pts} pts</em>}</h1><small>Part: {part} · Done</small></div>
-     <button type="button" className="chat-pill" onClick={()=>switchTab('room')}>Chat</button></div>
+     </div>
     <div className="doodle-strip">{ordered.map(m=>{const s=board.submissions.find(x=>x.user_id===m.user_id);return <button type="button" key={m.user_id} className={'doodle-thumb'+(m.user_id===sub.user_id?' selected':'')} disabled={!s} onClick={()=>s&&viewDoodle(m.user_id)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' doodle'}>
      <span>{s?.url?<img src={s.url} alt=""/>:null}</span><small>{m.user_id===user.id?'You':m.profile.display_name}</small></button>})}</div>
     <div className="doodle-art">{sub.url?<img src={sub.url} alt={ownerName+' doodle'}/>:<ImageIcon size={38}/>}</div>
