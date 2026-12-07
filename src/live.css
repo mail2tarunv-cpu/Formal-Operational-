@@ -650,3 +650,4 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 .room-tile{aspect-ratio:1.25;border-radius:8px}
 .room-tiles strong{font-size:12px}
 .room-tiles small{font-size:11px}
+.room-chat .messages-scroll{flex:none;height:300px;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}

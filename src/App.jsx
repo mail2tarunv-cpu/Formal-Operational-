@@ -388,7 +388,7 @@ function Doodl() {
   finally{if(!silent&&activeGroupRef.current===requested)setLoading(false)}
  },[group?.id,group?.player_count,user?.id,history.length>24]);
  useEffect(()=>{setBoard(null);setMembers([]);setChat([]);setScores([]);setPrevious(null);setHistory([]);setHistoryMore(false);setRoundVotes([]);activeDrawingRef.current=null;setSelectedDrawing(null);setComments([]);setMessage('');setComment('')},[groupId]);
- useEffect(()=>{const el=chatScroll.current;if(screen==='room'&&el&&(el.scrollHeight-el.scrollTop-el.clientHeight<180||chat.length<4))chatEnd.current?.scrollIntoView({block:'end'});},[chat.length,screen]);
+ useEffect(()=>{const el=chatScroll.current;if(screen==='room'&&el)el.scrollTop=el.scrollHeight;},[chat.length,screen,group?.id,board?.round?.id]);
  useEffect(()=>{
   if(!group)return;
   refreshGroup();
@@ -561,9 +561,9 @@ function Doodl() {
    </div>
    
    </>}
-   <section className="room-chat" ref={chatScroll}>
+   <section className="room-chat">
     <header><strong>Chat</strong><span>{title}</span></header>
-    <div className="messages-scroll">{chat.length===0?<p className="room-note">No messages yet. Say hi!</p>:chat.map(m=>m.kind==='system'?<div className="message system" key={m.id}><p><b>Doodl Connect</b>{m.body}</p></div>:<div className={'message '+(m.user_id===user.id?'mine':'')} key={m.id}>{m.user_id!==user.id&&<Avatar profile={people[m.user_id]} size={28}/>}<div><p>{m.body}</p><div className="message-meta"><time>{new Date(m.created_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>{m.user_id!==user.id&&<button type="button" aria-label="Report message" onClick={()=>{setReportTarget(m.id);setReportReason('');setModal('report-message')}}><Flag size={14}/></button>}</div></div></div>)}<div ref={chatEnd}/></div>
+    <div className="messages-scroll" ref={chatScroll}>{chat.length===0?<p className="room-note">No messages yet. Say hi!</p>:chat.map(m=>m.kind==='system'?<div className="message system" key={m.id}><p><b>Doodl Connect</b>{m.body}</p></div>:<div className={'message '+(m.user_id===user.id?'mine':'')} key={m.id}>{m.user_id!==user.id&&<Avatar profile={people[m.user_id]} size={28}/>}<div><p>{m.body}</p><div className="message-meta"><time>{new Date(m.created_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>{m.user_id!==user.id&&<button type="button" aria-label="Report message" onClick={()=>{setReportTarget(m.id);setReportReason('');setModal('report-message')}}><Flag size={14}/></button>}</div></div></div>)}<div ref={chatEnd}/></div>
     <form className="message-compose" onSubmit={send}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={800} placeholder={'Message '+title+'…'} aria-label="Message"/><button type="submit" disabled={!message.trim()||sending}>Send</button></form>
    </section>
   </div>})()}
