@@ -72,6 +72,25 @@ function NotificationPrompt({busy,onAllow,onSkip}){
   </div>
  </main>;
 }
+function NewPlayerHome({onCreate,onJoin,onNotice}){
+ const steps=['Add friends with an invite code','Start a 1-on-1 or group chat (up to 4)','Draw each day\u2019s prompt together'];
+ return <div className="chats-empty">
+  <div className="chats-head">
+   <div className="chats-title"><h1>Chats</h1><span className="points-pill">0 pts</span></div>
+   <div className="chats-actions">
+    <button type="button" className="ring-btn" aria-label="Activity" onClick={()=>onNotice('No activity yet.')}><Bell size={18} fill="currentColor"/></button>
+    <button type="button" className="ring-btn" aria-label="Leaderboard" onClick={()=>onNotice('The leaderboard appears once you are in a room.')}><span className="bars" aria-hidden="true"><i/><i/><i/></span></button>
+    <button type="button" className="plus-btn" aria-label="New chat" onClick={onCreate}><Plus size={22}/></button>
+   </div>
+  </div>
+  <div className="chats-empty-text"><h2>No chats yet</h2><p>Add a friend with an invite code to start your first daily doodle together.</p></div>
+  <div className="how-it-works"><small>HOW IT WORKS</small>{steps.map((t,i)=><div key={t}><span>{i+1}</span><p>{t}</p></div>)}</div>
+  <div className="chats-empty-actions">
+   <Btn onClick={onJoin}>Add a friend with a code</Btn>
+   <Btn secondary onClick={onCreate}>Share my invite code</Btn>
+  </div>
+ </div>;
+}
 function Waiting({message='Loading your circle…'}){return <div className="center-message"><div className="spinner"/><p>{message}</p></div>}
 function SetupRequired(){return <div className="setup-page">
  <div className="setup-mark"><Pencil size={30}/></div>
@@ -369,19 +388,13 @@ function Doodl() {
  if(screen==='draw'&&group&&roomReady&&mine&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onClose={()=>switchTab('home')} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">
   
-  <header className="live-topbar"><button className="wordmark" onClick={()=>switchTab('home')}>doodl connect</button>
+  {!(!groups.length&&screen==='home')&&<header className="live-topbar"><button className="wordmark" onClick={()=>switchTab('home')}>doodl connect</button>
    <div className="live-top-actions"><button className="top-room-switch" onClick={()=>setModal('switch')} aria-label="Select room">{group?<><span>{group.name}</span><ChevronDown size={15}/></>:<><span>Rooms</span><Plus size={15}/></>}</button><button className="avatar-button" onClick={()=>switchTab('settings')} aria-label="Profile"><Avatar profile={profile} size={34}/></button></div>
-  </header>
+  </header>}
   <main className="live-scroll">
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
    {screen==='home'&&<div className="screen home-screen">
- {!groups.length?<div className="new-player-home">
-  <h1>Just draw.</h1>
-  <p>Draw a little every day, with your people. No sign-in needed.</p>
-  <div className="welcome-art"><ThemeCover index={11}/><ThemeCover index={0}/><ThemeCover index={7}/></div>
-  <Btn icon={Plus} onClick={()=>setModal('create')}>Create room</Btn>
-  <Btn secondary onClick={()=>setModal('join')}>Join with a code</Btn>
- </div>:<>
+ {!groups.length?<NewPlayerHome onCreate={()=>setModal('create')} onJoin={()=>setModal('join')} onNotice={alert}/>:<>
   <div className="today-heading"><div className="today-date">{new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(now)}</div><h1>Today</h1><button className="room-members-shortcut" onClick={()=>setModal('members')}><UsersRound size={17}/>{members.length} / {group?.player_count} players <ChevronRight size={17}/></button></div>
   {!roomReady&&!loading&&board?<div className="lobby-view"><h2>{group.name}</h2><p>Waiting for {Math.max(0,group.player_count-members.length)} more {group.player_count-members.length===1?'friend':'friends'}.</p><RoomSlots members={members} count={group.player_count}/><div className="invite-box"><span>Room code</span><strong>{formatInvite(group.invite_code)}</strong><button onClick={copyCode} aria-label="Copy code"><Copy size={18}/></button></div><Btn icon={Share2} onClick={shareCode}>Invite friends</Btn><p className="helper-note">Drawing opens when everyone has joined.</p></div>:loading?<Waiting message="Loading your prompt…"/>:!board?<div className="load-retry"><strong>Couldn't load this room.</strong><p>Check your connection and try again.</p><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
    <div className="challenge-poster">
@@ -438,6 +451,11 @@ function Doodl() {
     </div><p className="helper-note">Doodl Connect does not provide public user discovery. Never share private group codes publicly.</p>
    </div>}
   </main>
+  {!groups.length&&(screen==='home'||screen==='settings')&&<nav className="live-tabs" aria-label="Primary navigation">{[
+   {id:'home',icon:MessageCircle,label:'Chats',go:()=>switchTab('home')},
+   {id:'profile',icon:UserRound,label:'Profile',go:()=>{switchTab('home');setModal('name')}},
+   {id:'settings',icon:Settings,label:'Settings',go:()=>switchTab('settings')}
+  ].map(item=><button key={item.id} className={'tab '+(screen===item.id?'selected':'')} onClick={item.go} aria-label={item.label} aria-current={screen===item.id?'page':undefined}><span className="tab-icon"><item.icon size={22} fill={screen===item.id&&item.id==='home'?'currentColor':'none'}/></span><small>{item.label}</small></button>)}</nav>}
   {groups.length>0&&<nav className="live-tabs" aria-label="Primary navigation">{[
   {id:'home',icon:Home,label:'Today'},
   {id:'gallery',icon:Images,label:'Gallery'},
