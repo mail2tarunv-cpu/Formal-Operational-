@@ -220,8 +220,8 @@ function Doodl() {
   }finally{setProfileLoading(false)}
  },[user?.id]);
  useEffect(()=>{
-  if(profile&&user&&isGuestName(profile.display_name)&&!initialInvite&&!sessionStorage.getItem('doodl-name-prompt-'+user.id))setModal('name');
- },[profile?.display_name,user?.id,initialInvite]);
+  if(notifyDone&&profile&&user&&isGuestName(profile.display_name)&&!initialInvite&&!sessionStorage.getItem('doodl-name-prompt-'+user.id))setModal('name');
+ },[notifyDone,profile?.display_name,user?.id,initialInvite]);
  useEffect(()=>{if(!user){setGroups([]);setProfile(null);setBoard(null);return}
   Promise.all([refreshProfile(),refreshCircles()]).catch(handleError);
  },[user?.id,refreshProfile,refreshCircles]);
