@@ -13,7 +13,8 @@ import {supabase,backendConfigured,groupDate,THEMES,explainError,check,signedAva
 import {
  readProfile,updateProfile,allProfiles,uploadAvatar,readCircles,createCircle,joinCircle,leaveCircle,
  getMembers,loadRound,getPreviousRound,submitDrawing,castVote,approveSharing,leaderboard,listMessages,sendMessage,
- listComments,postComment,reportContent,blockUser,watchCircle,startDrawingSession,startQuickRound,canExportRound,listRoundHistory,getRoundDetails,listRoundVotes,listBlocks
+ listComments,postComment,reportContent,blockUser,watchCircle,startDrawingSession,startQuickRound,canExportRound,listRoundHistory,getRoundDetails,listRoundVotes,listBlocks,
+ myFriendCode,addFriendByCode,pendingFriendNotices,markFriendNoticeSeen,watchFriendships
 } from './lib/data.js';
 
 const ThemeCover=({index,className='',alt=''})=><img className={'theme-cover '+className} src={themeImage(index)} alt={alt} decoding="async"/>;
@@ -90,8 +91,6 @@ function NewPlayerHome({onAdd,onJoin,onNotice}){
   </div>
  </div>;
 }
-// Prototype-only invite code: stable per guest, but not unique and not backed by the database.
-const prototypeFriendCode=id=>'DOOD-'+String(1000+[...String(id||'0')].reduce((h,c)=>(h*31+c.charCodeAt(0))%9000,7)).padStart(4,'0');
 function FriendResult({toast,title,heading,friend,text,primary,onPrimary,secondary,onSecondary,onBack}){
  return <div className="screen add-friend">
   <div className="friend-toast" role="status"><Check size={18}/><span>{toast}</span></div>
@@ -105,31 +104,37 @@ function FriendResult({toast,title,heading,friend,text,primary,onPrimary,seconda
   <div className="add-friend-actions"><Btn onClick={onPrimary}>{primary}</Btn><Btn secondary onClick={onSecondary}>{secondary}</Btn></div>
  </div>;
 }
-// Prototype-only: a friend who joins with your code (no friends backend yet).
-const PROTOTYPE_JOINER={name:'Riley',points:120};
-function FriendJoined({myCode,onBack,onChat}){
- const f=PROTOTYPE_JOINER;
- return <FriendResult toast={f.name+' joined with your invite code'} title="New friend" heading="New friend!" friend={f} text={f.name+' used your invite code '+myCode+' to add you. Start a chat to begin your first daily doodle.'} primary={'Start a chat with '+f.name} onPrimary={onChat} secondary="Back to chats" onSecondary={onBack} onBack={onBack}/>;
+function FriendJoined({friend,onBack,onChat}){
+ const f={name:friend.display_name,points:Number(friend.points)||0};
+ return <FriendResult toast={f.name+' joined with your invite code'} title="New friend" heading="New friend!" friend={f} text={f.name+' used your invite code'+(friend.code?' '+friend.code:'')+' to add you. Start a chat to begin your first daily doodle.'} primary={'Start a chat with '+f.name} onPrimary={()=>onChat(f)} secondary="Back to chats" onSecondary={onBack} onBack={onBack}/>;
 }
-// Prototype-only: there is no friends backend yet, so a valid code "adds" this placeholder friend.
-const PROTOTYPE_FRIEND={name:'Maya',points:485};
-function AddFriend({myCode,onBack,onChat,onNotice}){
- const[friendCode,setFriendCode]=useState('');
- const[added,setAdded]=useState(null);
+function AddFriend({onBack,onChat,onNotice}){
+ const[myCode,setMyCode]=useState(''),[codeError,setCodeError]=useState(false);
+ const[friendCode,setFriendCode]=useState(''),[added,setAdded]=useState(null),[sending,setSending]=useState(false),[problem,setProblem]=useState('');
+ const loadCode=useCallback(()=>{setCodeError(false);myFriendCode().then(setMyCode).catch(()=>setCodeError(true))},[]);
+ useEffect(()=>{loadCode()},[loadCode]);
  const valid=/^DOOD-\d{4}$/.test(friendCode);
- const edit=v=>{const d=v.toUpperCase().replace(/[^A-Z0-9]/g,'');setFriendCode(d.startsWith('DOOD')?'DOOD'+(d.length>4?'-'+d.slice(4,8).replace(/\D/g,''):''):d.slice(0,4))};
- if(added)return <FriendResult toast={added.name+' was added to your friends'} title="Add a friend" heading="Friend added!" friend={added} text={'We let '+added.name+' know you added them. Start a chat to begin your first daily doodle.'} primary={'Start a chat with '+added.name} onPrimary={()=>onChat(added)} secondary="Add another friend" onSecondary={()=>{setAdded(null);setFriendCode('')}} onBack={onBack}/>;
+ const edit=v=>{setProblem('');const d=v.toUpperCase().replace(/[^A-Z0-9]/g,'');setFriendCode(d.startsWith('DOOD')?'DOOD'+(d.length>4?'-'+d.slice(4,8).replace(/\D/g,''):''):d.slice(0,4))};
+ const submit=async()=>{
+  setSending(true);setProblem('');
+  try{const f=await addFriendByCode(friendCode);setAdded({name:f.display_name,points:Number(f.points)||0,already:f.already_friends})}
+  catch(e){setProblem(explainError(e))}
+  finally{setSending(false)}
+ };
+ if(added)return <FriendResult toast={added.already?added.name+' is already your friend':added.name+' was added to your friends'} title="Add a friend" heading={added.already?'Already friends':'Friend added!'} friend={added} text={(added.already?'You and '+added.name+' are already friends. ':'We let '+added.name+' know you added them. ')+'Start a chat to begin your first daily doodle.'} primary={'Start a chat with '+added.name} onPrimary={()=>onChat(added)} secondary="Add another friend" onSecondary={()=>{setAdded(null);setFriendCode('')}} onBack={onBack}/>;
  return <div className="screen add-friend">
   <div className="add-friend-head"><button type="button" className="back-btn" aria-label="Back" onClick={onBack}><ArrowLeft size={24}/></button><h1>Add a friend</h1></div>
   <p className="add-friend-lead">Friends can only be added with an invite code, not by searching.</p>
   <section className="my-code" aria-label="Your invite code">
    <small>Your invite code</small>
-   <strong>{myCode}</strong>
-   <div className="my-code-actions"><Btn secondary onClick={async()=>{try{await navigator.clipboard.writeText(myCode);onNotice('Code copied.')}catch{onNotice('Could not copy. Select the code and copy it.')}}}>Copy</Btn><Btn secondary onClick={async()=>{try{if(navigator.share)await navigator.share({title:'Doodl Connect',text:'Add me on Doodl Connect with my invite code: '+myCode});else{await navigator.clipboard.writeText(myCode);onNotice('Code copied.')}}catch{}}}>Share</Btn></div>
+   <strong>{myCode||(codeError?'Unavailable':'…')}</strong>
+   {codeError&&<button type="button" className="sheet-link" onClick={loadCode}>Try again</button>}
+   <div className="my-code-actions"><Btn secondary disabled={!myCode} onClick={async()=>{try{await navigator.clipboard.writeText(myCode);onNotice('Code copied.')}catch{onNotice('Could not copy. Select the code and copy it.')}}}>Copy</Btn><Btn secondary disabled={!myCode} onClick={async()=>{try{if(navigator.share)await navigator.share({title:'Doodl Connect',text:'Add me on Doodl Connect with my invite code: '+myCode});else{await navigator.clipboard.writeText(myCode);onNotice('Code copied.')}}catch{}}}>Share</Btn></div>
   </section>
   <div className="or-divider"><span/><small>or</small><span/></div>
   <label className="add-friend-field"><small>Enter a friend's code</small><input className="field-input" value={friendCode} onChange={e=>edit(e.target.value)} placeholder="e.g. DOOD-1234" autoCapitalize="characters" autoComplete="off" maxLength={9} inputMode="text"/></label>
-  <Btn disabled={!valid} onClick={()=>setAdded(PROTOTYPE_FRIEND)}>Add friend</Btn>
+  {problem&&<p className="add-friend-problem" role="alert">{problem}</p>}
+  <Btn disabled={!valid||sending} onClick={submit}>{sending?'Adding…':'Add friend'}</Btn>
  </div>;
 }
 function Waiting({message='Loading your circle…'}){return <div className="center-message"><div className="spinner"/><p>{message}</p></div>}
@@ -210,7 +215,7 @@ function Doodl() {
  const[notifyDone,setNotifyDone]=useState(false),[notifyBusy,setNotifyBusy]=useState(false);
  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),1800);return()=>clearTimeout(t)},[]);
  const[groups,setGroups]=useState([]),[groupId,setGroupId]=useState('');
- const[screen,setScreen]=useState(()=>new URLSearchParams(window.location.search).get('preview')==='friend-joined'?'friendjoined':'home'),[modal,setModal]=useState('');
+ const[screen,setScreen]=useState('home'),[modal,setModal]=useState('');
  const[busy,setBusy]=useState(false),[error,setError]=useState(''),[toast,setToast]=useState('');
  const[members,setMembers]=useState([]),[loadedBoard,setBoard]=useState(null),[previous,setPrevious]=useState(null);
  const[chat,setChat]=useState([]),[scores,setScores]=useState([]);
@@ -225,6 +230,12 @@ function Doodl() {
  const[loading,setLoading]=useState(false),[profileLoading,setProfileLoading]=useState(false);
  const activeGroupRef=useRef('');
  const namePrompted=useRef(false);
+ const[friendNotices,setFriendNotices]=useState([]);
+ const loadFriendNotices=useCallback(()=>pendingFriendNotices().then(setFriendNotices).catch(()=>{}),[]);
+ useEffect(()=>{if(!user?.id)return;loadFriendNotices();return watchFriendships(user.id,loadFriendNotices)},[user?.id,loadFriendNotices]);
+ // A friend used my code: show the "New friend" screen once onboarding is done, but never interrupt drawing.
+ useEffect(()=>{if(notifyDone&&friendNotices.length&&(screen==='home'||screen==='addfriend'))setScreen('friendjoined')},[notifyDone,friendNotices,screen]);
+ const dismissFriendNotice=async()=>{const n=friendNotices[0];if(n){try{await markFriendNoticeSeen(n.friend_id)}catch{}}setFriendNotices(l=>l.slice(1));setScreen('home')};
  const activeDrawingRef=useRef(null);
  const group=groups.find(g=>g.id===groupId)||null;
  const board=loadedBoard?.round?.circle_id===groupId?loadedBoard:null;
@@ -434,8 +445,8 @@ function Doodl() {
   </header>}
   <main className="live-scroll">
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
-   {screen==='friendjoined'&&<FriendJoined myCode={prototypeFriendCode(user?.id)} onBack={()=>switchTab('home')} onChat={()=>alert('Chats with friends are not available yet.')}/>}
-   {screen==='addfriend'&&<AddFriend myCode={prototypeFriendCode(user?.id)} onBack={()=>switchTab('home')} onChat={f=>alert('Chats with friends are not available yet.')} onNotice={alert}/>}
+   {screen==='friendjoined'&&friendNotices[0]&&<FriendJoined friend={friendNotices[0]} onBack={dismissFriendNotice} onChat={()=>alert('Chats with friends are not available yet.')}/>}
+   {screen==='addfriend'&&<AddFriend onBack={()=>switchTab('home')} onChat={f=>alert('Chats with friends are not available yet.')} onNotice={alert}/>}
    {screen==='home'&&<div className="screen home-screen">
  {!groups.length?<NewPlayerHome onAdd={()=>switchTab('addfriend')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/>:<>
   <div className="today-heading"><div className="today-date">{new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(now)}</div><h1>Today</h1><button className="room-members-shortcut" onClick={()=>setModal('members')}><UsersRound size={17}/>{members.length} / {group?.player_count} players <ChevronRight size={17}/></button></div>

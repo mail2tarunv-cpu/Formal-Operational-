@@ -21,3 +21,12 @@ test('prototype migration covers artwork privacy and artist consent',()=>{
  for(const name of ['can_read_art','can_export_round','drawing_sessions','share_consent_insert','drawings_view','activate_quick_round'])assert.ok(migration.includes(name),name);
  assert.ok(!migration.includes('p.round_id = p.round_id'));
 });
+test('friend invite codes are private, rate limited and callable only when signed in',()=>{
+ const m=read('supabase/migrations/20261206210000_doodl_friend_codes.sql');
+ for(const name of ['friend_codes','friendships','friend_code_attempts','add_friend_by_code','pending_friend_notices','mark_friend_notice_seen','Too many tries'])assert.ok(m.includes(name),name);
+ for(const table of ['friend_codes','friendships','friend_code_attempts'])assert.ok(m.includes('alter table public.'+table+' enable row level security'),table);
+ assert.ok(m.includes('revoke execute on function public.user_points(uuid) from public, anon, authenticated'));
+ assert.ok(m.includes('revoke execute on function public.add_friend_by_code(text) from public, anon'));
+ const data=read('src/lib/data.js');
+ for(const rpc of ["rpc('my_friend_code'","rpc('add_friend_by_code'","rpc('pending_friend_notices'","rpc('mark_friend_notice_seen'"])assert.ok(data.includes(rpc),rpc);
+});

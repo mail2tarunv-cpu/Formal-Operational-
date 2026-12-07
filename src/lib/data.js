@@ -148,3 +148,24 @@ export function watchCircle(circleId,callback,roundId) {
   channel.subscribe();
   return ()=>{client().removeChannel(channel)};
 }
+
+export async function myFriendCode() {
+  return check(await client().rpc('my_friend_code'));
+}
+export async function addFriendByCode(code) {
+  const rows = check(await client().rpc('add_friend_by_code',{p_code:code}));
+  if (!rows?.length) throw new Error('That friend code was not found. Check it and try again.');
+  return rows[0];
+}
+export async function pendingFriendNotices() {
+  return check(await client().rpc('pending_friend_notices'));
+}
+export async function markFriendNoticeSeen(friendId) {
+  return check(await client().rpc('mark_friend_notice_seen',{p_friend_id:friendId}));
+}
+export function watchFriendships(userId,callback) {
+  const channel=client().channel('friends-'+userId+'-'+crypto.randomUUID());
+  channel.on('postgres_changes',{event:'INSERT',schema:'public',table:'friendships',filter:'code_owner=eq.'+userId},callback);
+  channel.subscribe();
+  return ()=>{client().removeChannel(channel)};
+}
