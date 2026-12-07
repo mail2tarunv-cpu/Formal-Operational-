@@ -651,3 +651,12 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 .room-tiles strong{font-size:12px}
 .room-tiles small{font-size:11px}
 .room-chat .messages-scroll{flex:none;height:300px;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+/* Chat room fits the screen: the chat panel takes the remaining height and scrolls inside. */
+.room-screen{box-sizing:border-box;height:100%;min-height:0;padding:16px 18px 12px;gap:10px;overflow-y:auto;scrollbar-width:none}
+.room-screen::-webkit-scrollbar{display:none}
+.room-card{padding:13px 14px;gap:6px;flex:0 0 auto}
+.room-card h2{font-size:26px}
+.room-pills,.room-head,.room-action{flex:0 0 auto}
+.room-action{height:48px;margin-top:6px}
+.room-chat{flex:1 1 0;min-height:150px;overflow:hidden}
+.room-chat .messages-scroll{flex:1 1 0;height:auto;min-height:0;max-height:none}
