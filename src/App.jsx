@@ -107,8 +107,7 @@ function chatPreview(c,me){
  const who=c.last_kind==='system'?'Doodl Connect':c.last_sender_id===me?'You':(c.last_sender_name||'Artist');
  return who+': '+c.last_body;
 }
-function ChatsHome({me,points,pointsByFriend,chats,invites,onOpen,onNewChat,onNotice,onRespond,onStartDoodling,respondBusy}){
- const waiting=chats.filter(needsDrawing);
+function ChatsHome({me,points,pointsByFriend,chats,invites,onOpen,onNewChat,onNotice,onRespond,respondBusy}){
  return <div className="chats-home">
   <div className="chats-head">
    <div className="chats-title"><h1>Chats</h1><span className="points-pill">{points} pts</span></div>
@@ -117,7 +116,7 @@ function ChatsHome({me,points,pointsByFriend,chats,invites,onOpen,onNewChat,onNo
     <button type="button" className="plus-btn" aria-label="New chat" onClick={onNewChat}><Plus size={22}/></button>
    </div>
   </div>
-  {waiting.length>0&&<div className="doodle-ready"><h2>Today’s doodle is ready!</h2><p>Respond by 7:00 PM. {waiting.length} {waiting.length===1?'chat is':'chats are'} waiting.</p><Btn onClick={()=>onStartDoodling(waiting[0])}>Start doodling</Btn></div>}
+  
   {invites.length>0&&<section id="chat-invites" className="chat-invites"><small>Chat invites</small>{invites.map(i=><div className="invite-row" key={i.circle_id}>
    <span className="chat-avatar" aria-hidden="true">{(i.inviter_name||'?')[0]}</span>
    <div><strong>{i.inviter_name}</strong><p>{i.kind==='duo'?'wants to start a 1-on-1 chat':'invited you to “'+i.name+'”'}</p></div>
@@ -538,7 +537,7 @@ function Doodl() {
    {screen==='newchat'&&<NewChat key={chatWith} friends={friends} startWith={chatWith} onBack={()=>switchTab('home')} onAddFriend={()=>switchTab('addfriend')} busy={busy} onStart={startChat}/>}
    {screen==='friendjoined'&&friendNotices[0]&&<FriendJoined friend={friendNotices[0]} onBack={dismissFriendNotice} onChat={f=>openNewChat(f.id)}/>}
    {screen==='addfriend'&&<AddFriend onBack={()=>switchTab('home')} onAdded={loadFriends} onChat={f=>openNewChat(f.id)} onNotice={alert}/>}
-   {screen==='home'&&(!chatsLoaded?<Waiting message="Opening your chats…"/>:(!chats.length&&!invites.length)?<div className="screen home-screen"><NewPlayerHome onNewChat={()=>openNewChat('')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/></div>:<div className="screen home-screen"><ChatsHome me={user.id} points={myPts} pointsByFriend={friendPts} chats={chats} invites={invites} respondBusy={respondBusy} onOpen={c=>{setGroupId(c.circle_id);setScreen('room')}} onNewChat={()=>openNewChat('')} onNotice={alert} onRespond={respondInvite} onStartDoodling={c=>{setGroupId(c.circle_id);setScreen('room')}}/></div>)}
+   {screen==='home'&&(!chatsLoaded?<Waiting message="Opening your chats…"/>:(!chats.length&&!invites.length)?<div className="screen home-screen"><NewPlayerHome onNewChat={()=>openNewChat('')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/></div>:<div className="screen home-screen"><ChatsHome me={user.id} points={myPts} pointsByFriend={friendPts} chats={chats} invites={invites} respondBusy={respondBusy} onOpen={c=>{setGroupId(c.circle_id);setScreen('room')}} onNewChat={()=>openNewChat('')} onNotice={alert} onRespond={respondInvite}/></div>)}
   {screen==='room'&&group&&(()=>{
    const other=members.find(m=>m.user_id!==user.id),title=group.kind==='duo'?(other?.profile?.display_name||group.name):group.name;
    const stateOf=id=>status.find(s=>s.user_id===id)?.state||'not_started';
@@ -560,7 +559,7 @@ function Doodl() {
     {phase==='drawing'?(drawingExpired&&!mySubmission?<p className="room-note">Drawing time ended. Your next prompt opens with the next round.</p>:<Btn className="room-action" onClick={()=>switchTab('draw')} disabled={!roomReady||!mine}>{mySubmission?'Edit your drawing':'Start sketching'}</Btn>):
      phase==='voting'||phase==='revealed'?<Btn className="room-action" onClick={()=>switchTab('gallery')}>{phase==='voting'?'View and vote':'See the reveal'}</Btn>:null}
    </div>
-   {canQuickStart&&<div className="quick-round"><div><strong>Want to try a round now?</strong><p>10 minutes to draw; groups then have 5 minutes to vote.</p></div><button disabled={busy} onClick={launchQuickRound}>Start quick round <ArrowRight size={16}/></button></div>}
+   
    </>}
    <section className="room-chat" ref={chatScroll}>
     <header><strong>Chat</strong><span>{title}</span></header>
