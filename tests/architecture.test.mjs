@@ -77,3 +77,8 @@ test('emoji reactions are member-only RPCs with a fixed emoji list and no self-r
  const data=read('src/lib/data.js');
  assert.ok(data.includes("rpc('toggle_reaction'")&&data.includes("rpc('list_reactions'"));
 });
+test('1-on-1 chats start without an invite while group chats still need acceptance',()=>{
+ const m=read('supabase/migrations/20261207110000_doodl_duo_no_invite.sql');
+ assert.ok(m.includes('insert into public.circle_members(circle_id, user_id) values(cid, ids[1])'));
+ assert.ok(m.includes('insert into public.chat_invites'));
+});
