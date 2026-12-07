@@ -197,3 +197,6 @@ export function watchChatInvites(userId,callback) {
   channel.subscribe();
   return ()=>{client().removeChannel(channel)};
 }
+export async function myPoints() {
+  return Number(check(await client().rpc('my_points')))||0;
+}

@@ -639,3 +639,8 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 .message.system{align-self:center;max-width:94%}
 .message.system p{background:transparent;border:1px solid var(--line);text-align:center;color:var(--muted);border-radius:14px}
 .message.system b{display:block;color:var(--ink);font-size:11px;margin-bottom:2px}
+.chats-head .chats-title{display:flex;align-items:center;gap:10px}
+.chat-title{display:flex;align-items:center;gap:8px;min-width:0}
+.pts-outline{font-style:normal;flex:0 0 auto;border:1px solid var(--muted);color:var(--muted);border-radius:11px;font-size:11px;padding:1px 8px}
+.room-head .pts-outline{margin-right:2px}
+.room-head h1{flex:0 1 auto}
