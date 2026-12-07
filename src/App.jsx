@@ -166,6 +166,7 @@ function Doodl() {
  const[reportTarget,setReportTarget]=useState(null),[reportReason,setReportReason]=useState('');
  const[loading,setLoading]=useState(false),[profileLoading,setProfileLoading]=useState(false);
  const activeGroupRef=useRef('');
+ const namePrompted=useRef(false);
  const activeDrawingRef=useRef(null);
  const group=groups.find(g=>g.id===groupId)||null;
  const board=loadedBoard?.round?.circle_id===groupId?loadedBoard:null;
@@ -220,8 +221,9 @@ function Doodl() {
   }finally{setProfileLoading(false)}
  },[user?.id]);
  useEffect(()=>{
-  if(notifyDone&&profile&&user&&isGuestName(profile.display_name)&&!initialInvite&&!sessionStorage.getItem('doodl-name-prompt-'+user.id))setModal('name');
- },[notifyDone,profile?.display_name,user?.id,initialInvite]);
+  // Ask for a name once per launch, right after the notifications screen, including for returning players (prefilled).
+  if(!namePrompted.current&&notifyDone&&profile&&user&&!initialInvite){namePrompted.current=true;setModal('name')}
+ },[notifyDone,profile,user?.id,initialInvite]);
  useEffect(()=>{if(!user){setGroups([]);setProfile(null);setBoard(null);return}
   Promise.all([refreshProfile(),refreshCircles()]).catch(handleError);
  },[user?.id,refreshProfile,refreshCircles]);
