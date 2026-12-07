@@ -92,9 +92,9 @@ function NewPlayerHome({onAdd,onJoin,onNotice}){
 }
 // Prototype-only invite code: stable per guest, but not unique and not backed by the database.
 const prototypeFriendCode=id=>'DOOD-'+String(1000+[...String(id||'0')].reduce((h,c)=>(h*31+c.charCodeAt(0))%9000,7)).padStart(4,'0');
-// Prototype-only: there is no friends backend yet, so a valid code "adds" one of these placeholder friends (picked by the code's last digit).
-const PROTOTYPE_FRIENDS=[{name:'Maya',points:485},{name:'Jordan',points:260},{name:'Sam',points:175},{name:'Riley',points:120}];
-function AddFriend({myCode,onBack,onAdded,onChat,onNotice}){
+// Prototype-only: there is no friends backend yet, so a valid code "adds" this placeholder friend.
+const PROTOTYPE_FRIEND={name:'Maya',points:485};
+function AddFriend({myCode,onBack,onChat,onNotice}){
  const[friendCode,setFriendCode]=useState('');
  const[added,setAdded]=useState(null);
  const valid=/^DOOD-\d{4}$/.test(friendCode);
@@ -123,30 +123,7 @@ function AddFriend({myCode,onBack,onAdded,onChat,onNotice}){
   </section>
   <div className="or-divider"><span/><small>or</small><span/></div>
   <label className="add-friend-field"><small>Enter a friend's code</small><input className="field-input" value={friendCode} onChange={e=>edit(e.target.value)} placeholder="e.g. DOOD-1234" autoCapitalize="characters" autoComplete="off" maxLength={9} inputMode="text"/></label>
-  <Btn disabled={!valid} onClick={()=>{const f=PROTOTYPE_FRIENDS[Number(friendCode.slice(-1))%4];onAdded(f);setAdded(f)}}>Add friend</Btn>
- </div>;
-}
-function NewChat({friends,startWith,onBack,onAddFriend,onCreate}){
- const[kind,setKind]=useState(startWith?'one':'group');
- const[picked,setPicked]=useState(startWith?[startWith]:[]);
- const[chatName,setChatName]=useState('');
- const toggle=name=>setPicked(list=>kind==='one'?[name]:list.includes(name)?list.filter(n=>n!==name):list.length<4?[...list,name]:list);
- const choose=k=>{setKind(k);setPicked(list=>k==='one'?list.slice(0,1):list)};
- const ready=kind==='one'?picked.length===1:picked.length>=2&&chatName.trim().length>=2;
- return <div className="screen new-chat">
-  <div className="add-friend-head"><button type="button" className="back-btn" aria-label="Back" onClick={onBack}><ArrowLeft size={24}/></button><h1>New chat</h1></div>
-  <div className="chat-kind" role="group" aria-label="Chat type">{[['one','1-on-1'],['group','Group']].map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} className={kind===k?'active':''} onClick={()=>choose(k)}>{label}</button>)}</div>
-  {kind==='group'&&<label className="add-friend-field"><small>Chat name</small><input className="field-input" value={chatName} onChange={e=>setChatName(e.target.value)} placeholder="Name your chat" maxLength={40}/></label>}
-  <div className="friends-head"><span>Choose friends</span>{kind==='group'&&<span>{picked.length} of 4 selected</span>}</div>
-  <div className="friend-list">
-   {friends.map(f=>{const on=picked.includes(f.name);return <button key={f.name} type="button" className="friend-row" role={kind==='one'?'radio':'checkbox'} aria-checked={on} onClick={()=>toggle(f.name)}>
-    <span className="friend-avatar" aria-hidden="true">{f.name[0]}</span><strong>{f.name}</strong><span className="friend-points">{f.points} pts</span>
-    <span className={'friend-check-box'+(on?' on':'')} aria-hidden="true">{on&&<Check size={15} strokeWidth={3}/>}</span>
-   </button>})}
-   {!friends.length&&<p className="friend-empty">You haven't added any friends yet.</p>}
-   <button type="button" className="friend-row add-row" onClick={onAddFriend}><span className="friend-avatar" aria-hidden="true"><UserRoundPlus size={18}/></span><strong>Add a friend</strong></button>
-  </div>
-  <div className="add-friend-actions"><Btn disabled={!ready} onClick={()=>onCreate({kind,picked,chatName})}>Create chat</Btn></div>
+  <Btn disabled={!valid} onClick={()=>setAdded(PROTOTYPE_FRIEND)}>Add friend</Btn>
  </div>;
 }
 function Waiting({message='Loading your circle…'}){return <div className="center-message"><div className="spinner"/><p>{message}</p></div>}
@@ -242,7 +219,6 @@ function Doodl() {
  const[loading,setLoading]=useState(false),[profileLoading,setProfileLoading]=useState(false);
  const activeGroupRef=useRef('');
  const namePrompted=useRef(false);
- const[friends,setFriends]=useState([]),[chatWith,setChatWith]=useState('');
  const activeDrawingRef=useRef(null);
  const group=groups.find(g=>g.id===groupId)||null;
  const board=loadedBoard?.round?.circle_id===groupId?loadedBoard:null;
@@ -447,13 +423,12 @@ function Doodl() {
  if(screen==='draw'&&group&&roomReady&&mine&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onClose={()=>switchTab('home')} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">
   
-  {!((!groups.length&&screen==='home')||screen==='addfriend'||screen==='newchat')&&<header className="live-topbar"><button className="wordmark" onClick={()=>switchTab('home')}>doodl connect</button>
+  {!((!groups.length&&screen==='home')||screen==='addfriend')&&<header className="live-topbar"><button className="wordmark" onClick={()=>switchTab('home')}>doodl connect</button>
    <div className="live-top-actions"><button className="top-room-switch" onClick={()=>setModal('switch')} aria-label="Select room">{group?<><span>{group.name}</span><ChevronDown size={15}/></>:<><span>Rooms</span><Plus size={15}/></>}</button><button className="avatar-button" onClick={()=>switchTab('settings')} aria-label="Profile"><Avatar profile={profile} size={34}/></button></div>
   </header>}
   <main className="live-scroll">
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
-   {screen==='newchat'&&<NewChat key={chatWith} friends={friends} startWith={chatWith} onBack={()=>switchTab('home')} onAddFriend={()=>switchTab('addfriend')} onCreate={()=>alert('Chats with friends are not available yet.')}/>}
-   {screen==='addfriend'&&<AddFriend myCode={prototypeFriendCode(user?.id)} onBack={()=>switchTab('home')} onAdded={f=>setFriends(l=>l.some(x=>x.name===f.name)?l:[...l,f])} onChat={f=>{setChatWith(f.name);switchTab('newchat')}} onNotice={alert}/>}
+   {screen==='addfriend'&&<AddFriend myCode={prototypeFriendCode(user?.id)} onBack={()=>switchTab('home')} onChat={f=>alert('Chats with friends are not available yet.')} onNotice={alert}/>}
    {screen==='home'&&<div className="screen home-screen">
  {!groups.length?<NewPlayerHome onAdd={()=>switchTab('addfriend')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/>:<>
   <div className="today-heading"><div className="today-date">{new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(now)}</div><h1>Today</h1><button className="room-members-shortcut" onClick={()=>setModal('members')}><UsersRound size={17}/>{members.length} / {group?.player_count} players <ChevronRight size={17}/></button></div>

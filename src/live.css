@@ -544,22 +544,3 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 .friend-card strong{font-size:17px;font-weight:700}
 .friend-points{font-size:11px;font-weight:600;color:var(--muted);border:1px solid #5a5a60;border-radius:10px;padding:2px 8px}
 .add-friend-actions{display:flex;flex-direction:column;gap:12px;margin-top:auto}.add-friend-actions .button{width:100%;height:52px}
-
-/* 03 New Chat, from the Figma wireframe. */
-.new-chat{display:flex;flex-direction:column;gap:18px}
-.new-chat .add-friend-field .field-input{margin-bottom:0}
-.chat-kind{display:flex;height:44px;border-radius:22px;background:var(--panel);border:1px solid var(--line)}
-.chat-kind button{flex:1;border-radius:22px;font-size:14px;font-weight:600;color:var(--muted)}
-.chat-kind button.active{background:var(--ink);color:#121212}
-.friends-head{display:flex;justify-content:space-between;font-size:13px;font-weight:500;color:var(--muted)}
-.friend-list{display:flex;flex-direction:column}
-.friend-row{display:flex;align-items:center;gap:12px;width:100%;padding:6px 0;text-align:left}
-.friend-row strong{font-size:16px;font-weight:600}
-.friend-row .friend-points{margin-right:auto}
-.friend-row .friend-avatar{width:40px;height:40px;border-radius:20px}
-.friend-check-box{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:6px;border:2px solid #77777c;margin-left:auto}
-.friend-check-box.on{background:var(--ink);border-color:var(--ink);color:#121212}
-.friend-row .friend-points+.friend-check-box{margin-left:0}
-.friend-empty{margin:0 0 6px;font-size:14px;color:var(--muted)}
-.add-row strong{color:var(--accent2)}
-.new-chat .add-friend-actions{padding-top:12px}
