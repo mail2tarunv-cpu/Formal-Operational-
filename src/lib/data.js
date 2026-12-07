@@ -204,3 +204,9 @@ export async function pauseDrawingSession(roundId) {
 export async function resumeDrawingSession(roundId) {
   return check(await client().rpc('resume_drawing_session',{p_round_id:roundId}));
 }
+export async function toggleReaction(submissionId,emoji) {
+  return check(await client().rpc('toggle_reaction',{p_submission_id:submissionId,p_emoji:emoji}));
+}
+export async function listReactions(submissionId) {
+  return check(await client().rpc('list_reactions',{p_submission_id:submissionId}));
+}

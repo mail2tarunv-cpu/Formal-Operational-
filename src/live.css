@@ -686,3 +686,41 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 .drawing-app .draw-cover-icon{background:#2d2e34;color:#f09b8e}
 .draw-tools{padding:7px 10px}
 .draw-colors{margin:8px 0 6px}
+
+/* 09 Friend's doodle + comments */
+.doodle-screen{box-sizing:border-box;height:100%;display:flex;flex-direction:column;gap:10px;padding:16px 18px 12px;overflow-y:auto;scrollbar-width:none}
+.doodle-screen::-webkit-scrollbar{display:none}
+.doodle-head{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.doodle-title{flex:1;min-width:0}
+.doodle-title h1{margin:0;font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.doodle-title small{display:block;margin-top:2px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-pill{flex:0 0 auto;height:38px;padding:0 18px;border:2px solid var(--ink);border-radius:19px;font-size:14px;font-weight:700;color:var(--ink)}
+.doodle-strip{display:flex;gap:8px;flex:0 0 auto}
+.doodle-thumb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0}
+.doodle-thumb>span{display:block;width:100%;aspect-ratio:1.25;border-radius:9px;border:1px solid var(--line);background:#26272c;overflow:hidden}
+.doodle-thumb img{width:100%;height:100%;object-fit:cover;background:#faf8f5}
+.doodle-thumb.selected>span{border:2px solid var(--ink)}
+.doodle-thumb small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.doodle-thumb.selected small{color:var(--ink);font-weight:800}
+.doodle-thumb:disabled{opacity:.55}
+.doodle-art{flex:2 1 0;min-height:140px;border-radius:14px;background:#faf8f5;display:grid;place-items:center;overflow:hidden;color:#888}
+.doodle-art img{width:100%;height:100%;object-fit:contain}
+.reaction-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:0 0 auto}
+.reaction-pill{height:34px;padding:0 13px;border:1px solid var(--muted);border-radius:17px;font-size:14px;color:var(--ink)}
+.reaction-pill.mine{background:var(--ink);color:#121212;border-color:var(--ink)}
+.reaction-pill:disabled{opacity:.6}
+.reaction-add{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#121212;display:grid;place-items:center}
+.reaction-flag{margin-left:auto;color:var(--muted);width:34px;height:34px;display:grid;place-items:center}
+.reaction-picker{display:flex;gap:6px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;flex:0 0 auto}
+.reaction-picker button{width:40px;height:40px;border-radius:12px;font-size:21px}
+.reaction-picker button.mine{background:#34353c}
+.doodle-comments{flex:1 1 0;min-height:70px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.doodle-comment{display:flex;gap:10px;align-items:flex-start}
+.doodle-comment .chat-avatar{width:34px;height:34px;font-size:14px}
+.doodle-comment>div{flex:1;min-width:0}
+.doodle-comment strong{font-size:14px}
+.doodle-comment p{margin:2px 0 0;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.doodle-comment>button{color:var(--muted);padding:4px}
+.doodle-compose{flex:0 0 auto;position:static;border:0;padding:6px 0 0}
+.doodle-compose input{border-radius:24px}
+.doodle-compose button{width:auto;height:auto;background:transparent;color:var(--ink);border-radius:0;font-weight:800;font-size:14px;padding:0 8px}

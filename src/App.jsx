@@ -15,7 +15,7 @@ import {
  getMembers,loadRound,getPreviousRound,submitDrawing,castVote,approveSharing,leaderboard,listMessages,sendMessage,
  listComments,postComment,reportContent,blockUser,watchCircle,startDrawingSession,startQuickRound,canExportRound,listRoundHistory,getRoundDetails,listRoundVotes,listBlocks,
  myFriendCode,addFriendByCode,listFriends,pendingFriendNotices,markFriendNoticeSeen,watchFriendships,
- listChats,listChatInvites,createChat,respondChatInvite,markChatRead,chatRoundStatus,watchChatInvites,myPoints,pauseDrawingSession,resumeDrawingSession
+ listChats,listChatInvites,createChat,respondChatInvite,markChatRead,chatRoundStatus,watchChatInvites,myPoints,pauseDrawingSession,resumeDrawingSession,toggleReaction,listReactions
 } from './lib/data.js';
 
 const ThemeCover=({index,className='',alt=''})=><img className={'theme-cover '+className} src={themeImage(index)} alt={alt} decoding="async"/>;
@@ -107,6 +107,7 @@ function chatPreview(c,me){
  const who=c.last_kind==='system'?'Doodl Connect':c.last_sender_id===me?'You':(c.last_sender_name||'Artist');
  return who+': '+c.last_body;
 }
+const REACTIONS=['\u2764\uFE0F','\u{1F602}','\u{1F62E}','\u{1F44F}','\u{1F525}','\u{1F60D}','\u{1F3A8}','\u{1F44D}'];
 function ChatsHome({me,points,pointsByFriend,chats,invites,onOpen,onNewChat,onNotice,onRespond,respondBusy}){
  return <div className="chats-home">
   <div className="chats-head">
@@ -301,7 +302,7 @@ function Doodl() {
  useEffect(()=>{if(notifyDone&&friendNotices.length&&(screen==='home'||screen==='addfriend'))setScreen('friendjoined')},[notifyDone,friendNotices,screen]);
  const openNewChat=id=>{if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
  const dismissFriendNotice=async()=>{const n=friendNotices[0];if(n){try{await markFriendNoticeSeen(n.friend_id)}catch{}}setFriendNotices(l=>l.slice(1));setScreen('home')};
- const[myPts,setMyPts]=useState(0),[chats,setChats]=useState([]),[invites,setInvites]=useState([]),[chatsLoaded,setChatsLoaded]=useState(false),[respondBusy,setRespondBusy]=useState(false),[status,setStatus]=useState([]);
+ const[reacts,setReacts]=useState([]),[morePicker,setMorePicker]=useState(false),[myPts,setMyPts]=useState(0),[chats,setChats]=useState([]),[invites,setInvites]=useState([]),[chatsLoaded,setChatsLoaded]=useState(false),[respondBusy,setRespondBusy]=useState(false),[status,setStatus]=useState([]);
   const activeDrawingRef=useRef(null);
  const group=groups.find(g=>g.id===groupId)||null;
  const board=loadedBoard?.round?.circle_id===groupId?loadedBoard:null;
@@ -446,10 +447,26 @@ function Doodl() {
   try{await sendMessage(id,user.id,body);if(activeGroupRef.current===id){setMessage('');const fresh=await listMessages(id);if(activeGroupRef.current===id)setChat(fresh);}}
   catch(e){handleError(e)}finally{setSending(false)}
  };
- const openDrawing=async item=>{
-  activeDrawingRef.current=item.id;setSelectedDrawing(item);setComments([]);setComment('');setModal('drawing');
-  try{const id=group.id;const rows=await listComments(item.id);if(activeGroupRef.current===id&&activeDrawingRef.current===item.id)setComments(rows)}catch(e){handleError(e)}
- };
+ const loadSocial=async(item)=>{
+   const id=group?.id;
+   try{const [rows,rx]=await Promise.all([listComments(item.id),listReactions(item.id).catch(()=>[])]);
+    if(activeGroupRef.current===id&&activeDrawingRef.current===item.id){setComments(rows);setReacts(rx)}}catch(e){handleError(e)}
+  };
+  const viewDoodle=userId=>{
+   const item=board?.submissions.find(s=>s.user_id===userId);if(!item)return;
+   activeDrawingRef.current=item.id;setSelectedDrawing(item);setComments([]);setReacts([]);setComment('');setMorePicker(false);setScreen('doodle');
+   if(phase==='voting'||phase==='revealed')loadSocial(item);
+  };
+  const openDrawing=item=>viewDoodle(item.user_id);
+  const react=async emoji=>{
+   if(!selectedDrawing)return;
+   try{await toggleReaction(selectedDrawing.id,emoji);setMorePicker(false);await loadSocial(selectedDrawing)}
+   catch(e){handleError(e)}
+  };
+  useEffect(()=>{
+   if(screen!=='doodle'||!selectedDrawing||!(phase==='voting'||phase==='revealed'))return;
+   const t=setInterval(()=>loadSocial(selectedDrawing),8000);return()=>clearInterval(t);
+  },[screen,selectedDrawing?.id,phase,group?.id]);
  const sendComment=async e=>{
   e.preventDefault();if(!comment.trim()||!selectedDrawing)return;
   try{await postComment(selectedDrawing.id,user.id,comment.trim());setComment('');setComments(await listComments(selectedDrawing.id))}
@@ -554,7 +571,7 @@ function Doodl() {
     <div className="room-chips">{phase==='drawing'?<><span>10 min · pause any time</span><span>{board.round.quick_started_at?'Quick round':'Open until 7 PM'}</span></>:phase==='voting'?<span>Voting until 7 AM</span>:phase==='revealed'?<span>Results are in</span>:<span>Opens at 7 AM</span>}</div>
     <small className="room-space">Everyone’s drawing space · tap to view</small>
     <div className="room-tiles">{members.map(m=>{const sub=board.submissions.find(s=>s.user_id===m.user_id),st=sub?'done':stateOf(m.user_id);return <div key={m.user_id}>
-     <button type="button" className={'room-tile'+(st==='not_started'?' empty':'')} disabled={!sub} onClick={()=>sub&&openDrawing(sub)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' drawing space'}>{sub?.url?<img src={sub.url} alt=""/>:st==='done'?<LockKeyhole size={20}/>:st==='drawing'?<Pencil size={20}/>:null}</button>
+     <button type="button" className={'room-tile'+(st==='not_started'?' empty':'')} disabled={!sub} onClick={()=>sub&&viewDoodle(m.user_id)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' drawing space'}>{sub?.url?<img src={sub.url} alt=""/>:st==='done'?<LockKeyhole size={20}/>:st==='drawing'?<Pencil size={20}/>:null}</button>
      <strong>{m.user_id===user.id?'You':m.profile.display_name}</strong><small>{label[st]}</small></div>})}</div>
     {phase==='drawing'?(drawingExpired&&!mySubmission?<p className="room-note">Drawing time ended. Your next prompt opens with the next round.</p>:<Btn className="room-action" onClick={()=>switchTab('draw')} disabled={!roomReady||!mine||Boolean(mySubmission)}>{mySubmission?'Doodle submitted':board.session?'Continue doodling':'Start doodling'}</Btn>):
      phase==='voting'||phase==='revealed'?<Btn className="room-action" onClick={()=>switchTab('gallery')}>{phase==='voting'?'View and vote':'See the reveal'}</Btn>:null}
@@ -567,6 +584,33 @@ function Doodl() {
     <form className="message-compose" onSubmit={send}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={800} placeholder={'Message '+title+'…'} aria-label="Message"/><button type="submit" disabled={!message.trim()||sending}>Send</button></form>
    </section>
   </div>})()}
+  {screen==='doodle'&&group&&(()=>{
+   const sub=selectedDrawing&&board?.submissions.find(s=>s.id===selectedDrawing.id)||selectedDrawing;
+   if(!sub||!board)return <div className="screen"><Btn secondary onClick={()=>switchTab('room')}>Back to chat</Btn></div>;
+   const owner=members.find(m=>m.user_id===sub.user_id),mineDoodle=sub.user_id===user.id,social=phase==='voting'||phase==='revealed';
+   const ownerName=mineDoodle?'Your':(owner?.profile?.display_name||'Artist')+'’s';
+   const pts=mineDoodle?myPts:friendPts[sub.user_id];
+   const part=theme.prompt[board.parts.find(x=>x.user_id===sub.user_id)?.prompt_index||0];
+   const ordered=[...members].sort((a,b)=>(a.user_id===user.id?-1:b.user_id===user.id?1:0));
+   const quick=[...REACTIONS.slice(0,3),...reacts.map(r=>r.emoji).filter(e=>!REACTIONS.slice(0,3).includes(e))];
+   const countOf=e=>reacts.find(r=>r.emoji===e)?.count||0,isMine=e=>reacts.some(r=>r.emoji===e&&r.mine);
+   const visibleComments=comments.filter(c=>!blocked.includes(c.user_id));
+   return <div className="screen doodle-screen">
+    <div className="doodle-head"><button type="button" className="back-btn" aria-label="Back to chat" onClick={()=>switchTab('room')}><ArrowLeft size={24}/></button>
+     <div className="doodle-title"><h1>{ownerName} doodle{pts!=null&&<em className="pts-outline">{pts} pts</em>}</h1><small>Part: {part} · Done</small></div>
+     <button type="button" className="chat-pill" onClick={()=>switchTab('room')}>Chat</button></div>
+    <div className="doodle-strip">{ordered.map(m=>{const s=board.submissions.find(x=>x.user_id===m.user_id);return <button type="button" key={m.user_id} className={'doodle-thumb'+(m.user_id===sub.user_id?' selected':'')} disabled={!s} onClick={()=>s&&viewDoodle(m.user_id)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' doodle'}>
+     <span>{s?.url?<img src={s.url} alt=""/>:null}</span><small>{m.user_id===user.id?'You':m.profile.display_name}</small></button>})}</div>
+    <div className="doodle-art">{sub.url?<img src={sub.url} alt={ownerName+' doodle'}/>:<ImageIcon size={38}/>}</div>
+    {!social?<p className="room-note">Reactions and comments open once everyone has finished.</p>:<>
+    <div className="reaction-row">{quick.map(e=><button type="button" key={e} className={'reaction-pill'+(isMine(e)?' mine':'')} disabled={mineDoodle} onClick={()=>react(e)} aria-pressed={isMine(e)}>{e} {countOf(e)}</button>)}
+     {!mineDoodle&&<button type="button" className="reaction-add" aria-label="More reactions" onClick={()=>setMorePicker(v=>!v)}><Plus size={18}/></button>}
+     {!mineDoodle&&<button type="button" className="reaction-flag" aria-label="Report doodle" onClick={()=>{setReportTarget(sub.id);setReportReason('');setModal('report-art')}}><Flag size={16}/></button>}</div>
+    {morePicker&&<div className="reaction-picker">{REACTIONS.map(e=><button type="button" key={e} className={isMine(e)?'mine':''} onClick={()=>react(e)}>{e}</button>)}</div>}
+    {mode==='trio'&&phase==='voting'&&!mineDoodle&&<Btn icon={Heart} secondary onClick={()=>vote(sub)}>{board.myVote===sub.id?'Change vote':'Vote for this doodle'}</Btn>}
+    <div className="doodle-comments">{visibleComments.length===0?<p className="room-note">No comments yet.</p>:visibleComments.map(c=><div className="doodle-comment" key={c.id}><span className="chat-avatar" aria-hidden="true">{(people[c.user_id]?.display_name||'?')[0]}</span><div><strong>{c.user_id===user.id?'You':people[c.user_id]?.display_name||'Artist'}</strong><p>{c.body}</p></div>{c.user_id!==user.id&&<button type="button" aria-label="Report comment" onClick={()=>{setReportTarget(c.id);setReportReason('');setModal('report-comment')}}><Flag size={14}/></button>}</div>)}</div>
+    <form className="message-compose doodle-compose" onSubmit={sendComment}><input value={comment} onChange={e=>setComment(e.target.value)} maxLength={350} placeholder="Add a comment on this doodle…" aria-label="Comment"/><button type="submit" disabled={!comment.trim()}>Send</button></form></>}
+   </div>})()}
   {screen==='gallery'&&<div className="screen gallery-screen">
   <div className="room-head"><button type="button" className="back-btn" aria-label="Back to chat" onClick={()=>switchTab('room')}><ArrowLeft size={24}/></button><h1>Gallery</h1></div>
  {!group?<div className="empty-small"><Images size={32}/><p>Join a room to see drawings.</p></div>:loading?<Waiting message="Loading your gallery…"/>:!board?<div className="load-retry"><strong>Couldn't load the gallery.</strong><p>Try refreshing your room.</p><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>

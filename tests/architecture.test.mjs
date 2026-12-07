@@ -71,3 +71,9 @@ test('a submitted doodle cannot be edited or replaced',()=>{
  assert.ok(m.includes('revoke update on public.submissions from authenticated'));
  assert.ok(!read('src/lib/data.js').includes("from('submissions').upsert"));
 });
+test('emoji reactions are member-only RPCs with a fixed emoji list and no self-reactions',()=>{
+ const m=read('supabase/migrations/20261207090000_doodl_reactions.sql');
+ for(const name of ['toggle_reaction','list_reactions','allowed_reaction','alter table public.reactions enable row level security','revoke all on public.reactions from anon, authenticated',"You can react to your friends"])assert.ok(m.includes(name),name);
+ const data=read('src/lib/data.js');
+ assert.ok(data.includes("rpc('toggle_reaction'")&&data.includes("rpc('list_reactions'"));
+});
