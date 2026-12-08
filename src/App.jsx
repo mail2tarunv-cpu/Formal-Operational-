@@ -61,6 +61,8 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
   <img className="brand-splash-logo" src={brandLogo} alt="Doodl Connect"/>
  </div>
 </main>}
+function IllustratedMenu({onNavigate}){return <div className="editorial-menu"><nav aria-label="Main navigation">{['Chats','Gallery','Profile','Settings'].map((name,i)=><button key={name} onClick={()=>onNavigate(name)}>{name}{i<3?',':''}</button>)}</nav><img src={drawingArtist} alt="" className="menu-artist"/></div>}
+function EditorialPrompt({theme,prompt,onBack,onStart}){return <section className="editorial-prompt"><button className="back-btn" aria-label="Back to chat" onClick={onBack}><ArrowLeft size={22}/></button><span className="prompt-creature" aria-hidden="true"><Sparkles size={42} strokeWidth={1.2}/></span><small>PROMPT</small><p>Imagine {titleCase(theme?.name||'today’s world')}. Your part is {String(prompt.label||'your drawing').toLowerCase()}. {prompt.description||'What would it look like in your own imagination?'}</p><img src={drawingArtist} alt="" className="prompt-artist"/><Btn onClick={onStart}>Start doodle</Btn></section>}
 function NotificationPrompt({busy,onAllow,onSkip}){
  const items=[[Pencil,'Your doodle prompt is ready','7:00 AM'],[Heart,'Voting opens','7:00 PM'],[Eye,'Results are revealed','7:00 AM the next day']];
  return <main className="live-app notify-prompt" aria-labelledby="notify-title">
@@ -282,7 +284,7 @@ function Doodl() {
  const[notifyDone,setNotifyDone]=useState(false),[notifyBusy,setNotifyBusy]=useState(false);
  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),1800);return()=>clearTimeout(t)},[]);
  const[groups,setGroups]=useState([]),[groupId,setGroupId]=useState('');
- const[screen,setScreen]=useState('home'),[modal,setModal]=useState('');
+ const[screen,setScreen]=useState('menu'),[modal,setModal]=useState('');
  const[busy,setBusy]=useState(false),[error,setError]=useState(''),[toast,setToast]=useState('');
  const[members,setMembers]=useState([]),[loadedBoard,setBoard]=useState(null),[previous,setPrevious]=useState(null);
  const[chat,setChat]=useState([]),[scores,setScores]=useState([]);
@@ -402,6 +404,8 @@ function Doodl() {
   return()=>{stop();clearInterval(interval)};
  },[group?.id,refreshGroup,board?.round?.id]);
  const switchTab=(name)=>{setScreen(name);setModal('');setError('')};
+ const [galleryFromMenu,setGalleryFromMenu]=useState(false);
+ const navigateMenu=name=>{if(name==='Gallery'){setGalleryFromMenu(true);switchTab('gallery')}else if(name==='Profile'){switchTab('settings')}else switchTab(name==='Chats'?'home':'settings')};
  const startChat=async({kind,friendIds,chatName})=>{
    if(busy)return;setBusy(true);
    try{
@@ -549,10 +553,13 @@ function Doodl() {
  if(!backendConfigured)return <SetupRequired/>;
  if(user===undefined)return <Waiting message="Opening your studio…"/>;
  if(!user)return <GuestUnavailable error={guestError} onRetry={bootGuest}/>;
+ if(screen==='prompt'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <main className="live-app"><EditorialPrompt theme={theme} prompt={prompt} onBack={()=>switchTab('room')} onStart={()=>switchTab('draw')}/></main>;
  if(screen==='draw'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onPauseSession={()=>pauseDrawingSession(board.round.id)} onResumeSession={()=>resumeDrawingSession(board.round.id)} onClose={()=>{switchTab('room');refreshGroup(true)}} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">
   
   <main className="live-scroll">
+   {screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu}/>}
+   {['home','settings'].includes(screen)&&<div className="menu-back-wrap"><button className="back-btn" aria-label="Back to main menu" onClick={()=>switchTab('menu')}><ArrowLeft size={22}/></button></div>}
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
    {screen==='newchat'&&<NewChat key={chatWith} friends={friends} startWith={chatWith} onBack={()=>switchTab('home')} onAddFriend={()=>switchTab('addfriend')} busy={busy} onStart={startChat}/>}
    {screen==='friendjoined'&&friendNotices[0]&&<FriendJoined friend={friendNotices[0]} onBack={dismissFriendNotice} onChat={f=>openNewChat(f.id)}/>}
@@ -565,7 +572,7 @@ function Doodl() {
    const waitingFriends=members.length<2;
    return <div className="screen room-screen">
    <div className="room-head"><button type="button" className="back-btn" aria-label="Back to chats" onClick={()=>switchTab('home')}><ArrowLeft size={24}/></button>{group.kind==='duo'&&other&&<Avatar profile={other.profile} size={40}/>}<h1>{title}</h1>{group.kind==='duo'&&other&&friendPts[other.user_id]!=null&&<em className="pts-outline">{friendPts[other.user_id]} pts</em>}<button type="button" className="ring-btn room-more" aria-label="Chat options" onClick={()=>setModal('members')}><Ellipsis size={20}/></button></div>
-   <div className="room-pills"><button type="button" onClick={()=>{if(group.kind==='duo'){setDuoRows([]);duoLeaderboard(group.id).then(setDuoRows).catch(handleError);setScreen('duoboard')}else setModal('members')}}><Trophy size={16}/>Leaderboard</button><button type="button" onClick={()=>switchTab('gallery')}><Images size={16}/>Gallery</button>{group.kind==='group'&&<button type="button" onClick={()=>setModal('members')}><UsersRound size={16}/>Members</button>}</div>
+   <div className="room-pills"><button type="button" onClick={()=>{if(group.kind==='duo'){setDuoRows([]);duoLeaderboard(group.id).then(setDuoRows).catch(handleError);setScreen('duoboard')}else setModal('members')}}><Trophy size={16}/>Leaderboard</button><button type="button" onClick={()=>{setGalleryFromMenu(false);switchTab('gallery')}}><Images size={16}/>Gallery</button>{group.kind==='group'&&<button type="button" onClick={()=>setModal('members')}><UsersRound size={16}/>Members</button>}</div>
    {waitingFriends?<div className="room-card"><h2>Waiting for friends</h2><p>{group.kind==='duo'?'Your friend has not accepted yet.':'Your friends have not accepted yet.'} Today’s doodle starts as soon as someone joins.</p></div>:
    loading&&!board?<Waiting message="Loading today’s doodle…"/>:!board?<div className="room-card"><h2>Couldn’t load today’s doodle</h2><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
    <div className="room-card">
@@ -576,8 +583,8 @@ function Doodl() {
     <div className="room-tiles">{members.map(m=>{const sub=board.submissions.find(s=>s.user_id===m.user_id),st=sub?'done':stateOf(m.user_id);return <div key={m.user_id}>
      <button type="button" className={'room-tile'+(st==='not_started'?' empty':'')} disabled={!sub} onClick={()=>sub&&viewDoodle(m.user_id)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' drawing space'}>{sub?.url?<img src={sub.url} alt=""/>:st==='done'?<LockKeyhole size={20}/>:st==='drawing'?<Pencil size={20}/>:null}</button>
      <strong>{m.user_id===user.id?'You':m.profile.display_name}</strong><small>{label[st]}</small></div>})}</div>
-    {phase==='drawing'?(drawingExpired&&!mySubmission?<p className="room-note">Drawing time ended. Your next prompt opens with the next round.</p>:<Btn className="room-action" onClick={()=>switchTab('draw')} disabled={!roomReady||!mine||Boolean(mySubmission)}>{mySubmission?'Doodle submitted':board.session?'Continue doodling':'Start doodling'}</Btn>):
-     phase==='voting'||phase==='revealed'?<Btn className="room-action" onClick={()=>switchTab('gallery')}>{phase==='voting'?'Vote now':group.kind==='duo'?'See the doodles':'See the reveal'}</Btn>:null}
+    {phase==='drawing'?(drawingExpired&&!mySubmission?<p className="room-note">Drawing time ended. Your next prompt opens with the next round.</p>:<Btn className="room-action" onClick={()=>switchTab(board.session?'draw':'prompt')} disabled={!roomReady||!mine||Boolean(mySubmission)}>{mySubmission?'Doodle submitted':board.session?'Continue doodling':'Start doodling'}</Btn>):
+     phase==='voting'||phase==='revealed'?<Btn className="room-action" onClick={()=>{setGalleryFromMenu(false);switchTab('gallery')}}>{phase==='voting'?'Vote now':group.kind==='duo'?'See the doodles':'See the reveal'}</Btn>:null}
    </div>
    
    </>}
@@ -627,7 +634,7 @@ function Doodl() {
     <form className="message-compose doodle-compose" onSubmit={sendComment}><input value={comment} onChange={e=>setComment(e.target.value)} maxLength={350} placeholder="Add a comment on this doodle…" aria-label="Comment"/><button type="submit" disabled={!comment.trim()}>Send</button></form></>}
    </div>})()}
   {screen==='gallery'&&<div className="screen gallery-screen">
-  <div className="room-head"><button type="button" className="back-btn" aria-label="Back to chat" onClick={()=>switchTab('room')}><ArrowLeft size={24}/></button><h1>Gallery</h1></div>
+  <div className="room-head"><button type="button" className="back-btn" aria-label="Back" onClick={()=>switchTab(galleryFromMenu?'menu':'room')}><ArrowLeft size={24}/></button><h1>Gallery</h1></div>
  {!group?<div className="empty-small"><Images size={32}/><p>Join a room to see drawings.</p></div>:loading?<Waiting message="Loading your gallery…"/>:!board?<div className="load-retry"><strong>Couldn't load the gallery.</strong><p>Try refreshing your room.</p><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
   <div className="gallery-period"><ThemeCover index={board.round.theme_index} className="gallery-cover"/><div><span className="phase-tag"><span/>{phase==='drawing'?'Drawing':phase==='voting'?'Voting':phase==='revealed'?'Revealed':'Upcoming'}</span><h3>{titleCase(theme.name)}</h3><p>{phase==='drawing'?'Your friends’ artwork stays hidden for now.':board.submissions.length+' drawing'+(board.submissions.length===1?'':'s')}</p></div></div>
   {phase==='drawing'&&<p className="helper-note"><LockKeyhole size={16}/> Only your drawing is visible until the reveal.</p>}
@@ -659,11 +666,6 @@ function Doodl() {
     </div><p className="helper-note">Doodl Connect does not provide public user discovery. Never share private group codes publicly.</p>
    </div>}
   </main>
-     {(screen==='home'||screen==='settings')&&<nav className="live-tabs" aria-label="Primary navigation">{[
-    {id:'home',icon:MessageCircle,label:'Chats',go:()=>switchTab('home')},
-    {id:'profile',icon:UserRound,label:'Profile',go:()=>{switchTab('home');setModal('name')}},
-    {id:'settings',icon:Settings,label:'Settings',go:()=>switchTab('settings')}
-   ].map(item=><button key={item.id} className={'tab '+(screen===item.id?'selected':'')} onClick={item.go} aria-label={item.label} aria-current={screen===item.id?'page':undefined}><span className="tab-icon"><item.icon size={22} fill={screen===item.id&&item.id==='home'?'currentColor':'none'}/></span><small>{item.label}</small></button>)}</nav>}
 {modal==='create'&&<Modal title="Create a room" subtitle="How do you want to play?" onClose={()=>setModal('')}><div className="field-label">Game mode</div><div className="player-choice" role="group" aria-label="Number of players">{[1,2,3].map(n=><button key={n} type="button" aria-pressed={playerCount===n} className={playerCount===n?'active':''} onClick={()=>setPlayerCount(n)}><strong>{n===1?'Solo':n===2?'Duo':'Trio'}</strong><span>{n===1?'Draw on your own':n===2?'Draw with a friend':'Draw together and vote'}</span>{playerCount===n&&<Check size={17}/>}</button>)}</div><label className="field-label" htmlFor="circle">Room name</label><input id="circle" className="field-input" maxLength={48} value={newCircle} onChange={e=>setNewCircle(e.target.value)} placeholder={playerCount===1?'My studio':playerCount===2?'Drawing duo':'Drawing trio'}/><p className="sheet-help">{playerCount===1?'A private space just for you.':'You count as one player. Invite '+(playerCount-1)+' '+(playerCount===2?'friend':'friends')+' with your code.'}</p><Btn icon={ArrowRight} disabled={busy||(newCircle.trim().length===1)} onClick={create}>{busy?'Creating…':'Create room'}</Btn></Modal>}
   {modal==='created'&&group&&<Modal title="Invite your friends" subtitle="Share a link or room code." onClose={()=>setModal('')}><h3>{group.name}</h3><RoomSlots members={members} count={group.player_count}/><div className="field-label">PRIVATE INVITE CODE</div><div className="created-code" role="status">{formatInvite(group.invite_code)}</div><button className="copy-invite" onClick={copyCode}><Copy size={16}/> Copy code</button><p className="sheet-help">{group.player_count===1?'Start your drawing whenever the round opens.':'Send the code or link to friends. They can join without signing in.'}</p>{group.player_count>1&&<Btn icon={Share2} onClick={shareCode}>Share invite code</Btn>}<Btn secondary onClick={()=>{setModal('');setScreen('home')}}>Open room <ArrowRight size={16}/></Btn></Modal>}
    {modal==='join'&&<Modal title="Join a room" subtitle="Enter the invitation code from your friend." onClose={()=>setModal('')}><label className="field-label" htmlFor="invite">INVITATION CODE</label><input className="field-input invite-code-input" id="invite" value={joinCode} onChange={e=>setJoinCode(normalizeInvite(e.target.value))} maxLength={23} placeholder="ENTER CODE" autoCapitalize="characters"/><Btn icon={ArrowRight} disabled={busy||joinCode.trim().length!==16} onClick={join}>Join room</Btn></Modal>}
