@@ -77,15 +77,15 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
  </div>
 </main>}
 const tutorialPages=[
- {title:'Make it yours.',body:'Every doodle needs an artist.',note:'01 — Meet the artist'},
- {title:'Better together.',body:'One theme, different imaginations. Try finishing a city by drawing its sky.',note:'02 — Your first doodle'},
- {title:'Find your people.',body:'Share your private invite code or enter a friend’s code.',note:'03 — Connect'},
- {title:'A doodle a day.',body:'A new theme brings friends together. We can remind you when it is time to draw.',note:'04 — Daily ritual'}
+ {title:'Make it yours',body:'Pick a name and a character your friends will recognize.',note:'01 / Your profile'},
+ {title:'Draw together',body:'Everyone draws a different part. Try adding a sky to this city.',note:'02 / First doodle'},
+ {title:'Add a friend',body:'Share your code with a friend or enter theirs below.',note:'03 / Friends'},
+ {title:'New doodles',body:'Each chat gets a new theme every day. Want a reminder when it’s ready?',note:'04 / Notifications'}
 ];
 function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
  const [page,setPage]=useState(0),[turn,setTurn]=useState(null);
  const [name,setName]=useState(isGuestName(profile?.display_name)?'':profile?.display_name||''),[avatar,setAvatar]=useState(()=>{try{const v=localStorage.getItem('doodl-avatar-'+profile?.display_name);if(v!==null&&/^[0-3]$/.test(v))return Number(v)}catch{}return avatarIndex(profile?.display_name)}),[avatarTouched,setAvatarTouched]=useState(false),[busy,setBusy]=useState(false),[problem,setProblem]=useState(''),[mode,setMode]=useState('book'),[art,setArt]=useState(''),[code,setCode]=useState(''),[friend,setFriend]=useState(''),[notice,setNotice]=useState(''),[closing,setClosing]=useState(false);
- useEffect(()=>{if(page===2)myFriendCode().then(setCode).catch(()=>setNotice('Could not load your code. You can connect later.'))},[page,user.id]);
+ useEffect(()=>{if(page===2)myFriendCode().then(setCode).catch(()=>setNotice('Your code didn’t load. You can add friends later.'))},[page,user.id]);
  useEffect(()=>()=>{if(art)URL.revokeObjectURL(art)},[art]);
  const save=async()=>{if(busy||name.trim().length<2)return;setBusy(true);setProblem('');try{await onSave(name.trim(),avatar,avatarTouched);move(1)}catch(e){setProblem(explainError(e))}finally{setBusy(false)}};
  const add=async()=>{if(busy||friend.length!==4||'DOOD-'+friend===code)return;setBusy(true);try{const f=await addFriendByCode('DOOD-'+friend);setNotice((f.display_name||'Friend')+' added.');setFriend('');onAdded?.()}catch(e){setNotice(explainError(e))}finally{setBusy(false)}};
@@ -103,11 +103,11 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
  };
  const sheet=(index,side,extra='')=>{
   const item=tutorialPages[index];
-  return <section className={'notebook-page notebook-'+side+' '+extra}>{side==='left'?<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===1&&<img src={emptyChatArt} alt="Two friends drawing together"/>}</div></>:<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p><span className="notebook-footnote">doodl together.</span></>}</section>
+  return <section className={'notebook-page notebook-'+side+' '+extra}>{side==='left'?<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===1&&<img src={emptyChatArt} alt="Two friends drawing together"/>}</div></>:<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p></>}</section>
  };
  const forward=turn?.delta===1;
  if(mode==='practice')return <Canvas practice roundId="local-practice" userId={user.id} prompt={{label:'The sky'}} theme={{name:'A little city'}} onClose={()=>setMode('book')} onSubmit={async blob=>{setArt(URL.createObjectURL(blob));setMode('reveal')}} onMessage={setProblem}/>;
- if(mode==='reveal')return <main className="live-app practice-reveal"><h1>Look what you made!</h1><p>This is how your part becomes a shared doodle.</p><img src={art} alt="Your completed practice city"/><Btn onClick={()=>{setMode('book');move(1)}}>Continue</Btn></main>;
+ if(mode==='reveal')return <main className="live-app practice-reveal"><h1>Look what you made!</h1><p>You drew the sky. The buildings were already there.</p><img src={art} alt="Your completed practice city"/><Btn onClick={()=>{setMode('book');move(1)}}>Continue</Btn></main>;
  return <main className={"live-app tutorial-book onboarding-book "+(closing?"book-closing":"")} aria-label="Doodl Connect tutorial">
   <header className="tutorial-heading"><svg viewBox="0 0 451 244" className="tutorial-wordmark" role="img" aria-label="Doodl Connect"><defs><filter id="notebook-white-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1.19 0 0 0 1.19"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><image href={brandLogo} width="451" height="244" filter="url(#notebook-white-ink)"/></svg><h1>Your doodl notebook</h1><p aria-live="polite">{page+1} of 4 chapters</p></header>
   <div className="notebook-stage">
@@ -124,12 +124,12 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
   </div>
   <div className="onboarding-actions" aria-label="Chapter actions">
  {page===0&&<><label htmlFor="onboard-name">What should we call you?</label><input id="onboard-name" enterKeyHint="next" onKeyDown={e=>{if(e.key==='Enter'&&!busy&&!turn){e.preventDefault();save()}}} className="field-input" maxLength={32} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/><div className="onboard-avatars">{[0,1,2,3].map(i=><button key={i} aria-label={'Character '+(i+1)} aria-pressed={avatar===i} onClick={()=>{setAvatar(i);setAvatarTouched(true)}}><span className="illustrated-avatar" style={{backgroundImage:'url('+avatarSheet+')',backgroundPosition:(i%2?'100%':'0%')+' '+(i>=2?'100%':'0%')}}/></button>)}</div></>}
- {page===1&&<><Btn disabled={!!turn||busy} onClick={()=>setMode('practice')}>Try drawing</Btn><p className="onboard-practice-hint">Optional — turn the page to continue.</p></>}
- {page===2&&<><div className="onboard-code"><strong>{code||'Loading code…'}</strong><button disabled={!code} aria-label="Copy invite code" onClick={()=>navigator.clipboard.writeText(code).then(()=>setNotice('Copied!')).catch(()=>setNotice('Copy unavailable'))}><Copy size={18}/></button><button disabled={!code} aria-label="Share invite code" onClick={async()=>{try{if(navigator.share)await navigator.share({text:'Add me on Doodl Connect: '+code});else{await navigator.clipboard.writeText(code);setNotice('Copied!')}}catch{}}}><Share2 size={18}/></button></div><div className="onboard-code"><input className="field-input" aria-label="Friend code digits" inputMode="numeric" placeholder="Friend’s 4-digit code" value={friend} onChange={e=>setFriend(e.target.value.replace(/\D/g,'').slice(0,4))}/><button disabled={busy||friend.length!==4||'DOOD-'+friend===code} onClick={add}>Add</button></div>{notice&&<p role="status">{notice}</p>}</>}
+ {page===1&&<><Btn disabled={!!turn||busy} onClick={()=>setMode('practice')}>Try drawing</Btn><p className="onboard-practice-hint">You can skip this for now.</p></>}
+ {page===2&&<><div className="onboard-code"><strong>{code||'Loading code…'}</strong><button disabled={!code} aria-label="Copy invite code" onClick={()=>navigator.clipboard.writeText(code).then(()=>setNotice('Copied!')).catch(()=>setNotice('Couldn’t copy the code'))}><Copy size={18}/></button><button disabled={!code} aria-label="Share invite code" onClick={async()=>{try{if(navigator.share)await navigator.share({text:'Add me on Doodl Connect: '+code});else{await navigator.clipboard.writeText(code);setNotice('Copied!')}}catch{}}}><Share2 size={18}/></button></div><div className="onboard-code"><input className="field-input" aria-label="Friend code digits" inputMode="numeric" placeholder="Friend’s 4-digit code" value={friend} onChange={e=>setFriend(e.target.value.replace(/\D/g,'').slice(0,4))}/><button disabled={busy||friend.length!==4||'DOOD-'+friend===code} onClick={add}>Add</button></div>{notice&&<p role="status">{notice}</p>}</>}
  {page===3&&<><Btn disabled={busy||closing} onClick={()=>complete(true)}>Allow notifications</Btn><button className="onboard-skip" onClick={()=>complete(false)} disabled={busy||closing}>Not now</button></>}
  {problem&&<p role="alert">{problem}</p>}
  </div><footer className="tutorial-controls"><button className="tutorial-arrow" onClick={()=>move(-1)} disabled={page===0||!!turn||busy||closing} aria-label="Previous page"><ArrowLeft size={22}/></button><div className="tutorial-dots" aria-label={'Page '+(page+1)+' of 4'}>{tutorialPages.map((_,i)=><span key={i} className={i===page?'active':''}/>)}</div><button className="tutorial-arrow" disabled={!!turn||busy||closing||(page===0&&name.trim().length<2)} onClick={next} aria-label={page===3?'Finish tutorial':'Next page'}>{page===3?<Check size={23}/>:<ArrowRight size={22}/>}</button></footer>
-  <span className="tutorial-next-label">{page===3?'Let’s doodl':page===2?'Continue or skip':'Turn the page'}</span>
+  <span className="tutorial-next-label">{page===3?'Finish setup':page===2?'Next chapter':'Turn the page'}</span>
  </main>
 }
 function IllustratedMenu({onNavigate,profile,chats=[],loaded=true,invites=[],onActivity}){
