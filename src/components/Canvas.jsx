@@ -5,9 +5,10 @@ const W=1000,H=1000;
 const colors=['#201d23','#ffffff','#ec706c','#ecab52','#ece26b','#6bbfa7','#759bd3','#a58bd6'];
 const EMPTY=()=>({strokes:[],redo:[],paused:true,size:6,color:colors[0],tool:'pen'});
 const remaining=deadline=>deadline?Math.max(0,Math.ceil((new Date(deadline).getTime()-Date.now())/1000)):0;
-export default function Canvas({roundId,userId,prompt,theme,existing,session,onStartSession,onPauseSession,onResumeSession,onClose,onSubmit,onMessage}) {
+export default function Canvas({roundId,userId,prompt,theme,existing,session,onStartSession,onPauseSession,onResumeSession,onClose,onSubmit,onMessage,practice=false}) {
  const key='doodl-canvas-'+roundId+'-'+userId;
  const [state,setState]=useState(()=>{
+  if(practice)return {...EMPTY(),paused:false,color:'#2843AA'};
   try{const stored=JSON.parse(localStorage.getItem(key));return stored?{...EMPTY(),...stored,paused:true}:EMPTY();}
   catch{return EMPTY();}
  });
@@ -20,9 +21,9 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const node=useRef(null),active=useRef(null),raf=useRef(0),uploading=useRef(false),autoAttempt=useRef(false),activePointer=useRef(null);
  const[uploadError,setUploadError]=useState('');
  const commit=useCallback(patch=>setState(s=>({...s,...patch})),[]);
- useEffect(()=>{if(session?.deadline){setSessionInfo(session);setSeconds(remaining(session.deadline));}},[session?.deadline]);
+ useEffect(()=>{if(!practice&&session?.deadline){setSessionInfo(session);setSeconds(remaining(session.deadline));}},[session?.deadline]);
  useEffect(()=>{
-  if(!sessionInfo?.deadline||state.paused)return;
+  if(practice||!sessionInfo?.deadline||state.paused)return;
   const update=()=>setSeconds(remaining(sessionInfo.deadline));
   update();const id=setInterval(update,500);
   return()=>clearInterval(id);
@@ -42,11 +43,12 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
    else {for(let i=1;i<stroke.points.length-1;i++){const p=stroke.points[i],next=stroke.points[i+1];ctx.quadraticCurveTo(p[0],p[1],(p[0]+next[0])/2,(p[1]+next[1])/2)}const last=stroke.points.at(-1);ctx.lineTo(last[0],last[1]);}
    ctx.stroke();
   }ctx.restore();
+  if(practice){ctx.save();ctx.strokeStyle='#2843AA';ctx.lineWidth=7;ctx.lineJoin='round';for(const [x,y,w,h,fill] of [[85,650,220,220,'#e7b58e'],[320,490,300,380,'#c8d0d6'],[635,700,245,170,'#f1d9aa']]){ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(x,870);ctx.lineTo(x,y+30);ctx.lineTo(x+w,y);ctx.lineTo(x+w,870);ctx.closePath();ctx.fill();ctx.stroke();for(let j=y+65;j<820;j+=76)for(let k=x+32;k<x+w-30;k+=78){ctx.fillStyle='#a9d0e3';ctx.fillRect(k,j,35,43);ctx.strokeRect(k,j,35,43)}}ctx.beginPath();ctx.moveTo(30,870);ctx.lineTo(970,870);ctx.stroke();ctx.restore()}
  },[state.strokes]);
  useEffect(()=>{drawAll()},[drawAll]);
- useEffect(()=>{try{localStorage.setItem(key,JSON.stringify({...state,paused:true}))}catch{}},[state,key]);
+ useEffect(()=>{if(practice)return;try{localStorage.setItem(key,JSON.stringify({...state,paused:true}))}catch{}},[state,key]);
  useEffect(()=>{
-  const hide=()=>{if(document.hidden){setState(s=>({...s,paused:true}));pauseRef.current?.()}};
+  const hide=()=>{if(!practice&&document.hidden){setState(s=>({...s,paused:true}));pauseRef.current?.()}};
   document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',hide);
   return()=>{document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',hide)};
  },[]);
@@ -57,13 +59,13 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
           Math.max(0,Math.min(H,(e.clientY-rect.top)*H/rect.height))];
  };
  const down=e=>{
-  if(!sessionInfo||state.paused||seconds<=0||busy||activePointer.current!==null)return;
+  if((!practice&&(!sessionInfo||state.paused||seconds<=0))||busy||activePointer.current!==null)return;
   activePointer.current=e.pointerId;
   e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
   active.current={tool:state.tool,color:state.color,size:state.size,points:[point(e)]};drawAll();
  };
  const move=e=>{
-  if(!active.current||activePointer.current!==e.pointerId||remaining(sessionInfo?.deadline)<=0)return;
+  if(!active.current||activePointer.current!==e.pointerId||(!practice&&remaining(sessionInfo?.deadline)<=0))return;
   e.preventDefault();const events=e.nativeEvent?.getCoalescedEvents?.();for(const ev of events?.length?events:[e])active.current.points.push(point(ev));
   if(raf.current)cancelAnimationFrame(raf.current);
   raf.current=requestAnimationFrame(drawAll);
@@ -88,11 +90,11 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
   catch(err){onMessage(err.message||'Could not start drawing.')}
   finally{setBusy(false);setStarting(false)}
  };
- useEffect(()=>{if(!sessionInfo&&!autoStarted.current){autoStarted.current=true;void start()}},[]);
+ useEffect(()=>{if(!practice&&!sessionInfo&&!autoStarted.current){autoStarted.current=true;void start()}},[]);
  const submit=async()=>{
   if(uploading.current)return;
   if(!state.strokes.length&&!active.current)return onMessage('Draw something first.');
-  if(!sessionInfo)return;
+  if(!practice&&!sessionInfo)return;
   uploading.current=true;setBusy(true);setUploadError('');drawAll();finish();commit({paused:true});
   try{
    const blob=await new Promise((resolve,reject)=>node.current.toBlob(b=>b?resolve(b):reject(new Error('Could not export drawing')),'image/png'));
@@ -101,21 +103,21 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
   }catch(err){setUploadError('Upload failed. Your draft is still on this device.');onMessage(err.message||'Upload failed.');setBusy(false);uploading.current=false;}
  };
  const downloadDraft=()=>node.current?.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='doodl-draft.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000)},'image/png');
- useEffect(()=>{if(sessionInfo&&seconds<=0&&!autoAttempt.current&&(state.strokes.length||active.current)&&!uploading.current){autoAttempt.current=true;void submit()}},[sessionInfo?.deadline,seconds,state.strokes.length]);
+ useEffect(()=>{if(!practice&&sessionInfo&&seconds<=0&&!autoAttempt.current&&(state.strokes.length||active.current)&&!uploading.current){autoAttempt.current=true;void submit()}},[sessionInfo?.deadline,seconds,state.strokes.length]);
  const ended=Boolean(sessionInfo)&&seconds<=0;
  const time=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
  return <section className="drawing-app">
  {starting&&<div className="stir-loading" role="status" aria-label="Preparing your drawing canvas"><svg viewBox="0 0 300 235" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g className="stir-arm"><path d="M298 150Q240 80 165 51Q143 41 125 55q-20 18-3 37q12 11 30 3M298 216Q220 136 153 94M130 53q-22-21-9-33q10-10 31 1q20 9 19 29M126 30q17-4 30 13"/><circle cx="142" cy="76" r="13"/><path d="M132 86l-52 37" strokeWidth="5"/></g><path d="M62 112q-39 0-43 42q-3 42 39 48q44 3 48-40q5-44-44-50Z" strokeWidth="5"/><path d="M105 148h20q8 0 8 8t-9 8h-18"/><path className="stir-swirl" d="M57 131q21-5 27 17q4 17-10 29" strokeWidth="4"/></svg><span>Preparing your doodle…</span></div>}
   <header className="draw-head">
    <button onClick={onClose} className="draw-back" aria-label="Exit drawing studio"><ArrowLeft size={21}/></button>
-   <span className="draw-head-center" role="timer">{sessionInfo?time:'10:00'}</span>
+   <span className="draw-head-center" role="timer">{practice?'Practice':sessionInfo?time:'10:00'}</span>
    <span className="draw-head-spacer" aria-hidden="true"/>
   </header>
   <div className="draw-main">
    <div className="draw-prompt-card"><p>Today’s theme: <strong>{titleCase(theme?.name||'')}</strong></p><p>Your part: <strong>{prompt.label}</strong></p></div>
    <div className="draw-stage"><div className="draw-canvas">
     <canvas ref={node} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="Drawing canvas" style={{touchAction:'none'}} />
-    {(!sessionInfo||state.paused||ended)&&<div className="draw-screen-cover">
+    {!practice&&(!sessionInfo||state.paused||ended)&&<div className="draw-screen-cover">
       <div className="draw-cover-icon">{ended?<Clock3 size={28}/>:state.paused&&sessionInfo?<Pause size={28}/>:<Pencil size={28}/>}</div>
       <h2>{ended?"Time's up":sessionInfo?'Resume doodling':'Ready to draw?'}</h2>
       <p>{ended?(busy?'Saving your drawing…':uploadError||'Your drawing time is over. You can save a local copy.') :sessionInfo?'Your draft is saved. Your timer is paused.':'You have 10 minutes. The clock starts when you tap below.'}</p>
@@ -134,7 +136,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
     <div className="size-row"><span>Brush size</span><input type="range" min="2" max="24" value={state.size} onChange={e=>commit({size:Number(e.target.value)})} aria-label="Brush size"/><span>{state.size}px</span></div>
    </div>
    {uploadError&&<p className="draw-note" role="alert">{uploadError}</p>}
-   <button className="draw-submit" onClick={()=>{if(window.confirm('Submit your doodle? You can’t change it afterwards.'))submit()}} disabled={!state.strokes.length||busy||!sessionInfo||(ended&&!uploadError)}>{busy?'Uploading…':'Submit doodle'} <Check size={18}/></button>
+   <button className="draw-submit" onClick={()=>{if(practice||window.confirm('Submit your doodle? You can’t change it afterwards.'))submit()}} disabled={!state.strokes.length||busy||(!practice&&!sessionInfo)||(ended&&!uploadError)}>{busy?'Finishing…':practice?'Finish my doodle':'Submit doodle'} <Check size={18}/></button>
   </div>
  </section>;
 }
