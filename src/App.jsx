@@ -159,6 +159,11 @@ function NotificationPrompt({busy,onAllow,onSkip}){
   </div>
  </main>;
 }
+function EmptyGallery({onCreate,hasChat=false,ready=false,waiting=false,past=false}){
+ const title=waiting?'Good things take a little time.':past?'Nothing on this page yet.':'Every masterpiece starts with a doodle.';
+ const message=waiting?'Your shared artwork will appear here when the round is revealed.':past?'There are no drawings in this round. Find your next doodle in Chats.':hasChat?'Make something with your friends. Your finished drawings will find a home here.':'Start a chat with a friend and make something together. Your finished doodles will appear here.';
+ return <section className="gallery-empty-state"><div className="gallery-empty-art"><img src={drawingArtist} alt="An artist sitting and sketching"/><svg viewBox="0 0 42 48" className="gallery-empty-spark" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M21 4Q20 21 5 24Q20 25 21 43Q23 25 37 24Q23 21 21 4Z M34 2v9m-4-4h8"/></svg></div><h2>{title}</h2><p>{message}</p><Btn onClick={onCreate} icon={ArrowRight}>{ready?'Start doodling':hasChat?'Go to chats':'Find a friend'}</Btn></section>
+}
 function NewPlayerHome({onNewChat,onJoin,onNotice,onActivity,onRanks}){
  const steps=['Add friends with an invite code','Start a 1-on-1 or group chat (up to 4)','Draw each day\u2019s prompt together'];
  return <div className="chats-empty">
@@ -780,10 +785,10 @@ function Doodl() {
    </div>})()}
   {screen==='gallery'&&<div className="screen gallery-screen">
   <div className="room-head"><button type="button" className="back-btn" aria-label="Back" onClick={()=>switchTab(galleryFromMenu?'menu':'room')}><ArrowLeft size={24}/></button><h1>Gallery</h1></div>
- {!group?<div className="empty-small"><Images size={32}/><p>Join a room to see drawings.</p></div>:loading?<Waiting message="Loading your gallery…"/>:!board?<div className="load-retry"><strong>Couldn't load the gallery.</strong><p>Try refreshing your room.</p><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
+ {!group?<EmptyGallery hasChat={chats.length>0} onCreate={()=>switchTab(chats.length?'home':'addfriend')}/>:loading?<Waiting message="Loading your gallery…"/>:!board?<div className="load-retry"><strong>Couldn't load the gallery.</strong><p>Try refreshing your room.</p><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
   <div className="gallery-period"><ThemeCover index={board.round.theme_index} className="gallery-cover"/><div><span className="phase-tag"><span/>{phase==='drawing'?'Drawing':phase==='voting'?'Voting':phase==='revealed'?'Revealed':'Upcoming'}</span><h3>{titleCase(theme.name)}</h3><p>{phase==='drawing'?'Your friends’ artwork stays hidden for now.':board.submissions.length+' drawing'+(board.submissions.length===1?'':'s')}</p></div></div>
   {phase==='drawing'&&<p className="helper-note"><LockKeyhole size={16}/> Only your drawing is visible until the reveal.</p>}
-  {board.submissions.length===0?<div className="empty-small"><Pencil size={32}/><h3>No drawings here yet.</h3><p>{phase==='drawing'?'Make your first drawing.':'There were no submissions in this round.'}</p>{phase==='drawing'&&roomReady&&!drawingExpired&&<Btn onClick={()=>switchTab('draw')} icon={Pencil}>Draw now</Btn>}</div>:
+  {board.submissions.length===0?<EmptyGallery hasChat ready={phase==='drawing'&&roomReady&&!!mine&&!drawingExpired} waiting={phase==='drawing'&&(!roomReady||!mine||drawingExpired)} past={phase==='revealed'} onCreate={()=>switchTab(phase==='drawing'&&roomReady&&mine&&!drawingExpired?'prompt':'home')}/>:
    <div className={'drawing-grid '+(phase==='revealed'?'revealed-grid':'')}>{board.submissions.map(s=><article className="drawing-card" key={s.id}>
     <button className="drawing-image" onClick={()=>openDrawing(s)}>{s.url?<img src={s.url} alt={'Drawing by '+(people[s.user_id]?.display_name||'Artist')}/>:<ImageIcon size={30}/>}</button>
     <div className="drawing-person"><Avatar profile={people[s.user_id]} size={31}/><span>{s.user_id===user.id?'You':people[s.user_id]?.display_name||'Artist'}</span>{phase!=='drawing'&&<button aria-label="View comments" onClick={()=>openDrawing(s)}><MessageCircle size={19}/></button>}</div>
@@ -830,7 +835,7 @@ function Doodl() {
 function DemoStudio(){
  const names=['Maya','Jordan','Sam','Riley'],friends=names.map((display_name,i)=>({friend_id:'demo-'+i,display_name,points:[485,260,175,120][i]}));
  const chats=[{circle_id:'a',kind:'group',name:'Art Squad',last_body:'Sky is so hard!',last_sender_name:'Maya',unread_count:3,member_count:4,player_count:4,phase:'voting',has_part:true,has_drawn:true,has_voted:false,last_at:new Date().toISOString()},{circle_id:'b',kind:'duo',other_name:'Maya',other_user_id:'demo-0',last_body:'Race you!',last_sender_name:'Maya',member_count:2,phase:'drawing',has_part:true,unread_count:1},{circle_id:'c',kind:'group',name:'Weekend Crew',last_body:'Results are in!',last_kind:'system',member_count:4,phase:'revealed',unread_count:0}];
- const scenes=['Splash','Onboarding','Home menu','Empty chats','Chats','Activity','Add friend','Friend added','Code not found','Friend joined','New chat','Group chat','One-on-one chat','Daily prompt','Drawing loader','Drawing canvas','Friend doodle','Voting','Results','Combining loader','Artwork reveal','Gallery','All friends leaderboard','Group leaderboard','One-on-one leaderboard','Members','Chat options','Report','Remove friend','Profile','Settings','Blocked accounts','Notifications'];
+ const scenes=['Splash','Onboarding','Home menu','Empty chats','Chats','Activity','Add friend','Friend added','Code not found','Friend joined','New chat','Group chat','One-on-one chat','Daily prompt','Drawing loader','Drawing canvas','Friend doodle','Voting','Results','Combining loader','Artwork reveal','Gallery','Empty gallery','All friends leaderboard','Group leaderboard','One-on-one leaderboard','Members','Chat options','Report','Remove friend','Profile','Settings','Blocked accounts','Notifications'];
  const demoPrefs=useDoodlPreferences(true),[demoPush,setDemoPush]=useState('off');
  const [demoBlocked,setDemoBlocked]=useState([{id:'demo-blocked',name:'Taylor'}]);
  const [scene,setScene]=useState('Chats'),[message,setMessage]=useState(''),[progress,setProgress]=useState(0),[art,setArt]=useState(''),[voteChoice,setVoteChoice]=useState(null),[notice,setNotice]=useState(''),[demoMessages,setDemoMessages]=useState([]),[code,setCode]=useState(''),[display,setDisplay]=useState('Alex');
@@ -854,6 +859,7 @@ function DemoStudio(){
  else if(scene==='Daily prompt')view=<EditorialPrompt theme={{name:'A city on Mars'}} prompt={{label:'The sky'}} onBack={()=>go('Group chat')} onStart={()=>go('Drawing loader')}/>;
  else if(scene.includes('loader'))view=<StirLoader progress={progress} label={scene}/>;
  else if(scene==='Drawing canvas')view=<Canvas practice roundId="demo" userId="demo" theme={{name:'A city on Mars'}} prompt={{label:'The sky'}} onClose={()=>go('Group chat')} onMessage={setNotice} onSubmit={async b=>{setArt(URL.createObjectURL(b));go('Combining loader')}}/>;
+ else if(scene==='Empty gallery')view=generic('Gallery',<EmptyGallery onCreate={()=>go('Add friend')}/>);
  else if(scene==='Gallery')view=generic('Art Squad gallery',<div className="history-list">{['A City on Mars','Under the Sea','Space Zoo','Rainy Day Cafe'].map((t,i)=><button className="history-row" key={t} onClick={()=>go('Combining loader')}>{demoArt(i)}<strong>{t}</strong><small>Dec {9-i}</small></button>)}</div>);
  else if(scene==='Artwork reveal')view=generic('Made together',<>{art?<img className="combined-art-preview" src={art} alt="Sample combined art"/>:demoArt()}<Btn onClick={()=>go('Gallery')}>Back to gallery</Btn></>);
  else if(scene==='Friend doodle')view=generic("Maya’s doodle",<>{demoArt()}<div className="room-pills"><button onClick={()=>setNotice('Reaction added')}>♡ 3</button><button onClick={()=>setNotice('Reaction added')}>☺ 2</button></div><p>Jordan: Love the colors!</p><Btn secondary onClick={()=>go('Report')}>Report</Btn></>);
