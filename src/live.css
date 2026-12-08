@@ -1000,3 +1000,27 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .activity-symbol{width:40px;height:40px;border-radius:12px;background:#eef1fa;color:#2843AA;display:grid;place-items:center;flex:none}
 .activity-row .invite-actions{display:flex;gap:8px;margin-top:8px}
 .friend-avatar{overflow:hidden;padding:0}
+
+/* Shared reference-matched stirring loader */
+.stir-loading.stirring-v2{position:absolute;inset:0;z-index:300;background:#2843AA;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff}
+.stir-scene{width:100%;max-width:480px;position:relative;transform:translateY(-8%);display:flex;flex-direction:column;align-items:stretch}
+.stir-scene svg{width:100%;height:auto;max-width:none;display:block;align-self:stretch}
+.stir-percent{font-family:Quicksand,'DM Sans',sans-serif;font-size:26px;font-weight:500;line-height:1;text-align:center;width:78%;margin-top:5px;font-variant-numeric:tabular-nums}
+.stir-hand{transform-origin:169px 126px;animation:stir-hand-orbit 1.15s ease-in-out infinite}
+.stir-liquid{transform-origin:153px 160px;animation:stir-liquid-orbit 1.15s linear infinite}
+@keyframes stir-hand-orbit{0%,100%{transform:translate(0,0) rotate(-5deg)}25%{transform:translate(-5px,2px) rotate(3deg)}50%{transform:translate(0,4px) rotate(9deg)}75%{transform:translate(5px,0) rotate(2deg)}}
+@keyframes stir-liquid-orbit{to{transform:rotate(360deg)}}
+.combined-art-preview{width:100%;height:auto;object-fit:contain;border-radius:12px}
+.demo-studio{width:100%;max-width:480px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:#fff;overflow:hidden}
+.demo-toolbar{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#eef1fa;color:#2843AA;border-bottom:1px solid #d7dff1;z-index:500}
+.demo-toolbar strong{font-size:10px;letter-spacing:.07em;white-space:nowrap}
+.demo-toolbar select{flex:1;min-width:0;background:#fff;border:1px solid #d7dff1;border-radius:8px;padding:8px;color:#242424;font:inherit;font-size:13px}
+.demo-toolbar a{font-size:12px;color:#2843AA}
+.demo-studio>.demo-phone{position:relative;flex:1;height:auto;min-height:0;overflow:auto;width:100%;max-width:none;margin:0;border-radius:0}
+.demo-phone>.live-app,.demo-phone>.drawing-app{height:100%;min-height:0;width:100%;max-width:none}
+.demo-phone .demo-art{width:100%;height:auto;display:block;border-radius:8px}
+.demo-phone .activity-row .demo-art{width:36%;flex:none}
+.demo-phone .room-tiles button{min-width:0;flex:1;font-size:12px;color:#2843AA}
+.demo-phone .history-row{min-width:0}
+.demo-phone .history-row .demo-art{aspect-ratio:1;object-fit:contain;background:#fffcf6}
+@media(prefers-reduced-motion:reduce){.stir-hand,.stir-liquid{animation:none}}
