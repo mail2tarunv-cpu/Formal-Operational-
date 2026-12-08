@@ -58,7 +58,19 @@ function Modal({title,subtitle,onClose,children}){
 }
 function AppLoad(){return <main className="live-app app-load" aria-label="Doodl Connect" aria-busy="true">
  <div className="app-load-lockup">
-  <img className="brand-splash-logo" src={brandLogo} alt="Doodl Connect"/>
+  <svg className="brand-splash-logo splash-ink-logo" viewBox="0 0 451 244" role="img" aria-label="Doodl Connect">
+   <defs>
+    <filter id="splash-white-ink" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+     <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1.19 0 0 0 1.19"/>
+     <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <mask id="splash-pen-reveal" maskUnits="userSpaceOnUse" x="0" y="0" width="451" height="244" style={{maskType:'luminance'}}>
+     <rect width="451" height="244" fill="white"/>
+     <path className="splash-stroke-mask" d="M92 187 C88 203 77 218 83 230 C100 252 137 238 174 228 C204 220 225 213 244 232" fill="none" stroke="black" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" pathLength="1"/>
+    </mask>
+   </defs>
+   <g mask="url(#splash-pen-reveal)"><image href={brandLogo} width="451" height="244" filter="url(#splash-white-ink)"/></g>
+  </svg>
  </div>
 </main>}
 function IllustratedMenu({onNavigate}){return <div className="editorial-menu"><nav aria-label="Main navigation">{['Chats','Gallery','Profile','Settings'].map((name,i)=><button key={name} onClick={()=>onNavigate(name)}>{name}{i<3?',':''}</button>)}</nav><img src={drawingArtist} alt="" className="menu-artist"/></div>}
@@ -282,7 +294,7 @@ function Doodl() {
  const[guestError,setGuestError]=useState('');
  const[splashDone,setSplashDone]=useState(false);
  const[notifyDone,setNotifyDone]=useState(false),[notifyBusy,setNotifyBusy]=useState(false);
- useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),1800);return()=>clearTimeout(t)},[]);
+ useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),2000);return()=>clearTimeout(t)},[]);
  const[groups,setGroups]=useState([]),[groupId,setGroupId]=useState('');
  const[screen,setScreen]=useState('menu'),[modal,setModal]=useState('');
  const[busy,setBusy]=useState(false),[error,setError]=useState(''),[toast,setToast]=useState('');
