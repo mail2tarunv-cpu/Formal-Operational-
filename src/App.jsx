@@ -38,7 +38,7 @@ function Modal({title,subtitle,onClose,children}){
  useEffect(()=>{
   const previous=document.activeElement;
   const focusable=()=>[...(panelRef.current?.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')||[])];
-  const focusFirst=panelRef.current?.querySelector('input:not([disabled]), textarea:not([disabled])')||focusable()[0];
+  const focusFirst=focusable()[0];
   focusFirst?.focus();
   const onKey=e=>{
    if(e.key==='Escape'){e.preventDefault();closeRef.current?.();return}
@@ -54,7 +54,7 @@ function Modal({title,subtitle,onClose,children}){
  },[]);
  return <div className="sheet-overlay" onPointerDown={e=>{if(e.target===e.currentTarget)onClose()}}>
   <section ref={panelRef} className="sheet" role="dialog" aria-modal="true" aria-label={title}>
-   <header className="sheet-head"><div className="sheet-grabber" aria-hidden="true"/><div className="sheet-toolbar"><button type="button" className="sheet-cancel" onClick={onClose}>Cancel</button><h2>{title}</h2><span aria-hidden="true" className="sheet-toolbar-spacer"/></div>{subtitle&&<p>{subtitle}</p>}</header>
+   <header className="sheet-head"><div className="sheet-grabber" aria-hidden="true"/><div className="sheet-toolbar"><button type="button" className="sheet-cancel" onClick={onClose}>{/report|create|join|edit|name/i.test(title)?'Cancel':'Close'}</button><h2>{title}</h2><span aria-hidden="true" className="sheet-toolbar-spacer"/></div>{subtitle&&<p>{subtitle}</p>}</header>
    <div className="sheet-inner">{children}</div>
   </section>
  </div>;
@@ -466,7 +466,7 @@ function Doodl() {
  useEffect(()=>{if(!user?.id)return;loadFriendNotices();loadFriends();return watchFriendships(user.id,()=>{loadFriendNotices();loadFriends()})},[user?.id,loadFriendNotices,loadFriends]);
  // A friend used my code: show the "New friend" screen once onboarding is done, but never interrupt drawing.
  useEffect(()=>{if(notifyDone&&friendNotices.length&&(screen==='home'||screen==='addfriend'))setScreen('friendjoined')},[notifyDone,friendNotices,screen]);
- const openNewChat=id=>{setNewChatReturn(screen==='profile'?'profile':screen==='addfriend'?friendReturn:'home');if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
+ const openNewChat=id=>{setNewChatReturn(screen==='profile'?'profile':screen==='addfriend'?(friendReturn==='newchat'?newChatReturn:friendReturn):'home');if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
  const dismissFriendNotice=async()=>{const n=friendNotices[0];if(n){try{await markFriendNoticeSeen(n.friend_id)}catch{}}setFriendNotices(l=>l.slice(1));setScreen('home')};
  const[duoRows,setDuoRows]=useState([]),[reacts,setReacts]=useState([]),[morePicker,setMorePicker]=useState(false),[myPts,setMyPts]=useState(0),[chats,setChats]=useState([]),[invites,setInvites]=useState([]),[chatsLoaded,setChatsLoaded]=useState(false),[respondBusy,setRespondBusy]=useState(false),[status,setStatus]=useState([]);
   const activeDrawingRef=useRef(null);
