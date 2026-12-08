@@ -91,7 +91,7 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
  const add=async()=>{if(busy||friend.length!==4||'DOOD-'+friend===code)return;setBusy(true);try{const f=await addFriendByCode('DOOD-'+friend);setNotice((f.display_name||'Friend')+' added.');setFriend('');onAdded?.()}catch(e){setNotice(explainError(e))}finally{setBusy(false)}};
  const complete=async(allow)=>{if(busy||closing)return;setBusy(true);try{if(allow)await onNotify()}catch{}finally{setBusy(false);setClosing(true)}};
  useEffect(()=>{if(!closing)return;const t=setTimeout(onFinish,reducedMotion()?0:650);return()=>clearTimeout(t)},[closing]);
- const next=()=>{if(page===0)save();else if(page===1)setMode('practice');else if(page===2)move(1);else complete(false)};
+ const next=()=>{if(page===0)save();else if(page<3)move(1);else complete(false)};
 
  const lock=useRef(false),timer=useRef(null),target=useRef(0);
  useEffect(()=>()=>clearTimeout(timer.current),[]);
@@ -124,7 +124,7 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
   </div>
   <div className="onboarding-actions" aria-label="Chapter actions">
  {page===0&&<><label htmlFor="onboard-name">What should we call you?</label><input id="onboard-name" enterKeyHint="next" onKeyDown={e=>{if(e.key==='Enter'&&!busy&&!turn){e.preventDefault();save()}}} className="field-input" maxLength={32} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/><div className="onboard-avatars">{[0,1,2,3].map(i=><button key={i} aria-label={'Character '+(i+1)} aria-pressed={avatar===i} onClick={()=>{setAvatar(i);setAvatarTouched(true)}}><span className="illustrated-avatar" style={{backgroundImage:'url('+avatarSheet+')',backgroundPosition:(i%2?'100%':'0%')+' '+(i>=2?'100%':'0%')}}/></button>)}</div></>}
- {page===1&&<><Btn onClick={()=>setMode('practice')}>Try drawing</Btn><button className="onboard-skip" onClick={()=>move(1)}>Skip practice</button></>}
+ {page===1&&<><Btn disabled={!!turn||busy} onClick={()=>setMode('practice')}>Try drawing</Btn><p className="onboard-practice-hint">Optional — turn the page to continue.</p></>}
  {page===2&&<><div className="onboard-code"><strong>{code||'Loading code…'}</strong><button disabled={!code} aria-label="Copy invite code" onClick={()=>navigator.clipboard.writeText(code).then(()=>setNotice('Copied!')).catch(()=>setNotice('Copy unavailable'))}><Copy size={18}/></button><button disabled={!code} aria-label="Share invite code" onClick={async()=>{try{if(navigator.share)await navigator.share({text:'Add me on Doodl Connect: '+code});else{await navigator.clipboard.writeText(code);setNotice('Copied!')}}catch{}}}><Share2 size={18}/></button></div><div className="onboard-code"><input className="field-input" aria-label="Friend code digits" inputMode="numeric" placeholder="Friend’s 4-digit code" value={friend} onChange={e=>setFriend(e.target.value.replace(/\D/g,'').slice(0,4))}/><button disabled={busy||friend.length!==4||'DOOD-'+friend===code} onClick={add}>Add</button></div>{notice&&<p role="status">{notice}</p>}</>}
  {page===3&&<><Btn disabled={busy||closing} onClick={()=>complete(true)}>Allow notifications</Btn><button className="onboard-skip" onClick={()=>complete(false)} disabled={busy||closing}>Not now</button></>}
  {problem&&<p role="alert">{problem}</p>}
