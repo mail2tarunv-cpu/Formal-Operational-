@@ -1,3 +1,4 @@
+import StirLoader,{minimumLoaderTime} from './components/StirLoader.jsx';
 import React, {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import { ArrowLeft, ArrowRight, Bell, Check, CheckCircle2, ChevronDown, ChevronRight, CircleHelp,
  Copy, Download, Ellipsis, Eye, Heart, Home, Image as ImageIcon, Images, Info, LockKeyhole,
@@ -372,6 +373,8 @@ function Doodl() {
  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),2000);return()=>clearTimeout(t)},[]);
  const[groups,setGroups]=useState([]),[groupId,setGroupId]=useState('');
  const[screen,setScreen]=useState('menu'),[modal,setModal]=useState('');
+ const[composing,setComposing]=useState(false),[combinedArt,setCombinedArt]=useState('');
+ useEffect(()=>()=>{if(combinedArt)URL.revokeObjectURL(combinedArt)},[combinedArt]);
  const[busy,setBusy]=useState(false),[error,setError]=useState(''),[toast,setToast]=useState('');
  const[members,setMembers]=useState([]),[loadedBoard,setBoard]=useState(null),[previous,setPrevious]=useState(null);
  const[chat,setChat]=useState([]),[scores,setScores]=useState([]);
@@ -587,14 +590,15 @@ function Doodl() {
    if(soloOwn&&!canShareRound(round))await approveSharing(round.id,user.id,true);
    else if(!canShareRound(round))return alert('Every contributing artist must approve sharing.');
    if(!(await canExportRound(round.id)))return alert('Sharing permission changed. Refresh your gallery.');
-   const blob=await composeArtwork(THEMES[round.theme_index],members,round.submissions);
+   setComposing(true);const [blob]=await Promise.all([composeArtwork(THEMES[round.theme_index],members,round.submissions),minimumLoaderTime(1200)]);setComposing(false);
    const file=new File([blob],'our-doodl-connect.png',{type:'image/png'});
    if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Our Doodl Connect'});
    else{const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);alert('Artwork saved.')}
    await refreshGroup(true);
   }catch(e){if(e.name!=='AbortError')handleError(e)}
-  finally{setBusy(false)}
+  finally{setBusy(false);setComposing(false)}
  };
+ const previewCombined=async(round)=>{if(composing||!round?.submissions?.length)return;setComposing(true);try{const [blob]=await Promise.all([composeArtwork(THEMES[round.theme_index],members,round.submissions),minimumLoaderTime(1200)]);setCombinedArt(URL.createObjectURL(blob));setModal('combined')}catch(e){handleError(e)}finally{setComposing(false)}};
  const setSharing=async(round)=>{
   const accepted=round.consents?.some(c=>c.user_id===user.id&&c.approved);
   try{await approveSharing(round.id,user.id,!accepted);if(previous?.id===round.id)setPrevious(await getRoundDetails(round.id));await refreshGroup(true);alert(accepted?'Sharing permission withdrawn.':'You approved group sharing.')}
@@ -723,7 +727,7 @@ function Doodl() {
     {mode==='trio'&&phase==='voting'&&s.user_id!==user.id&&<button className={'vote-action '+(board.myVote===s.id?'voted':'')} onClick={()=>vote(s)}><Heart size={17} fill={board.myVote===s.id?'currentColor':'none'}/>{board.myVote===s.id?'Voted':'Vote'}</button>}
    </article>)}</div>}
   {mode==='trio'&&phase==='revealed'&&<section className="gallery-results"><h2>Round results</h2><p>{roundVotes.length} {roundVotes.length===1?'vote':'votes'} cast in this round.</p><div className="round-results">{board.submissions.map(s=><div key={s.id}><Avatar profile={people[s.user_id]} size={30}/><span>{s.user_id===user.id?'You':people[s.user_id]?.display_name||'Artist'}</span><strong>{roundVotes.filter(v=>v.submission_id===s.id).length} votes</strong></div>)}</div><h3>Room scores</h3><p>10 points per vote across completed rounds.</p>{scores.length?<div className="leader-list">{scores.map((rank,i)=><div className="leader-row" key={rank.user_id}><span className="leader-position">{i+1}</span><Avatar profile={people[rank.user_id]} size={38}/><span className="leader-name">{people[rank.user_id]?.display_name||'Artist'}{rank.user_id===user.id?' (you)':''}</span><strong>{rank.points} pts</strong></div>)}</div>:<p className="helper-note">Scores will appear after voting closes.</p>}</section>}
-  {phase==='revealed'&&board.submissions.length>0&&<section className="gallery-export">
+  {phase==='revealed'&&board.submissions.length>0&&<section className="gallery-export"><Btn secondary icon={Images} onClick={()=>previewCombined({...board.round,submissions:board.submissions})}>View combined artwork</Btn>
    <h3>{mode==='solo'?'Save your drawing':'Share your artwork'}</h3>
    <p>{mode==='solo'?'Export what you made.':'Everyone who drew must agree before sharing. Permission can be withdrawn for future exports.'}</p>
    {mode!=='solo'&&<div className="consent-status"><Shield size={16}/>{board.submissions.filter(s=>board.consents?.some(c=>c.user_id===s.user_id&&c.approved)).length} / {board.submissions.length} artists approved</div>}
@@ -760,7 +764,9 @@ function Doodl() {
     <form className="comment-compose" onSubmit={sendComment}><input value={comment} onChange={e=>setComment(e.target.value)} maxLength={350} placeholder="Leave a comment..." aria-label="Comment"/><button type="submit" disabled={!comment.trim()}><Send size={19}/></button></form>
     {mode==='trio'&&phase==='voting'&&selectedDrawing.user_id!==user.id&&<Btn icon={Heart} onClick={()=>vote(selectedDrawing)}>{board.myVote===selectedDrawing.id?'Change vote':'Vote for this drawing'}</Btn>}</>}
    </Modal>}
-  {modal==='previous'&&previous&&<Modal title={THEMES[previous.theme_index]?.name||'Previous round'} subtitle="Earlier artwork" onClose={()=>setModal('')}><div className="previous-gallery">{previous.submissions.map(s=><div key={s.id} className="previous-art">{s.url?<img src={s.url} alt="Earlier drawing"/>:<ImageIcon size={24}/>}</div>)}</div><p className="sheet-help">Only contributing artists can approve sharing.</p>{mode!=='solo'&&contributed(previous,user.id)&&<button className="consent-toggle" onClick={()=>setSharing(previous)}>{previous.consents?.some(c=>c.user_id===user.id&&c.approved)?'Withdraw permission':'Approve sharing'}</button>}<Btn secondary icon={Share2} onClick={()=>exportArt(previous)} disabled={busy||(mode!=='solo'&&!canShareRound(previous))}>Save or share</Btn></Modal>}
+  {modal==='combined'&&combinedArt&&<Modal title="Made together" subtitle="Your combined doodles" onClose={()=>{setModal('');setCombinedArt('')}}><img className="combined-art-preview" src={combinedArt} alt="Combined group artwork"/></Modal>}
+ {composing&&<StirLoader label="Combining your doodles"/>}
+ {modal==='previous'&&previous&&<Modal title={THEMES[previous.theme_index]?.name||'Previous round'} subtitle="Earlier artwork" onClose={()=>setModal('')}><div className="previous-gallery">{previous.submissions.map(s=><div key={s.id} className="previous-art">{s.url?<img src={s.url} alt="Earlier drawing"/>:<ImageIcon size={24}/>}</div>)}</div><Btn secondary icon={Images} onClick={()=>previewCombined(previous)}>View combined artwork</Btn><p className="sheet-help">Only contributing artists can approve sharing.</p>{mode!=='solo'&&contributed(previous,user.id)&&<button className="consent-toggle" onClick={()=>setSharing(previous)}>{previous.consents?.some(c=>c.user_id===user.id&&c.approved)?'Withdraw permission':'Approve sharing'}</button>}<Btn secondary icon={Share2} onClick={()=>exportArt(previous)} disabled={busy||(mode!=='solo'&&!canShareRound(previous))}>Save or share</Btn></Modal>}
  {modal==='name'&&<Modal title="What should we call you?" subtitle="Your friends will see this name." onClose={()=>{sessionStorage.setItem('doodl-name-prompt-'+user.id,'1');setModal('')}}><label className="field-label" htmlFor="first-name">YOUR NAME</label><input id="first-name" className="field-input" maxLength={32} value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your name"/><Btn icon={ArrowRight} disabled={busy||displayName.trim().length<2} onClick={saveProfile}>Continue</Btn><button className="sheet-link" onClick={()=>{sessionStorage.setItem('doodl-name-prompt-'+user.id,'1');setModal('')}}>Not now</button></Modal>}
  {(['report','report-art','report-message','report-comment'].includes(modal))&&<Modal title="Report content" subtitle="Tell us what happened." onClose={()=>setModal('')}><label className="field-label" htmlFor="reason">WHAT HAPPENED?</label><textarea id="reason" className="field-input" rows={4} maxLength={500} value={reportReason} onChange={e=>setReportReason(e.target.value)} placeholder="Tell us what is wrong…"/><Btn icon={Flag} onClick={submitReport}>Submit report</Btn>{modal==='report'&&<button className="sheet-link" onClick={()=>block(reportTarget)}><Ban size={17}/> Block this person</button>}</Modal>}
   {toast&&<div className="global-notice" role="status">{toast}</div>}
