@@ -1,3 +1,4 @@
+import StirLoader,{minimumLoaderTime} from './StirLoader.jsx';
 import React, {useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowLeft,Check,Clock3,Eraser,Highlighter,Pencil,Pause,Play,RotateCcw,RotateCw,Trash2,X} from 'lucide-react';
 import {titleCase} from '../lib/themeArt.js';
@@ -78,17 +79,18 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const undo=()=>setState(s=>s.strokes.length?{...s,strokes:s.strokes.slice(0,-1),redo:[...s.redo,s.strokes.at(-1)]}:s);
  const redo=()=>setState(s=>s.redo.length?{...s,strokes:[...s.strokes,s.redo.at(-1)],redo:s.redo.slice(0,-1)}:s);
  const start=async()=>{
+  const minimum=minimumLoaderTime(1000);
   setStarting(true);
   if(sessionInfo){
    setBusy(true);
    try{const deadline=await onResumeSession();setSessionInfo({...sessionInfo,deadline});setSeconds(remaining(deadline));commit({paused:false})}
    catch(err){onMessage(err.message||'Could not resume.')}
-   finally{setBusy(false);setStarting(false)}
+   finally{await minimum;setBusy(false);setStarting(false)}
    return}
   setBusy(true);
   try{const next=await onStartSession(10*60);setSessionInfo(next);setSeconds(remaining(next.deadline));commit({paused:false});}
   catch(err){onMessage(err.message||'Could not start drawing.')}
-  finally{setBusy(false);setStarting(false)}
+  finally{await minimum;setBusy(false);setStarting(false)}
  };
  useEffect(()=>{if(!practice&&!sessionInfo&&!autoStarted.current){autoStarted.current=true;void start()}},[]);
  const submit=async()=>{
@@ -107,7 +109,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const ended=Boolean(sessionInfo)&&seconds<=0;
  const time=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
  return <section className="drawing-app">
- {starting&&<div className="stir-loading" role="status" aria-label="Preparing your drawing canvas"><svg viewBox="0 0 300 235" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g className="stir-arm"><path d="M298 150Q240 80 165 51Q143 41 125 55q-20 18-3 37q12 11 30 3M298 216Q220 136 153 94M130 53q-22-21-9-33q10-10 31 1q20 9 19 29M126 30q17-4 30 13"/><circle cx="142" cy="76" r="13"/><path d="M132 86l-52 37" strokeWidth="5"/></g><path d="M62 112q-39 0-43 42q-3 42 39 48q44 3 48-40q5-44-44-50Z" strokeWidth="5"/><path d="M105 148h20q8 0 8 8t-9 8h-18"/><path className="stir-swirl" d="M57 131q21-5 27 17q4 17-10 29" strokeWidth="4"/></svg><span>Preparing your doodle…</span></div>}
+ {starting&&<StirLoader/>}
   <header className="draw-head">
    <button onClick={onClose} className="draw-back" aria-label="Exit drawing studio"><ArrowLeft size={21}/></button>
    <span className="draw-head-center" role="timer">{practice?'Practice':sessionInfo?time:'10:00'}</span>
