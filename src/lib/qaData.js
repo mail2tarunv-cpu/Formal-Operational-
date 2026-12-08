@@ -3,10 +3,10 @@ export const TEST_MODE=typeof window!=='undefined'&&new URLSearchParams(window.l
 const options=typeof window!=='undefined'?new URLSearchParams(window.location.search):new URLSearchParams();
 export const TEST_USER={id:'qa-me',is_anonymous:true};
 const me=TEST_USER.id, now=()=>new Date().toISOString(), clone=x=>JSON.parse(JSON.stringify(x));
-const day=(offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const day=(offset=0)=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));const d=new Date(Date.UTC(+v.year,+v.month-1,+v.day+offset));return d.toISOString().slice(0,10)};
 const today=day(), profiles={}, circles={}, boards={}, messages={}, comments={}, reactions={}, votes={}, friendIds=new Set(), blocked=new Set(), invites=[], notices=[], unread={};
-let serial=0, push=false, points=310;
-const id=prefix=>'qa-'+prefix+'-'+(++serial);
+let serial=0, push=false, points=options.get('empty')==='1'?0:310;
+const runId=Date.now().toString(36);const id=prefix=>'qa-'+runId+'-'+prefix+'-'+(++serial);
 const names=[['qa-me','Alex',310],['qa-maya','Maya',420],['qa-jordan','Jordan',270],['qa-sam','Sam',190],['qa-riley','Riley',140],['qa-taylor','Taylor',90],['qa-avery','Avery',60]];
 for(const [id,name,p] of names)profiles[id]={id,display_name:name,points:p,avatar_path:'',avatar_url:''};
 const friendRow=uid=>({friend_id:uid,display_name:profiles[uid].display_name,points:profiles[uid].points});
@@ -101,7 +101,7 @@ export const qa={
  listFriends:()=>Array.from(friendIds).filter(uid=>!blocked.has(uid)).map(friendRow),
  listChats:()=>Object.values(circles).filter(c=>c.people.includes(me)&&!(c.kind==='duo'&&c.people.some(p=>blocked.has(p)))).map(c=>{const b=current(c.id),last=messages[c.id]?.at(-1),other=c.people.find(uid=>uid!==me);return {...c,circle_id:c.id,member_count:c.people.length,other_user_id:other,other_name:profiles[other]?.display_name,phase:b.phase,has_part:true,has_drawn:b.submissions.some(s=>s.user_id===me),has_voted:!!b.myVote,unread_count:unread[c.id]||0,last_body:last?.body,last_kind:last?.kind,last_at:last?.created_at,last_sender_id:last?.user_id,last_sender_name:profiles[last?.user_id]?.display_name}}),
  listChatInvites:()=>invites,
- createChat:(name,ids)=>{const existing=!name&&Object.values(circles).find(c=>c.kind==='duo'&&c.people.includes(ids[0]));return existing?.id||makeCircle(name||profiles[ids[0]].display_name,[me,...ids],name?'upcoming':'drawing',2,false).id},
+ createChat:(name,ids)=>{const existing=!name&&Object.values(circles).find(c=>c.kind==='duo'&&c.people.includes(ids[0]));return existing?.id||makeCircle(name||profiles[ids[0]].display_name,name?[me]:[me,...ids],name?'upcoming':'drawing',2,false,name?'group':'duo').id},
  respondChatInvite:(cid,accept)=>{const i=invites.findIndex(x=>x.circle_id===cid);if(i<0)return null;invites.splice(i,1);return accept?makeCircle('Sketch club',[me,'qa-riley','qa-sam'],'drawing',2,false).id:null},
  markChatRead:cid=>{unread[cid]=0;return true},
  chatRoundStatus:rid=>{const b=findBoard(rid);return b.parts.map(p=>({user_id:p.user_id,state:b.submissions.some(s=>s.user_id===p.user_id)?'done':p.user_id===me&&b.session?'drawing':'not_started'}))},
