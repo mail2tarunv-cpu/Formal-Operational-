@@ -123,10 +123,24 @@ test('home activity opens the real activity view and returns to the originating 
  assert.ok(app.includes('onBack={()=>switchTab(activityReturn)}'));
 });
 
-test('tutorial next page never opens optional drawing practice',()=>{
+test('tutorial explains drawing in the book and never opens a practice canvas',()=>{
  const app=read('src/App.jsx');
  const book=app.slice(app.indexOf('function NotebookTutorial('),app.indexOf('function IllustratedMenu('));
  assert.ok(book.includes('const next=()=>{if(page===0)save();else if(page<3)move(1);else complete(false)};'));
- assert.ok(book.includes("onClick={()=>setMode('practice')}>Try drawing</Btn>"));
- assert.ok(book.includes("onClose={()=>setMode('book')}"));
+ assert.ok(!book.includes('Try drawing'));
+ assert.ok(!book.includes('setMode('));
+ assert.ok(!book.includes('<Canvas'));
+ assert.ok(book.includes('02 / How to draw'));
+});
+
+test('activity empty state has a working chats action and settings retain safety controls',()=>{
+ const app=read('src/App.jsx');
+ const activity=app.slice(app.indexOf('function ActivityScreen('),app.indexOf('function FriendResult('));
+ assert.ok(activity.includes('className="activity-empty"'));
+ assert.ok(activity.includes('onClick={onChats}>Go to chats'));
+ const settings=app.slice(app.indexOf('function SettingsStudio('),app.indexOf('function BlockedStudio('));
+ assert.ok(settings.includes("'Blocked accounts'"));
+ assert.ok(settings.includes("'Privacy & safety'"));
+ assert.ok(settings.includes("'How to play',onReplay"));
+ assert.ok(!settings.includes("'Replay tutorial'"));
 });
