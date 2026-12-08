@@ -1499,3 +1499,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @keyframes notebook-exit-frame{0%{transform:translate(0,0)}50%{transform:translate(-24%,0);animation-timing-function:cubic-bezier(.2,.7,.25,1)}62%{transform:translate(-24%,0);animation-timing-function:cubic-bezier(.45,0,.85,.45)}100%{transform:translate(-24%,110dvh)}}
 @media(prefers-reduced-motion:reduce){.book-closing .notebook-stage,.book-closing .notebook-closing-cover,.book-closing .notebook-back,.book-closing .notebook-spine,.book-closing .tutorial-heading,.book-closing .onboarding-actions,.book-closing .tutorial-controls,.book-closing .tutorial-next-label{animation:none}}
 .doodl-reduced-motion .book-closing .notebook-stage,.doodl-reduced-motion .book-closing .notebook-closing-cover{animation:none!important}
+
+/* Activity: a quiet, intentional empty screen, without the old grey card. */
+.activity-screen{display:flex;flex-direction:column;min-height:100%;gap:16px}
+.activity-empty{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;flex:1;min-height:320px;padding:24px 12px clamp(36px,10dvh,96px);gap:12px}
+.activity-empty-illustration{width:156px;max-width:60%;margin:0 auto 8px}
+.activity-empty-illustration svg{display:block;width:100%;height:auto}
+.activity-empty h2{font:600 clamp(23px,6.6vw,28px)/1.2 var(--font-display);letter-spacing:-.035em;color:#242424;margin:0}
+.activity-empty p{font:400 14px/1.55 var(--font-interface);color:#666;max-width:260px;margin:0}
+.activity-empty .button{margin-top:12px;min-height:48px;width:min(100%,240px);border-radius:100px}
+.activity-screen .room-head{flex:none}
+.settings-studio{gap:20px}
+.settings-studio .settings-group{padding-inline:14px}
+.settings-studio .settings-account-note{font:400 12px/1.55 var(--font-interface);color:#666;padding:0 4px;margin:4px 0 0;max-width:360px}
+.notebook-art-space:has(.notebook-vote-note){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0}
+.notebook-art-space:has(.notebook-vote-note) img{max-height:55%;min-height:0;object-fit:contain}
+.notebook-vote-note{font:400 11px/1.45 var(--font-interface);text-align:left;color:#454545;margin:0;max-width:100%}
+@media(max-height:700px){.activity-empty{padding-bottom:32px}.activity-empty-illustration{width:132px}.notebook-art-space:has(.notebook-vote-note){gap:6px}.notebook-vote-note{font-size:10px;line-height:1.35}}
