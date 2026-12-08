@@ -939,3 +939,35 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @keyframes leaf-light{0%,100%{opacity:0}40%{opacity:.9}68%{opacity:.45}}
 @keyframes leaf-shadow{0%,100%{opacity:0;transform:scaleX(.1)}48%{opacity:.8;transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.notebook-leaf,.notebook-face::after,.notebook-cast-shadow{animation:none}}
+
+/* Interactive notebook chapters: comfortable full-width controls below the paper. */
+.live-app.onboarding-book{justify-content:flex-start;overflow-y:auto;padding:20px 0 24px}
+.onboarding-book .tutorial-heading{margin:0 12px 18px}
+.onboarding-book .notebook-spread{min-height:clamp(210px,34vh,300px)}
+.onboarding-book .notebook-art-space{display:grid;place-items:center;min-height:90px}
+.notebook-art-space img{width:100%;height:auto;object-fit:contain}
+.onboarding-actions{width:calc(100% - 48px);max-width:440px;margin:22px auto 0;display:flex;flex-direction:column;gap:10px;color:white}
+.onboarding-actions label{font-size:13px;font-weight:600}
+.onboarding-actions .field-input{width:100%;min-height:46px;background:#fff;color:#242424;border:1px solid #fff}
+.onboarding-actions>.button:not(.button-alt){background:#fff;color:#2843AA;border-color:#fff}
+.onboarding-actions p{font-size:12px;color:#fff;margin:0}
+.onboard-avatars{display:flex;justify-content:center;gap:14px}
+.onboard-avatars button{width:52px;height:52px;border-radius:50%;border:2px solid transparent;padding:2px;background:#fff}
+.onboard-avatars button[aria-pressed=true]{border-color:#ffcfb9;box-shadow:0 0 0 2px #fff}
+.onboard-code{display:flex;align-items:center;gap:8px;background:#fff;color:#2843AA;border-radius:12px;padding:8px 10px}
+.onboard-code strong{flex:1;font-size:19px;letter-spacing:.04em}
+.onboard-code button{color:#2843AA;min-width:36px;min-height:36px;font-weight:600}
+.onboard-code input{min-width:0;flex:1}
+.onboard-skip{color:#fff;font-size:13px;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.onboarding-book .tutorial-controls{margin-top:20px}
+.practice-reveal{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:24px;text-align:center;background:#fff;animation:practice-reveal-in .55s ease both}
+.practice-reveal h1{font-size:30px;color:#2843AA;margin:0}
+.practice-reveal p{color:#666;margin:0}
+.practice-reveal img{width:100%;max-width:380px;border-radius:12px;border:1px solid #dedfe5;animation:practice-art-in .75s cubic-bezier(.22,1,.36,1) both}
+.practice-reveal .button{width:100%}
+.book-closing .notebook-stage{animation:book-close .65s cubic-bezier(.5,0,.2,1) both}
+.book-closing .onboarding-actions,.book-closing .tutorial-controls{opacity:0;transition:opacity .25s}
+@keyframes practice-reveal-in{from{opacity:0}to{opacity:1}}
+@keyframes practice-art-in{from{opacity:0;transform:scale(.92) translateY(12px)}to{opacity:1;transform:none}}
+@keyframes book-close{from{transform:none;opacity:1}to{transform:perspective(900px) rotateY(-65deg) scale(.8);opacity:0}}
+@media(prefers-reduced-motion:reduce){.practice-reveal,.practice-reveal img,.book-closing .notebook-stage{animation:none}}
