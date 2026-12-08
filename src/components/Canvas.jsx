@@ -1,6 +1,6 @@
 import StirLoader,{minimumLoaderTime} from './StirLoader.jsx';
 import React, {useCallback,useEffect,useRef,useState} from 'react';
-import {ArrowLeft,Check,Clock3,Eraser,Highlighter,Pencil,Pause,Play,RotateCcw,RotateCw,Trash2,X} from 'lucide-react';
+import {ChevronLeft,Check,Clock3,Eraser,Highlighter,Pencil,Pause,Play,RotateCcw,RotateCw,Trash2,X,SlidersHorizontal} from 'lucide-react';
 import {titleCase} from '../lib/themeArt.js';
 const W=1000,H=1000;
 const colors=['#242424','#2843AA','#ffffff','#ec706c','#ecab52','#ece26b','#6bbfa7','#759bd3','#a58bd6'];
@@ -17,6 +17,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const [seconds,setSeconds]=useState(()=>remaining(session?.deadline));
   const [busy,setBusy]=useState(false);
  const [starting,setStarting]=useState(false);
+ const [toolPanel,setToolPanel]=useState('');
  const autoStarted=useRef(false);
  const pauseRef=useRef(null);pauseRef.current=()=>{if(sessionInfo)Promise.resolve(onPauseSession?.()).catch(()=>{})};
  const node=useRef(null),active=useRef(null),raf=useRef(0),uploading=useRef(false),autoAttempt=useRef(false),activePointer=useRef(null);
@@ -61,6 +62,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  };
  const down=e=>{
   if((!practice&&(!sessionInfo||state.paused||seconds<=0))||busy||activePointer.current!==null)return;
+  setToolPanel('');
   activePointer.current=e.pointerId;
   e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
   active.current={tool:state.tool,color:state.color,size:state.size,points:[point(e)]};drawAll();
@@ -109,14 +111,15 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const pauseDrawing=async()=>{if(practice||busy||state.paused||!sessionInfo)return;setBusy(true);try{await onPauseSession();commit({paused:true})}catch(e){onMessage(e.message||'Could not pause drawing.')}finally{setBusy(false)}};
  const ended=Boolean(sessionInfo)&&seconds<=0;
  const time=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
- return <section className={"drawing-app studio-redesign "+(practice?"studio-practice":"")}>
+ return <section className={"drawing-app studio-redesign studio-markup "+(practice?"studio-practice":"")}>
  {starting&&<StirLoader/>}
   <header className="draw-head">
-   <button onClick={onClose} className="draw-back" aria-label="Exit drawing studio"><ArrowLeft size={21}/></button>
-   <span className="studio-header-title">Drawing studio</span><span className="draw-head-center" role={practice?'status':'timer'}>{practice?'Practice':sessionInfo?time:'10:00'}</span>
+   <button type="button" onClick={onClose} className="draw-back" aria-label="Back"><ChevronLeft size={25}/></button>
+   <div className="markup-header-center"><span className="studio-header-title">{practice?'Practice':'Drawing'}</span>{!practice&&<span className="markup-timer" role="timer">{sessionInfo?time:'10:00'}</span>}</div>
+   <div className="markup-history" aria-label="Drawing history"><button type="button" onClick={undo} disabled={!state.strokes.length} aria-label="Undo"><RotateCcw size={21}/></button><button type="button" onClick={redo} disabled={!state.redo.length} aria-label="Redo"><RotateCw size={21}/></button></div>
   </header>
   <div className="draw-main">
-   <div className="draw-prompt-card studio-brief"><div><small>{practice?'YOUR FIRST DOODLE':titleCase(theme?.name||'')}</small><h1>{practice?'Finish the sky':prompt.label}</h1>{practice&&<p>Add a cloud, a sun, or anything you like.</p>}</div>{!practice&&<button className="studio-pause-control" onClick={state.paused?start:pauseDrawing} disabled={busy||ended} aria-label={state.paused?'Resume drawing':'Pause drawing'}>{state.paused?<Play size={19}/>:<Pause size={19}/>}</button>}</div>
+   <div className="draw-prompt-card studio-brief"><div><small>{practice?'A little city':titleCase(theme?.name||'')}</small><h1>{practice?'Finish the sky':prompt.label}</h1>{practice&&<p>Add a cloud, a sun, or anything you like.</p>}</div>{!practice&&<button type="button" className="studio-pause-control" onClick={state.paused?start:pauseDrawing} disabled={busy||ended} aria-label={state.paused?'Resume drawing':'Pause drawing'}>{state.paused?<Play size={19}/>:<Pause size={19}/>}</button>}</div>
    <div className="draw-stage"><div className="draw-canvas">
     <canvas ref={node} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="Drawing canvas" style={{touchAction:'none'}} />
     {!practice&&(!sessionInfo||state.paused||ended)&&<div className="draw-screen-cover">
@@ -127,18 +130,25 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
       {ended&&!busy&&<><button className="cta" disabled={!state.strokes.length} onClick={downloadDraft}>Save a copy</button><button className="draw-pause" onClick={onClose}>Back to Today</button></>}
      </div>}
    </div></div>
-   <div className="draw-tools" aria-label="Drawing tools"><div className="studio-dock-label"><span>TOOLS</span><span>{state.tool==='pen'?'Pen':state.tool==='marker'?'Marker':'Eraser'}</span></div>
-    <div className="tools-top">
-     <div className="draw-tool-mode">
-      {[{id:'pen',icon:Pencil,label:'Pen'},{id:'marker',icon:Highlighter,label:'Marker'},{id:'eraser',icon:Eraser,label:'Eraser'}].map(o=><button key={o.id} className={state.tool===o.id?'active':''} aria-label={o.label} aria-pressed={state.tool===o.id} onClick={()=>commit({tool:o.id})}><o.icon size={20}/></button>)}
+   <div className="markup-bottom">
+    <div className="draw-tools markup-dock" role="group" aria-label="Drawing tools">
+     {toolPanel&&<div className="markup-options" id="drawing-tool-options" role="group" aria-label={toolPanel==='color'?'Choose a colour':'Brush thickness'}>
+      <div className="markup-options-head"><strong>{toolPanel==='color'?'Colour':'Brush thickness'}</strong><button type="button" onClick={()=>setToolPanel('')} aria-label="Close tool options"><X size={18}/></button></div>
+      {toolPanel==='color'?<div className="markup-swatches">{colors.map(color=><button type="button" key={color} aria-label={'Use colour '+color} aria-pressed={state.color===color} onClick={()=>{commit({color,tool:state.tool==='eraser'?'pen':state.tool});setToolPanel('')}}><span style={{backgroundColor:color}} className={state.color===color?'selected':''}/></button>)}<label className="markup-custom-color" title="Custom colour"><span>+</span><input type="color" aria-label="Custom colour" value={state.color} onChange={e=>commit({color:e.target.value,tool:state.tool==='eraser'?'pen':state.tool})}/></label></div>:<div className="markup-brush"><div className="markup-brush-preview"><span style={{width:Math.max(3,state.size),height:Math.max(3,state.size),backgroundColor:state.color}}/></div><input type="range" min="2" max="24" value={state.size} onChange={e=>commit({size:Number(e.target.value)})} aria-label="Brush size"/><output>{state.size}px</output></div>}
+     </div>}
+     <div className="markup-tool-group">
+      {[{id:'pen',icon:Pencil,label:'Pen'},{id:'marker',icon:Highlighter,label:'Marker'},{id:'eraser',icon:Eraser,label:'Eraser'}].map(o=><button type="button" key={o.id} aria-pressed={state.tool===o.id} aria-label={o.label} className={state.tool===o.id?'active':''} onClick={()=>{if(state.tool===o.id&&o.id!=='eraser')setToolPanel(p=>p==='size'?'':'size');else{commit({tool:o.id});setToolPanel('')}}}><o.icon size={23}/></button>)}
      </div>
-     <div className="draw-tool-mode"><button onClick={undo} disabled={!state.strokes.length} aria-label="Undo"><RotateCcw size={20}/></button><button onClick={redo} disabled={!state.redo.length} aria-label="Redo"><RotateCw size={20}/></button><button onClick={()=>{if(window.confirm('Clear your canvas?'))commit({strokes:[],redo:state.strokes.slice().reverse()})}} disabled={!state.strokes.length} aria-label="Clear canvas"><Trash2 size={18}/></button></div>
+     <span className="markup-divider" aria-hidden="true"/>
+     <div className="markup-tool-group">
+      <button type="button" className="markup-color-button" aria-label="Choose colour" aria-expanded={toolPanel==='color'} aria-controls={toolPanel==='color'?'drawing-tool-options':undefined} onClick={()=>setToolPanel(p=>p==='color'?'':'color')}><span style={{backgroundColor:state.color}}/></button>
+      <button type="button" aria-label="Brush thickness" aria-expanded={toolPanel==='size'} aria-controls={toolPanel==='size'?'drawing-tool-options':undefined} onClick={()=>setToolPanel(p=>p==='size'?'':'size')}><SlidersHorizontal size={22}/></button>
+      <button type="button" disabled={!state.strokes.length} aria-label="Clear canvas" onClick={()=>{setToolPanel('');if(window.confirm('Clear your canvas?'))commit({strokes:[],redo:state.strokes.slice().reverse()})}}><Trash2 size={20}/></button>
+     </div>
     </div>
-    <div className="studio-palette-label">COLOURS</div><div className="draw-colors">{colors.map(color=><button key={color} aria-label={'Use color '+color} aria-pressed={state.color===color} className={state.color===color?'active':''} onClick={()=>commit({color,tool:state.tool==='eraser'?'pen':state.tool})} style={{backgroundColor:color}}/>)}<label className="custom-color" title="Custom color"><span>+</span><input type="color" aria-label="Custom color" value={state.color} onChange={e=>commit({color:e.target.value,tool:state.tool==='eraser'?'pen':state.tool})}/></label></div>
-    <div className="size-row"><span>Brush size</span><input type="range" min="2" max="24" value={state.size} onChange={e=>commit({size:Number(e.target.value)})} aria-label="Brush size"/><span>{state.size}px</span></div>
    </div>
    {uploadError&&<p className="draw-note" role="alert">{uploadError}</p>}
-   <button className="draw-submit" onClick={()=>{if(practice||window.confirm('Submit your doodle? You can’t change it afterwards.'))submit()}} disabled={!state.strokes.length||busy||(!practice&&!sessionInfo)||(ended&&!uploadError)}>{busy?'Finishing…':practice?'Finish my doodle':'Submit doodle'} <Check size={18}/></button>
+   <button className="draw-submit" onClick={()=>{if(practice||window.confirm('Submit your doodle? You can’t change it afterwards.'))submit()}} disabled={!state.strokes.length||busy||(!practice&&!sessionInfo)||(ended&&!uploadError)}>{busy?'Finishing…':practice?'Done':'Submit doodle'} <Check size={18}/></button>
   </div>
  </section>;
 }
