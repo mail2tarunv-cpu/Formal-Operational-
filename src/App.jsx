@@ -170,9 +170,10 @@ function AddFriend({onBack,onAdded,onChat,onNotice}){
  const[friendCode,setFriendCode]=useState(''),[added,setAdded]=useState(null),[sending,setSending]=useState(false),[problem,setProblem]=useState('');
  const loadCode=useCallback(()=>{setCodeError(false);myFriendCode().then(setMyCode).catch(()=>setCodeError(true))},[]);
  useEffect(()=>{loadCode()},[loadCode]);
- const valid=/^DOOD-\d{4}$/.test(friendCode);
- const edit=v=>{setProblem('');const d=v.toUpperCase().replace(/[^A-Z0-9]/g,'');setFriendCode(d.startsWith('DOOD')?'DOOD'+(d.length>4?'-'+d.slice(4,8).replace(/\D/g,''):''):d.slice(0,4))};
+ const valid=/^DOOD-\d{4}$/.test(friendCode)&&friendCode!==myCode;
+ const edit=v=>{setProblem('');const digits=v.replace(/\D/g,'').slice(0,4);setFriendCode(digits?'DOOD-'+digits:'')};
  const submit=async()=>{
+  if(!valid||sending)return;
   setSending(true);setProblem('');
   try{const f=await addFriendByCode(friendCode);setAdded({id:f.friend_id,name:f.display_name,points:Number(f.points)||0,already:f.already_friends});onAdded?.()}
   catch(e){setProblem(explainError(e))}
@@ -181,15 +182,16 @@ function AddFriend({onBack,onAdded,onChat,onNotice}){
  if(added)return <FriendResult toast={added.already?added.name+' is already your friend':added.name+' was added to your friends'} title="Add a friend" heading={added.already?'Already friends':'Friend added!'} friend={added} text={(added.already?'You and '+added.name+' are already friends. ':'We let '+added.name+' know you added them. ')+'Start a chat to begin your first daily doodle.'} primary={'Start a chat with '+added.name} onPrimary={()=>onChat(added)} secondary="Add another friend" onSecondary={()=>{setAdded(null);setFriendCode('')}} onBack={onBack}/>;
  return <div className="screen add-friend">
   <div className="add-friend-head"><button type="button" className="back-btn" aria-label="Back" onClick={onBack}><ArrowLeft size={24}/></button><h1>Add a friend</h1></div>
-  <p className="add-friend-lead">Friends can only be added with an invite code, not by searching.</p>
+  <p className="add-friend-lead">Share your code with a friend, or enter theirs to connect.</p>
   <section className="my-code" aria-label="Your invite code">
    <small>Your invite code</small>
    <strong>{myCode||(codeError?'Unavailable':'…')}</strong>
    {codeError&&<button type="button" className="sheet-link" onClick={loadCode}>Try again</button>}
-   <div className="my-code-actions"><Btn secondary disabled={!myCode} onClick={async()=>{try{await navigator.clipboard.writeText(myCode);onNotice('Code copied.')}catch{onNotice('Could not copy. Select the code and copy it.')}}}>Copy</Btn><Btn secondary disabled={!myCode} onClick={async()=>{try{if(navigator.share)await navigator.share({title:'Doodl Connect',text:'Add me on Doodl Connect with my invite code: '+myCode});else{await navigator.clipboard.writeText(myCode);onNotice('Code copied.')}}catch{}}}>Share</Btn></div>
+   <div className="my-code-actions"><Btn secondary icon={Copy} disabled={!myCode} onClick={async()=>{try{await navigator.clipboard.writeText(myCode);onNotice('Code copied.')}catch{onNotice('Could not copy. Select the code and copy it.')}}}>Copy</Btn><Btn secondary icon={Share2} disabled={!myCode} onClick={async()=>{try{if(navigator.share)await navigator.share({title:'Doodl Connect',text:'Add me on Doodl Connect with my invite code: '+myCode});else{await navigator.clipboard.writeText(myCode);onNotice('Code copied.')}}catch(e){if(e?.name!=='AbortError')onNotice('Could not share. Try copying your code instead.')}}}>Share</Btn></div>
   </section>
   <div className="or-divider"><span/><small>or</small><span/></div>
-  <label className="add-friend-field"><small>Enter a friend's code</small><input className="field-input" value={friendCode} onChange={e=>edit(e.target.value)} placeholder="e.g. DOOD-1234" autoCapitalize="characters" autoComplete="off" maxLength={9} inputMode="text"/></label>
+  <label className="add-friend-field"><small>Enter a friend's code</small><div className="friend-code-entry"><span aria-hidden="true">DOOD–</span><input aria-label="Four-digit friend invite code" className="field-input" value={friendCode.replace(/^DOOD-/, '')} onChange={e=>edit(e.target.value)} placeholder="1234" autoComplete="off" inputMode="numeric" aria-describedby="friend-code-help"/></div><small id="friend-code-help">Enter the four digits from your friend’s invite code.</small></label>
+  {friendCode&&friendCode===myCode&&<p className="add-friend-problem" role="alert">That is your own invite code.</p>}
   {problem&&<p className="add-friend-problem" role="alert">{problem}</p>}
   <Btn disabled={!valid||sending} onClick={submit}>{sending?'Adding…':'Add friend'}</Btn>
  </div>;
