@@ -131,7 +131,17 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
   <span className="tutorial-next-label">{page===3?'Let’s doodl':page===2?'Continue or skip':'Turn the page'}</span>
  </main>
 }
-function IllustratedMenu({onNavigate}){return <div className="editorial-menu"><nav aria-label="Main navigation">{['Chats','Gallery','Profile','Settings'].map((name,i)=><button key={name} onClick={()=>onNavigate(name)}>{name}{i<3?',':''}</button>)}</nav><img src={drawingArtist} alt="" className="menu-artist"/></div>}
+function IllustratedMenu({onNavigate,profile,chats=[],loaded=true}){
+ const now=new Date(),date=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+ const first=profile?.display_name&&!isGuestName(profile.display_name)?profile.display_name.trim().split(/\s+/)[0]:'Artist';
+ const draws=chats.filter(needsDrawing).length,votes=chats.filter(needsVote).length;
+ const summary=!loaded?'Your sketchbook awaits.':draws?draws+' doodle'+(draws===1?' is':'s are')+' waiting for you.':votes?votes+' doodle'+(votes===1?' is':'s are')+' ready for your vote.':!chats.length?'Everything starts with a doodle.':'You’re all caught up.';
+ return <div className="editorial-menu personal-home">
+ <header className="personal-home-header"><svg viewBox="0 0 451 244" className="personal-wordmark" role="img" aria-label="Doodl Connect"><defs><filter id="home-white-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1.19 0 0 0 1.19"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><image href={brandLogo} width="451" height="244" filter="url(#home-white-ink)"/></svg></header>
+ <section className="personal-greeting"><time>{date}</time><h1>Hey, {first}!</h1><p aria-live="polite">{summary}</p><svg className="greeting-underline" viewBox="0 0 164 8" aria-hidden="true"><path d="M2 3Q78 10 162 2" fill="none" stroke="#FFD9CA" strokeWidth="2" strokeLinecap="round"/></svg></section>
+ <nav aria-label="Main navigation">{['Chats','Gallery','Profile','Settings'].map((name,i)=><button key={name} onClick={()=>onNavigate(name)}>{name}{i<3?',':''}</button>)}</nav><img src={drawingArtist} alt="" className="menu-artist"/>
+ </div>
+}
 function EditorialPrompt({theme,prompt,onBack,onStart}){return <section className="editorial-prompt"><button className="back-btn" aria-label="Back to chat" onClick={onBack}><ArrowLeft size={22}/></button><span className="prompt-creature" aria-hidden="true"><Sparkles size={42} strokeWidth={1.2}/></span><small>PROMPT</small><p>Imagine {titleCase(theme?.name||'today’s world')}. Your part is {String(prompt.label||'your drawing').toLowerCase()}. {prompt.description||'What would it look like in your own imagination?'}</p><img src={drawingArtist} alt="" className="prompt-artist"/><Btn onClick={onStart}>Start doodle</Btn></section>}
 function NotificationPrompt({busy,onAllow,onSkip}){
  const items=[[Pencil,'Your doodle prompt is ready','7:00 AM'],[Heart,'Voting opens','7:00 PM'],[Eye,'Results are revealed','7:00 AM the next day']];
@@ -637,7 +647,7 @@ function Doodl() {
  return <div className="live-app">
   
   <main className="live-scroll">
-   {screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu}/>}
+   {screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu} profile={profile} chats={chats} loaded={chatsLoaded}/>}
    {['home','settings','profile'].includes(screen)&&<div className="menu-back-wrap"><button className="back-btn" aria-label="Back to main menu" onClick={()=>switchTab('menu')}><ArrowLeft size={22}/></button></div>}
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
    {screen==='newchat'&&<NewChat key={chatWith} friends={friends} startWith={chatWith} onBack={()=>switchTab('home')} onAddFriend={()=>switchTab('addfriend')} busy={busy} onStart={startChat}/>}
@@ -786,7 +796,7 @@ function DemoStudio(){
  const group=scene==='Group chat'||scene==='One-on-one chat';
  let view;
  if(scene==='Splash')view=<AppLoad/>;
- else if(scene==='Home menu')view=<IllustratedMenu onNavigate={n=>go(n==='Chats'?'Chats':n)}/>;
+ else if(scene==='Home menu')view=<IllustratedMenu onNavigate={n=>go(n==='Chats'?'Chats':n)} profile={{display_name:display}} chats={chats}/>;
  else if(scene==='Empty chats')view=<NewPlayerHome onNewChat={()=>go('New chat')} onJoin={()=>go('Add friend')} onActivity={()=>go('Activity')} onRanks={()=>go('All friends leaderboard')} onNotice={setNotice}/>;
  else if(scene==='Chats')view=<ChatsHome me="demo-me" points={310} pointsByFriend={{'demo-0':485}} chats={chats} invites={[]} onOpen={c=>go(c.kind==='duo'?'One-on-one chat':'Group chat')} onNewChat={()=>go('New chat')} onActivity={()=>go('Activity')} onRanks={()=>go('All friends leaderboard')} onNotice={setNotice}/>;
  else if(scene==='Activity')view=<ActivityScreen chats={chats} invites={[{circle_id:'invite',inviter_name:'Riley',name:'Sketch Club'}]} onBack={back} onOpen={()=>go('Group chat')} onRespond={()=>go('Group chat')} onMark={()=>setNotice('Demo chats marked read')}/>;
