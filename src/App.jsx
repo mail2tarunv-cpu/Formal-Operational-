@@ -78,7 +78,7 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
 </main>}
 const tutorialPages=[
  {title:'Make it yours',body:'Pick a name and a character your friends will recognize.',note:'01 / Your profile'},
- {title:'Draw together',body:'You each draw a part of the same theme. You have 10 minutes to draw. See what you made together when the round ends.',note:'02 / How to draw'},
+ {title:'Draw together',body:'Draw your part of the theme in 10 minutes. At the end, see what everyone made.',note:'02 / How to draw'},
  {title:'Add a friend',body:'Share your code with a friend or enter theirs below.',note:'03 / Friends'},
  {title:'New doodles',body:'Each chat gets a new theme every day. Want a reminder when it’s ready?',note:'04 / Notifications'}
 ];
@@ -104,7 +104,7 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
  };
  const sheet=(index,side,extra='')=>{
   const item=tutorialPages[index];
-  return <section className={'notebook-page notebook-'+side+' '+extra}>{side==='left'?<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===1&&<img src={emptyChatArt} alt="Two friends drawing together"/>}</div></>:<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p></>}</section>
+  return <section className={'notebook-page notebook-'+side+' '+extra}>{side==='left'?<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===1&&<><img src={emptyChatArt} alt="Two friends drawing together"/><p className="notebook-vote-note">In group chats, you can vote for a drawing too.</p></>}</div></>:<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p></>}</section>
  };
  const forward=turn?.delta===1;
  return <main className={"live-app tutorial-book onboarding-book "+(closing?"book-closing":"")} aria-label="Doodl Connect tutorial">
@@ -124,7 +124,7 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
   </div>
   <div className="onboarding-actions" aria-label="Chapter actions">
  {page===0&&<><label htmlFor="onboard-name">What should we call you?</label><input id="onboard-name" enterKeyHint="next" onKeyDown={e=>{if(e.key==='Enter'&&!busy&&!turn){e.preventDefault();save()}}} className="field-input" maxLength={32} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/><div className="onboard-avatars">{[0,1,2,3].map(i=><button key={i} aria-label={'Character '+(i+1)} aria-pressed={avatar===i} onClick={()=>{setAvatar(i);setAvatarTouched(true)}}><span className="illustrated-avatar" style={{backgroundImage:'url('+avatarSheet+')',backgroundPosition:(i%2?'100%':'0%')+' '+(i>=2?'100%':'0%')}}/></button>)}</div></>}
- {page===1&&<div className="notebook-draw-note"><Pencil size={20} aria-hidden="true"/><p>In group chats, you can vote for a friend’s drawing too.</p></div>}
+
  {page===2&&<><div className="onboard-code"><strong>{code||'Loading code…'}</strong><button disabled={!code} aria-label="Copy invite code" onClick={()=>navigator.clipboard.writeText(code).then(()=>setNotice('Copied!')).catch(()=>setNotice('Couldn’t copy the code'))}><Copy size={18}/></button><button disabled={!code} aria-label="Share invite code" onClick={async()=>{try{if(navigator.share)await navigator.share({text:'Add me on Doodl Connect: '+code});else{await navigator.clipboard.writeText(code);setNotice('Copied!')}}catch{}}}><Share2 size={18}/></button></div><div className="onboard-code"><input className="field-input" aria-label="Friend code digits" inputMode="numeric" placeholder="Friend’s 4-digit code" value={friend} onChange={e=>setFriend(e.target.value.replace(/\D/g,'').slice(0,4))}/><button disabled={busy||friend.length!==4||'DOOD-'+friend===code} onClick={add}>Add</button></div>{notice&&<p role="status">{notice}</p>}</>}
  {page===3&&<><Btn disabled={busy||closing} onClick={()=>complete(true)}>Allow notifications</Btn><button className="onboard-skip" onClick={()=>complete(false)} disabled={busy||closing}>Not now</button></>}
  {problem&&<p role="alert">{problem}</p>}
