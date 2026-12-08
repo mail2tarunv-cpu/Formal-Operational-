@@ -1171,3 +1171,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .doodl-large-text .settings-row{min-height:68px}
 .doodl-large-text .notebook-right{overflow-y:auto}
 @media(max-width:350px){.profile-body,.settings-studio{padding-inline:16px}.profile-avatar-options{gap:7px}.profile-avatar-options button{width:48px;height:48px}.profile-manage button{width:32px}.profile-invite button{width:36px}}
+
+/* Empty gallery — an invitation to make, rather than a dead end. */
+.gallery-empty-state{width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(28px,6vh,60px) 12px 36px;gap:14px}
+.gallery-empty-art{width:min(86%,260px);position:relative;margin:0 auto 8px;isolation:isolate}
+.gallery-empty-art img{display:block;width:100%;height:auto;max-height:230px;object-fit:contain}
+.gallery-empty-spark{position:absolute;width:30px;height:35px;right:4%;top:0;color:#2843AA;transform:rotate(12deg)}
+.gallery-empty-state h2{color:#2843AA;font-family:Quicksand,'DM Sans',sans-serif;font-size:clamp(25px,7vw,32px);font-weight:600;line-height:1.15;letter-spacing:-.7px;max-width:290px;margin:0}
+.gallery-empty-state p{color:#555;font-size:14px;line-height:1.6;max-width:290px;margin:0}
+.gallery-empty-state .button{width:100%;max-width:300px;min-height:48px;border-radius:100px;margin-top:8px;justify-content:center;gap:12px}
+.gallery-screen:has(.gallery-empty-state):not(:has(.gallery-period)) .gallery-empty-state{min-height:clamp(380px,65dvh,560px);justify-content:center}
