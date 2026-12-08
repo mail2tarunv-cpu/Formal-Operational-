@@ -852,3 +852,25 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @keyframes splash-ink-in{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes splash-stroke-draw{to{stroke-dashoffset:-1}}
 @media(prefers-reduced-motion:reduce){.splash-ink-logo{animation:none}.splash-stroke-mask{animation:none;stroke-dashoffset:-1}}
+
+/* Refined friend invite screen */
+.add-friend{padding:24px;gap:22px}
+.add-friend-head{gap:10px}
+.add-friend-head h1{font-size:27px;letter-spacing:-.7px;color:var(--brand)}
+.add-friend-lead{font-size:14px;line-height:1.55;color:var(--muted)}
+.my-code{padding:22px 18px 18px;background:var(--soft);border:0;border-radius:20px;gap:12px}
+.my-code small{font-size:13px;color:var(--muted)}
+.my-code strong{font-size:32px;letter-spacing:.045em;font-weight:700;color:var(--brand);user-select:all;font-variant-numeric:tabular-nums}
+.my-code-actions{gap:10px;margin-top:3px}
+.my-code-actions .button{height:46px;min-height:46px;flex-direction:row-reverse;gap:8px;font-weight:600}
+.or-divider{margin:0 2px}
+.add-friend-field{gap:8px}
+.add-friend-field>small:first-child{font-size:14px;font-weight:600;color:var(--ink)}
+.friend-code-entry{display:flex;align-items:center;gap:10px;padding:0 15px;border:1px solid #d7dff1;border-radius:12px;background:#fff;min-height:56px}
+.friend-code-entry:focus-within{border-color:var(--brand);outline:1px solid var(--brand)}
+.friend-code-entry>span{font-size:17px;font-weight:600;color:var(--brand)}
+.friend-code-entry .field-input{padding:12px 0;border:0;background:transparent;outline:0!important;font-size:19px;letter-spacing:3px;box-shadow:none}
+#friend-code-help{font-size:12px;line-height:1.45;color:var(--muted)}
+.add-friend-problem{color:#a73535}
+.add-friend>.button{margin-top:0}
+.add-friend>.button:disabled{background:#e8eaf2;color:#59617d;border-color:#e8eaf2;opacity:1}
