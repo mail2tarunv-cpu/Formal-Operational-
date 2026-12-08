@@ -109,7 +109,7 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
  if(mode==='practice')return <Canvas practice roundId="local-practice" userId={user.id} prompt={{label:'The sky'}} theme={{name:'A little city'}} onClose={()=>setMode('book')} onSubmit={async blob=>{setArt(URL.createObjectURL(blob));setMode('reveal')}} onMessage={setProblem}/>;
  if(mode==='reveal')return <main className="live-app practice-reveal"><h1>Look what you made!</h1><p>This is how your part becomes a shared doodle.</p><img src={art} alt="Your completed practice city"/><Btn onClick={()=>{setMode('book');move(1)}}>Continue</Btn></main>;
  return <main className={"live-app tutorial-book onboarding-book "+(closing?"book-closing":"")} aria-label="Doodl Connect tutorial">
-  <header className="tutorial-heading"><small>DOODL CONNECT</small><h1>Your doodl notebook</h1><p aria-live="polite">{page+1} of 4 chapters</p></header>
+  <header className="tutorial-heading"><svg viewBox="0 0 451 244" className="tutorial-wordmark" role="img" aria-label="Doodl Connect"><defs><filter id="notebook-white-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1.19 0 0 0 1.19"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><image href={brandLogo} width="451" height="244" filter="url(#notebook-white-ink)"/></svg><h1>Your doodl notebook</h1><p aria-live="polite">{page+1} of 4 chapters</p></header>
   <div className="notebook-stage">
    <div className="notebook-back" aria-hidden="true"/>
    <div className="notebook-spread notebook-fixed">
