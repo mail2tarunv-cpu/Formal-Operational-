@@ -26,6 +26,7 @@ import brandLogo from '../logo.png';
 import avatarSheet from '../avatars.png';
 import drawingArtist from '../artist.png';
 import emptyChatArt from '../Cobalt Blue Kids Drawing Together.png';
+import emptyGalleryArt from '../Young Artist in an Empty Gallery.png';
 const avatarIndex=(key='Artist')=>Array.from(String(key)).reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,0)%4;
 const IllustratedAvatar=({name='Artist'})=>{let i=avatarIndex(name);try{const v=localStorage.getItem('doodl-avatar-'+name);if(v!==null&&/^[0-3]$/.test(v))i=Number(v)}catch{}return <span aria-hidden="true" className="illustrated-avatar" style={{backgroundImage:'url('+avatarSheet+')',backgroundPosition:(i%2?'100%':'0%')+' '+(i>=2?'100%':'0%')}}/>};
 const Avatar=({profile,size=42})=><span className="real-avatar" style={{width:size,height:size}} title={profile?.display_name||'Artist'}>{profile?.avatar_url?<img src={profile.avatar_url} alt={profile.display_name+' photo'}/>:<IllustratedAvatar name={profile?.display_name}/>}</span>;
@@ -162,7 +163,7 @@ function NotificationPrompt({busy,onAllow,onSkip}){
 function EmptyGallery({onCreate,hasChat=false,ready=false,waiting=false,past=false}){
  const title=waiting?'Good things take a little time.':past?'Nothing on this page yet.':'Every masterpiece starts with a doodle.';
  const message=waiting?'Your shared artwork will appear here when the round is revealed.':past?'There are no drawings in this round. Find your next doodle in Chats.':hasChat?'Make something with your friends. Your finished drawings will find a home here.':'Start a chat with a friend and make something together. Your finished doodles will appear here.';
- return <section className="gallery-empty-state"><div className="gallery-empty-art"><img src={drawingArtist} alt="An artist sitting and sketching"/><svg viewBox="0 0 42 48" className="gallery-empty-spark" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M21 4Q20 21 5 24Q20 25 21 43Q23 25 37 24Q23 21 21 4Z M34 2v9m-4-4h8"/></svg></div><h2>{title}</h2><p>{message}</p><Btn onClick={onCreate} icon={ArrowRight}>{ready?'Start doodling':hasChat?'Go to chats':'Find a friend'}</Btn></section>
+ return <section className="gallery-empty-state"><div className="gallery-empty-art"><img src={emptyGalleryArt} alt="An artist hanging their first drawing in an empty gallery"/></div><h2>{title}</h2><p>{message}</p><Btn onClick={onCreate} icon={ArrowRight}>{ready?'Start doodling':hasChat?'Go to chats':'Find a friend'}</Btn></section>
 }
 function NewPlayerHome({onNewChat,onJoin,onNotice,onActivity,onRanks}){
  const steps=['Add friends with an invite code','Start a 1-on-1 or group chat (up to 4)','Draw each day\u2019s prompt together'];
@@ -426,7 +427,7 @@ async function saveCharacter(userId,index){
 
 function Doodl() {
  const[user,setUser]=useState(undefined),[profile,setProfile]=useState(null);
- const prefs=useDoodlPreferences(),[profileCode,setProfileCode]=useState(''),[pushState,setPushState]=useState('off'),[blockedRows,setBlockedRows]=useState([]),[replaying,setReplaying]=useState(false);
+ const prefs=useDoodlPreferences(),[profileCode,setProfileCode]=useState(''),[pushState,setPushState]=useState('off'),[blockedRows,setBlockedRows]=useState([]),[replaying,setReplaying]=useState(()=>new URLSearchParams(window.location.search).get('tutorial')==='1');
  const checkPush=async()=>{if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)){setPushState('unavailable');return}if(Notification.permission==='denied'){setPushState('blocked');return}try{const reg=await navigator.serviceWorker.getRegistration('/');const sub=await reg?.pushManager.getSubscription();setPushState(Notification.permission==='granted'&&sub?'on':'off')}catch{setPushState('off')}};
  const refreshBlocked=async()=>{if(!user?.id)return;const blocks=await listBlocks(user.id);const ids=blocks.map(b=>b.blocked_id);let people=[];try{people=await allProfiles(ids)}catch{}setBlockedRows(ids.map(id=>({id,name:people.find(p=>p.id===id)?.display_name||''})));setBlocked(ids)};
  const setReminder=async(on)=>{try{if(on)await enablePush(user.id,group?.timezone);else await disablePush(user.id)}finally{await checkPush()}};
@@ -434,6 +435,7 @@ function Doodl() {
  const[guestError,setGuestError]=useState('');
  const[splashDone,setSplashDone]=useState(false);
  const[tutorialDone,setTutorialDone]=useState(()=>{try{return localStorage.getItem('doodl-tutorial-v2')==='done'}catch{return false}});
+ const tutorialPreviewRequested=new URLSearchParams(window.location.search).get('tutorial')==='1';
  const finishTutorial=()=>{try{localStorage.setItem('doodl-tutorial-v2','done')}catch{}setTutorialDone(true);setNotifyDone(true)};
  const[notifyDone,setNotifyDone]=useState(tutorialDone),[notifyBusy,setNotifyBusy]=useState(false);
  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),2000);return()=>clearTimeout(t)},[]);
@@ -698,7 +700,7 @@ function Doodl() {
  if(!backendConfigured)return <SetupRequired/>;
  if(user===undefined)return <Waiting message="Opening your studio…"/>;
  if(!user)return <GuestUnavailable error={guestError} onRetry={bootGuest}/>;
- if(replaying&&profile)return <NotebookTutorial preview key={'replay-'+user.id} profile={profile} user={user} onFinish={()=>{setReplaying(false);setScreen('settings')}} onSave={async()=>{}} onAdded={()=>{}} onNotify={async()=>{}}/>;
+ if(replaying&&profile)return <NotebookTutorial preview key={'replay-'+user.id} profile={profile} user={user} onFinish={()=>{setReplaying(false);if(tutorialPreviewRequested){const url=new URL(window.location.href);url.searchParams.delete('tutorial');window.history.replaceState(null,'',url.pathname+url.search+url.hash);setScreen('menu')}else setScreen('settings')}} onSave={async()=>{}} onAdded={()=>{}} onNotify={async()=>{}}/>;
  if(!tutorialDone){if(!profile)return <Waiting message="Preparing your notebook…"/>;return <NotebookTutorial key={user.id} profile={profile} user={user} onFinish={finishTutorial} onSave={async(name,index)=>{await updateProfile(user.id,{display_name:name});try{localStorage.setItem('doodl-avatar-'+name,String(index))}catch{}await saveCharacter(user.id,index);await refreshProfile()}} onAdded={loadFriends} onNotify={()=>enablePush(user.id,group?.timezone)}/>;}
  if(screen==='prompt'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <main className="live-app"><EditorialPrompt theme={theme} prompt={prompt} onBack={()=>switchTab('room')} onStart={()=>switchTab('draw')}/></main>;
  if(screen==='draw'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onPauseSession={()=>pauseDrawingSession(board.round.id)} onResumeSession={()=>resumeDrawingSession(board.round.id)} onClose={()=>{switchTab('room');refreshGroup(true)}} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
@@ -838,7 +840,7 @@ function DemoStudio(){
  const scenes=['Splash','Onboarding','Home menu','Empty chats','Chats','Activity','Add friend','Friend added','Code not found','Friend joined','New chat','Group chat','One-on-one chat','Daily prompt','Drawing loader','Drawing canvas','Friend doodle','Voting','Results','Combining loader','Artwork reveal','Gallery','Empty gallery','All friends leaderboard','Group leaderboard','One-on-one leaderboard','Members','Chat options','Report','Remove friend','Profile','Settings','Blocked accounts','Notifications'];
  const demoPrefs=useDoodlPreferences(true),[demoPush,setDemoPush]=useState('off');
  const [demoBlocked,setDemoBlocked]=useState([{id:'demo-blocked',name:'Taylor'}]);
- const [scene,setScene]=useState('Chats'),[message,setMessage]=useState(''),[progress,setProgress]=useState(0),[art,setArt]=useState(''),[voteChoice,setVoteChoice]=useState(null),[notice,setNotice]=useState(''),[demoMessages,setDemoMessages]=useState([]),[code,setCode]=useState(''),[display,setDisplay]=useState('Alex');
+ const [scene,setScene]=useState(()=>new URLSearchParams(window.location.search).get('tutorial')==='1'?'Onboarding':'Chats'),[message,setMessage]=useState(''),[progress,setProgress]=useState(0),[art,setArt]=useState(''),[voteChoice,setVoteChoice]=useState(null),[notice,setNotice]=useState(''),[demoMessages,setDemoMessages]=useState([]),[code,setCode]=useState(''),[display,setDisplay]=useState('Alex');
  const go=s=>{setScene(s);setNotice('')};const back=()=>go('Chats');
  useEffect(()=>{if(!scene.includes('loader'))return;setProgress(0);const t=performance.now();const id=setInterval(()=>{const p=Math.min(100,Math.round((performance.now()-t)/32));setProgress(p);if(p===100){clearInterval(id);setScene(scene==='Drawing loader'?'Drawing canvas':'Artwork reveal')}},35);return()=>clearInterval(id)},[scene]);
  const demoArt=(i=0)=> <svg viewBox="0 0 240 180" className="demo-art" role="img" aria-label="Sample doodle"><rect width="240" height="180" rx="8" fill="#fffcf6"/><g stroke="#2843AA" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"><path d="M12 150H228" fill="none"/><path d="M25 150V85L78 75V150Z" fill="#e7b58e"/><path d="M85 150V54L144 40V150Z" fill="#c8d0d6"/><path d="M152 150V100L210 88V150Z" fill="#f1d9aa"/>{[42,62,102,125,170,192].map((x,j)=><rect key={x} x={x} y={j===2||j===3?72:113} width="10" height="14" fill="#a9d0e3"/>)}<path d="M19 48Q13 35 30 33Q40 17 53 30Q75 25 77 40Q75 51 19 48Z" fill="#dbeaf3"/><circle cx={185-i*6} cy="28" r="13" fill="#ffe18a" stroke="#f4bd38"/></g></svg>;
