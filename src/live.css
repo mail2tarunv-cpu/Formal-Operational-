@@ -1367,25 +1367,31 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(max-height:700px){.studio-markup .draw-main{gap:8px;padding-top:10px}.studio-markup .studio-brief h1{font-size:22px}.studio-markup .studio-brief p{font-size:12px}.studio-markup .draw-tools.markup-dock{padding-block:3px!important}}
 @media(max-width:649px){.studio-markup .draw-head{box-sizing:content-box;padding-top:env(safe-area-inset-top)}.studio-markup .draw-main{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
 
-/* Editorial home: clear reading order, functional activity, intentional illustration. */
+/* Editorial home: greeting first, navigation second, illustration last. */
 .editorial-menu.personal-home{padding:24px 24px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:100%;height:auto;overflow:visible}
-.personal-home-header{width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:clamp(28px,5vh,44px);flex:none}
+.personal-home-header{width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:clamp(24px,4vh,36px);flex:none}
 .personal-wordmark{width:92px;height:50px}
 .home-activity-button{position:relative;width:44px;height:44px;min-width:44px;display:grid;place-items:center;border:1px solid #ffffff50;border-radius:50%;background:#ffffff12;color:white}
 .home-activity-button:active{background:#ffffff28}
 .home-activity-count{position:absolute;top:-3px;right:-4px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border-radius:20px;background:#FFD9CA;color:#2843AA;font-size:10px;font-weight:700;line-height:1;border:1px solid #2843AA}
-.personal-greeting{margin:0 0 32px;width:100%;flex:none}
+.personal-greeting{margin:0 0 16px;width:100%;flex:none}
 .personal-greeting time{font-size:13px;font-weight:500;line-height:1.4;color:#e3e8fa}
-.personal-greeting h1{font-size:clamp(30px,8.5vw,36px);font-weight:600;line-height:1.12;letter-spacing:-.04em;margin:8px 0 10px}
-.personal-greeting p{max-width:290px;font-size:15px;line-height:1.5;color:#e3e8fa}
+.personal-greeting h1{font-size:clamp(30px,8.5vw,36px);font-weight:600;line-height:1.12;letter-spacing:-.04em;margin:8px 0}
+.personal-greeting p{max-width:290px;font-size:15px;line-height:1.5;color:#e3e8fa;margin:0}
+.home-activity-summary{width:100%;min-height:44px;display:flex;align-items:center;gap:8px;text-align:left;background:#ffffff0d;border:1px solid #ffffff26;border-radius:12px;padding:10px 12px;color:#fff;font:500 13px/1.45 var(--font-interface);margin:0 0 24px;flex:none}
+.home-activity-summary>span:nth-child(2){flex:1;min-width:0}
+.home-activity-summary>svg{flex:none;color:#ffffffb3}
+.home-activity-indicator{width:7px;height:7px;border-radius:50%;background:#ffffff65;flex:none}
+.home-activity-indicator[data-pending=true]{background:#FFD9CA}
+.home-activity-summary:active{background:#ffffff1a}
 .personal-home nav{width:100%;max-width:100%;gap:0;align-items:stretch;margin:0 0 24px}
-.personal-home nav button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;min-height:56px;font-size:clamp(32px,9vw,40px);font-weight:400;line-height:1.05;letter-spacing:-.035em;text-align:left;border-bottom:1px solid #ffffff2b}
+.personal-home nav button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;min-height:54px;font-size:clamp(30px,8.5vw,36px);font-weight:400;line-height:1.08;letter-spacing:-.035em;text-align:left;border-bottom:1px solid #ffffff26}
 .personal-home nav button:last-child{border-bottom:0}
-.personal-home nav button svg{flex:none;color:#ffffffb3;margin-right:2px;stroke-width:1.5}
+.personal-home nav button svg{flex:none;color:#ffffff99;margin-right:2px;stroke-width:1.5}
 .personal-home nav button:hover{text-decoration:none}
 .personal-home nav button:active{opacity:.7}
-.personal-home .menu-artist{width:min(54%,208px);height:auto;max-height:clamp(110px,22vh,200px);margin-top:auto;margin-right:0;flex:none;align-self:flex-end}
-@media(max-height:700px){.editorial-menu.personal-home{padding-top:16px;padding-bottom:16px}.personal-home-header{margin-bottom:20px}.personal-greeting{margin-bottom:20px}.personal-greeting h1{font-size:30px}.personal-home nav{margin-bottom:16px}.personal-home nav button{font-size:32px;min-height:48px;padding-block:7px}.personal-home .menu-artist{max-height:112px}}
+.personal-home .menu-artist{width:min(54%,208px);height:auto;max-height:clamp(96px,20vh,184px);margin-top:auto;margin-right:0;flex:none;align-self:flex-end}
+@media(max-height:700px){.editorial-menu.personal-home{padding-top:16px;padding-bottom:16px}.personal-home-header{margin-bottom:20px}.personal-greeting{margin-bottom:12px}.personal-greeting h1{font-size:30px}.home-activity-summary{margin-bottom:16px}.personal-home nav{margin-bottom:16px}.personal-home nav button{font-size:30px;min-height:48px;padding-block:7px}.personal-home .menu-artist{max-height:106px}}
 /* Profile: a native-style navigation bar and one aligned content column. */
 .profile-studio{background:#fff;min-height:100%;display:flex;flex-direction:column;gap:0}
 .profile-studio .profile-topline{position:sticky;top:0;z-index:12;display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;min-height:56px;gap:4px;padding:4px var(--page-gutter);margin:0;background:#fff;border-bottom:1px solid #e8e8ed}
