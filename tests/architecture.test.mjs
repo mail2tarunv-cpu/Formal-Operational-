@@ -10,7 +10,7 @@ test('main app opens the illustrated four-item navigation menu',()=>{
  assert.deepEqual(items[1].match(/'[^']+'/g).map(s=>s.slice(1,-1)),['Chats','Gallery','Profile','Settings']);
  assert.ok(menu.includes('onClick={()=>onNavigate(name)}'));
  assert.ok(app.includes("[screen,setScreen]=useState('menu')"));
- assert.match(app,/screen==='menu'&&<IllustratedMenu onNavigate=\{navigateMenu\} profile=\{profile\} chats=\{chats\} loaded=\{chatsLoaded\}[^>]*\/>/);
+ assert.ok(app.includes("screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu} profile={profile} chats={chats} loaded={chatsLoaded}"));
  assert.ok(app.includes("switchTab(name==='Chats'?'home':'settings')"));
  assert.ok(app.includes("switchTab('gallery')"));
  assert.ok(app.includes("name==='Profile'"));
@@ -111,4 +111,14 @@ test('every page load starts the real onboarding at chapter one, without a demo 
  assert.ok(!app.includes('doodl-chapter-'));
  assert.ok(!app.includes('function DemoStudio'));
  assert.ok(app.includes('export default Doodl;'));
+});
+
+test('home activity opens the real activity view and returns to the originating screen',()=>{
+ const app=read('src/App.jsx');
+ const menu=app.slice(app.indexOf('function IllustratedMenu('),app.indexOf('function EditorialPrompt('));
+ assert.ok(menu.includes('className="home-activity-button"'));
+ assert.ok(menu.includes('onClick={onActivity}'));
+ assert.ok(!menu.includes('greeting-underline'));
+ assert.ok(app.includes("setActivityReturn('menu');switchTab('activity')"));
+ assert.ok(app.includes('onBack={()=>switchTab(activityReturn)}'));
 });
