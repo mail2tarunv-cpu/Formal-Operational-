@@ -738,3 +738,74 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 .duo-name strong{font-size:16px}
 .total-pill{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;border:1px solid var(--muted);color:var(--muted)}
 .total-pill.you{background:var(--ink);border-color:var(--ink);color:#121212}
+
+
+/* Refined Cobalt — Figma section 335:306. Presentation only; live data and gameplay remain unchanged. */
+:root{color-scheme:light;font-family:'DM Sans',system-ui,sans-serif;--bg:#fff;--panel:#f6f5f2;--line:#dedfe5;--ink:#242424;--muted:#666;--accent:#2843aa;--accent2:#2843aa;--brand:#2843aa;--soft:#eef1fa;--peach:#ffd9ca;background:#f6f5f2;color:var(--ink)}
+body{background:#f6f5f2;color:var(--ink)}
+h1,h2,h3,.wordmark,.draw-clock strong{font-family:'DM Sans',system-ui,sans-serif}
+.live-app,.drawing-app,.auth-shell,.setup-page{background:var(--bg);color:var(--ink);box-shadow:none}
+.live-topbar,.live-tabs,.draw-head,.message-compose,.comment-compose{background:#fff;border-color:var(--line)}
+.wordmark,.wordmark span,.screen h1,.chats-title h1,.room-head h1,.doodle-title h1,.add-friend-head h1{color:var(--brand)}
+.icon-btn,.back-btn,.draw-back,.ring-btn,.room-pills button{color:var(--brand);border-color:var(--brand)}
+.icon-btn:hover,.icon-btn.active,.room-more{background:var(--soft)}
+.button,.button:hover,.plus-btn,.reaction-add,.invite-actions .accept,.friend-check,.friend-toast,.how-it-works span,.chat-kind button.active,.friend-check-box.on,.total-pill.you{background:var(--brand);color:#fff;border-color:var(--brand)}
+.button{border-radius:26px;font-size:15px;min-height:48px}
+.button.button-alt,.button.button-alt:hover{background:#fff;color:var(--brand);border-color:var(--brand)}
+.points-pill,.pts-outline,.friend-points,.draw-head-center{background:var(--peach);color:#963900;border:0}
+.chats-title{align-items:flex-start!important;flex-direction:column;gap:7px!important}
+.chats-title h1{font-size:38px;letter-spacing:-1.6px}
+.chats-head{align-items:flex-start;padding:8px 0}
+.chats-actions{padding-top:6px}
+.chat-row{padding:16px 0;gap:12px}
+.chat-row:first-child{background:var(--soft);border:0;border-radius:16px;padding:14px 12px;margin-bottom:8px}
+.chat-line strong{color:var(--ink);font-size:17px}
+.chat-preview{color:#444;font-size:14px}
+.chat-line time,.your-chats{color:var(--muted)}
+.chat-badge i,.chat-badge b,.bell-count{background:var(--soft);color:var(--brand)}
+.bell-count{background:var(--brand);color:#fff}
+.chat-avatar,.real-avatar,.friend-avatar{background:#f0ede7;color:var(--brand);border-color:var(--line)}
+.bars i{background:var(--brand)}
+.live-tabs .tab.selected{color:var(--brand)}.live-tabs .tab:not(.selected){color:#777}
+.room-card,.draw-prompt-card{background:var(--panel);border-color:var(--line)}
+.room-card h2{color:var(--ink);font-size:30px}
+.room-chips span{background:#fff;border-color:#fff;color:var(--muted)}
+.room-pills button{border-width:1px}
+.room-tile{background:#fff;border-color:var(--line)}
+.room-chat{background:#fff;padding-inline:0}
+.message p{background:var(--panel);color:var(--ink)}
+.message.mine p{background:var(--brand);color:#fff}
+.message-compose input,.comment-compose input,.field-input,.auth-form input{background:#fff;color:var(--ink);border:1px solid #d7dff1}
+.message-compose button,.comment-compose button{background:var(--brand);color:#fff}
+.room-chat .message-compose button,.doodle-compose button{background:transparent;color:var(--brand)}
+.draw-head-center{font-size:16px;padding:7px 15px}
+.draw-stage .draw-canvas{background:#fff;border:1px solid var(--line);border-radius:12px}
+.draw-tools{background:#fff;border-color:var(--line)}
+.draw-tool-mode button{background:var(--panel);color:var(--brand);border-color:transparent;border-radius:10px}
+.draw-tool-mode button.active{background:var(--soft);color:var(--brand);border:1px solid var(--brand)}
+.draw-submit{background:var(--brand);color:#fff}
+.drawing-app .draw-screen-cover{background:#fffffff2;color:var(--ink)}
+.drawing-app .draw-screen-cover h2{color:var(--brand)}
+.drawing-app .draw-screen-cover p{color:var(--muted)}
+.doodle-art,.detail-art,.drawing-image,.previous-art{background:#fffcf6;border:1px solid var(--line)}
+.doodle-thumb>span{background:var(--panel);border-color:var(--line)}
+.doodle-thumb.selected>span{border-color:var(--brand)}
+.reaction-pill{border-color:var(--line);color:var(--ink)}.reaction-pill.mine{background:var(--soft);color:var(--brand);border-color:var(--brand)}
+.doodle-comment p,.comment-item p{color:var(--ink)}
+.history-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}
+.history-row{display:flex;flex-direction:column;align-items:stretch;gap:8px;border:0;padding:0}
+.history-row>img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#fffcf6}
+.history-row>svg{display:none}.history-row strong{font-size:16px;color:var(--ink)}
+.history-row small{color:var(--muted)}
+.sheet,.sheet-head,.profile-card,.code-card,.gallery-period,.gallery-export,.previous-card,.quick-round,.invite-box,.leader-banner,.leader-row,.leader-list,.circle-row,.home-circle,.empty-group,.empty-small,.toggle-choice button,.player-choice button{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.sheet{background:#fff;box-shadow:0 -16px 50px #24242420}
+.sheet-overlay{background:#24242455}
+.sheet-head p,.sheet-help,.screen-subtitle,.helper-note,.empty-group p,.empty-small p,.setting-item small,.profile-card small,.field-label,.auth-form label,.notify-footnote,.notify-skip,.message-name,.message time,.draw-note,.draw-footnote,.room-note{color:var(--muted)}
+.sheet-link,.text-button,.section-heading button,.setting-item>.text-button{color:var(--brand)}
+.player-choice button.active,.toggle-choice button.active{background:var(--soft);color:var(--brand);border-color:var(--brand)}
+.notify-bell,.notify-item-icon,.setup-mark,.circle-icon,.upload-overlay,.flag-icon{background:var(--soft);color:var(--brand)}
+.app-load{background:var(--brand);color:#fff}
+.app-load-icon{background:transparent;border:0;color:#fff}
+.app-load h1,.app-load p{color:#fff}
+.global-notice{background:var(--brand);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
