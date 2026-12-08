@@ -880,3 +880,37 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .editorial-menu nav button{background:transparent;border:0;color:#fff}
 .editorial-menu nav button:focus-visible{outline-color:#fff}
 .menu-artist{filter:invert(1) grayscale(1) contrast(1.7);mix-blend-mode:screen}
+
+/* First-run notebook tutorial: tactile paper, open spine and restrained page turns. */
+.live-app.tutorial-book{background:#2843AA;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;isolation:isolate;overflow:hidden;padding:clamp(18px,4vh,36px) 0}
+.tutorial-heading{text-align:center;margin:0 12px clamp(22px,5vh,48px)}
+.tutorial-heading small{font-size:10px;font-weight:600;letter-spacing:.18em;color:#e2e8ff}
+.tutorial-heading h1{font-family:Quicksand,'DM Sans',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.8px;color:#fff;margin:7px 0 4px}
+.tutorial-heading p{font-size:12px;color:#e2e8ff;margin:0}
+.notebook-stage{position:relative;width:calc(100% - 34px);max-width:480px;perspective:1200px;padding:12px 0;isolation:isolate}
+.notebook-back{position:absolute;inset:23px -7px;background:#d9d7cb;border-radius:12px;box-shadow:0 24px 40px #101c4b50;transform:rotate(-.4deg)}
+.notebook-spread{position:relative;display:grid;grid-template-columns:1fr 1fr;min-height:clamp(252px,42vh,360px);transform-style:preserve-3d;filter:drop-shadow(0 6px 6px #101c4b28)}
+.notebook-page{position:relative;min-width:0;padding:19px 13px;background-color:#fdfbf4;background-image:linear-gradient(#697e9512 1px,transparent 1px),linear-gradient(90deg,#697e9512 1px,transparent 1px);background-size:13px 13px;color:#242424;overflow:hidden;display:flex;flex-direction:column}
+.notebook-left{border-radius:11px 2px 2px 11px;transform:skewY(2deg);transform-origin:right center;box-shadow:inset -12px 0 20px -17px #34301d,0 2px 0 #e7e2d5}
+.notebook-right{border-radius:2px 11px 11px 2px;transform:skewY(-2deg);transform-origin:left center;box-shadow:inset 12px 0 20px -17px #34301d,0 2px 0 #e7e2d5;justify-content:center;padding:20px 14px 28px}
+.notebook-page-number{font-size:10px;color:#7a7a78;letter-spacing:.12em}
+.notebook-art-space{flex:1;min-height:120px}
+.notebook-right>small{font-size:10px;font-weight:600;color:#2843AA;letter-spacing:.045em}
+.notebook-right h2{font-family:Quicksand,'DM Sans',sans-serif;font-size:clamp(20px,5.7vw,27px);line-height:1.13;font-weight:600;color:#2843AA;letter-spacing:-.65px;margin:12px 0}
+.notebook-right p{font-size:clamp(12px,3.3vw,15px);line-height:1.55;color:#454545;margin:0;overflow-wrap:break-word}
+.notebook-footnote{position:absolute;bottom:10px;right:13px;font-size:9px;color:#707070}
+.notebook-spread.turn-next{animation:notebook-next .5s cubic-bezier(.22,1,.36,1) both}
+.notebook-spread.turn-back{animation:notebook-prev .5s cubic-bezier(.22,1,.36,1) both}
+@keyframes notebook-next{from{opacity:.55;transform:rotateY(-13deg) translateX(6px)}to{opacity:1;transform:rotateY(0) translateX(0)}}
+@keyframes notebook-prev{from{opacity:.55;transform:rotateY(13deg) translateX(-6px)}to{opacity:1;transform:rotateY(0) translateX(0)}}
+.tutorial-controls{display:flex;justify-content:center;align-items:center;gap:23px;margin-top:clamp(23px,5vh,45px)}
+.tutorial-arrow{width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#2843AA;display:grid;place-items:center;transition:transform .18s ease,background .18s ease}
+.tutorial-arrow:active{transform:scale(.94)}
+.tutorial-arrow:disabled{opacity:.35;cursor:default}
+.tutorial-arrow:focus-visible{outline:2px solid white;outline-offset:4px}
+.tutorial-dots{display:flex;gap:7px;align-items:center}
+.tutorial-dots span{width:6px;height:6px;border-radius:8px;background:#ffffff55;transition:width .25s ease,background .25s ease}
+.tutorial-dots span.active{width:18px;background:white}
+.tutorial-next-label{font-size:12px;margin-top:12px;color:#e2e8ff}
+@media(max-height:580px){.tutorial-heading{margin-bottom:10px}.tutorial-controls{margin-top:12px}.notebook-spread{min-height:225px}.notebook-right{padding:14px 12px 24px}.tutorial-book{overflow:auto}}
+@media(prefers-reduced-motion:reduce){.notebook-spread.turn-next,.notebook-spread.turn-back{animation:none}.tutorial-arrow,.tutorial-dots span{transition:none}}
