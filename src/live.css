@@ -1299,3 +1299,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 }
 @media(max-width:649px) and (max-height:700px){.live-app.onboarding-book{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.sheet{animation:none}.button,.cta,.draw-submit{transition:none}}
+
+/* Narrow devices and long text: retain usable controls without horizontal overflow. */
+@media(max-width:350px){
+ .studio-redesign .tools-top{gap:2px}
+ .studio-redesign .draw-tool-mode{gap:1px}
+ .studio-redesign .draw-tools{padding-inline:7px!important}
+ .room-head .pts-outline{display:none}
+ .activity-mark{font-size:11px;white-space:normal;max-width:76px;text-align:right}
+ .profile-manage button{min-width:44px}
+ .sheet-toolbar{grid-template-columns:52px minmax(0,1fr) 52px}
+}
+.live-scroll[data-screen="settings"] .room-head,.live-scroll[data-screen="blocked"] .room-head,.live-scroll[data-screen="activity"] .room-head,.live-scroll[data-screen="friendsrank"] .room-head,.live-scroll[data-screen="gallery"] .room-head,.live-scroll[data-screen="addfriend"] .add-friend-head,.live-scroll[data-screen="newchat"] .add-friend-head{position:sticky;top:0;z-index:12;background:#fff}
+.doodl-large-text .settings-row strong,.doodl-large-text .settings-row small{font-size:16px!important;white-space:normal}
+.doodl-large-text .room-head h1{white-space:normal;overflow-wrap:anywhere}
