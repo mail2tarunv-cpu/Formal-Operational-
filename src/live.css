@@ -1024,3 +1024,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .demo-phone .history-row{min-width:0}
 .demo-phone .history-row .demo-art{aspect-ratio:1;object-fit:contain;background:#fffcf6}
 @media(prefers-reduced-motion:reduce){.stir-hand,.stir-liquid{animation:none}}
+
+/* Personal sketchbook home: greeting, expressive type and grounded illustration. */
+.editorial-menu.personal-home{justify-content:flex-start;box-sizing:border-box;min-height:100%;height:auto;padding:26px 26px 20px;gap:0;overflow:hidden}
+.personal-home-header{display:flex;align-items:center;margin-bottom:clamp(23px,5vh,48px)}
+.personal-wordmark{display:block;width:94px;height:51px;overflow:visible}
+.personal-greeting{position:relative;z-index:1;margin-bottom:clamp(24px,5vh,45px);animation:home-enter .55s ease both}
+.personal-greeting time{font-size:14px;color:#e2e8ff;font-weight:500;line-height:1.4}
+.personal-greeting h1{font-family:Quicksand,'DM Sans',sans-serif;font-size:clamp(25px,7vw,32px);font-weight:500;letter-spacing:-.7px;color:#fff;line-height:1.2;margin:5px 0 12px;overflow-wrap:anywhere}
+.personal-greeting p{font-size:14px;line-height:1.4;color:#fff;margin:0}
+.greeting-underline{width:150px;height:7px;display:block;margin-top:3px}
+.personal-home nav{gap:0;margin-bottom:14px}
+.personal-home nav button{font-size:clamp(42px,12vw,55px);line-height:1.13;font-weight:500;letter-spacing:-1.6px;animation:home-enter .55s ease both}
+.personal-home nav button:nth-child(2){animation-delay:.045s}.personal-home nav button:nth-child(3){animation-delay:.09s}.personal-home nav button:nth-child(4){animation-delay:.135s}
+.personal-home .menu-artist{position:relative;bottom:auto;right:auto;align-self:flex-end;margin-top:auto;width:min(64%,250px);max-height:clamp(110px,22vh,210px);object-fit:contain;object-position:right bottom;filter:invert(1) grayscale(1) contrast(1.7);mix-blend-mode:screen}
+@keyframes home-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-height:700px){.editorial-menu.personal-home{padding-top:16px;gap:0}.personal-home-header{margin-bottom:14px}.personal-greeting{margin-bottom:18px}.personal-home nav button{font-size:clamp(35px,10vw,46px);min-height:40px}.personal-home .menu-artist{max-height:125px}}
+@media(prefers-reduced-motion:reduce){.personal-greeting,.personal-home nav button{animation:none}}
