@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Quicksand:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 :root{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif;background:#0b0c0e;color:#f5f5f4;-webkit-font-smoothing:antialiased;font-synthesis:none;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;min-width:320px;background:#0b0c0e}button,input,textarea{font:inherit}button{border:none;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #ffa698;outline-offset:3px}img{max-width:100%;display:block}h1,h2,h3,p{margin-top:0}h1,h2,h3{font-family:'Space Grotesk',sans-serif}#root{min-height:100dvh}a{color:inherit}
@@ -743,7 +743,7 @@ body{background:var(--bg)}h1,h2,h3,.wordmark{font-family:inherit}.live-app,.draw
 /* Refined Cobalt — Figma section 335:306. Presentation only; live data and gameplay remain unchanged. */
 :root{color-scheme:light;font-family:'DM Sans',system-ui,sans-serif;--bg:#fff;--panel:#f6f5f2;--line:#dedfe5;--ink:#242424;--muted:#666;--accent:#2843aa;--accent2:#2843aa;--brand:#2843aa;--soft:#eef1fa;--peach:#ffd9ca;background:#f6f5f2;color:var(--ink)}
 body{background:#f6f5f2;color:var(--ink)}
-h1,h2,h3,.wordmark,.draw-clock strong{font-family:'DM Sans',system-ui,sans-serif}
+h1,h2,h3{font-family:'Space Grotesk','DM Sans',sans-serif}.wordmark,.draw-clock strong{font-family:'DM Sans',system-ui,sans-serif}
 .live-app,.drawing-app,.auth-shell,.setup-page{background:var(--bg);color:var(--ink);box-shadow:none}
 .live-topbar,.live-tabs,.draw-head,.message-compose,.comment-compose{background:#fff;border-color:var(--line)}
 .wordmark,.wordmark span,.screen h1,.chats-title h1,.room-head h1,.doodle-title h1,.add-friend-head h1{color:var(--brand)}
@@ -825,7 +825,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 .editorial-menu{position:relative;min-height:100%;height:100%;display:flex;flex-direction:column;justify-content:center;padding:24px 24px 260px;background:#2843AA;overflow:hidden}
 .editorial-menu nav{display:flex;flex-direction:column;align-items:flex-start;gap:0;position:relative;z-index:1}
-.editorial-menu nav button{font-family:Quicksand,'DM Sans',sans-serif;font-weight:500;font-size:clamp(44px,13vw,56px);line-height:1.13;color:#fff;padding:0;text-align:left;letter-spacing:-1.7px;min-height:48px}
+.editorial-menu nav button{font-family:'Space Grotesk','DM Sans',sans-serif;font-weight:500;font-size:clamp(44px,13vw,56px);line-height:1.13;color:#fff;padding:0;text-align:left;letter-spacing:-1.7px;min-height:48px}
 .editorial-menu nav button:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .menu-artist{position:absolute;bottom:28px;right:20px;width:min(70%,275px);height:auto;object-fit:contain;pointer-events:none}
 .menu-back-wrap{padding:10px 18px 0}
@@ -834,7 +834,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .editorial-prompt .back-btn{flex:none}
 .prompt-creature{align-self:flex-end;margin:12px 25px 20px;color:#2843AA}
 .editorial-prompt>small{font-size:11px;letter-spacing:.02em;color:#242424;margin:0 12px 12px}
-.editorial-prompt>p{font-family:Quicksand,'DM Sans',sans-serif;font-weight:500;font-size:clamp(24px,7vw,31px);line-height:1.19;color:#2843AA;letter-spacing:-.3px;text-indent:45px;margin:0}
+.editorial-prompt>p{font-family:'Space Grotesk','DM Sans',sans-serif;font-weight:500;font-size:clamp(24px,7vw,31px);line-height:1.19;color:#2843AA;letter-spacing:-.3px;text-indent:45px;margin:0}
 .prompt-artist{width:100px;height:auto;object-fit:contain;margin:28px 0 16px}
 .editorial-prompt>.button{width:100%;margin-top:auto;flex:none}
 .stir-loading{position:absolute;inset:0;z-index:200;background:#2843AA;color:white;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;overflow:hidden}
@@ -885,7 +885,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .live-app.tutorial-book{background:#2843AA;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;isolation:isolate;overflow:hidden;padding:clamp(18px,4vh,36px) 0}
 .tutorial-heading{text-align:center;margin:0 12px clamp(22px,5vh,48px)}
 .tutorial-heading small{font-size:10px;font-weight:600;letter-spacing:.18em;color:#e2e8ff}
-.tutorial-heading h1{font-family:Quicksand,'DM Sans',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.8px;color:#fff;margin:7px 0 4px}
+.tutorial-heading h1{font-family:'Space Grotesk','DM Sans',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.8px;color:#fff;margin:7px 0 4px}
 .tutorial-heading p{font-size:12px;color:#e2e8ff;margin:0}
 .notebook-stage{position:relative;width:calc(100% - 34px);max-width:480px;perspective:1200px;padding:12px 0;isolation:isolate}
 .notebook-back{position:absolute;inset:23px -7px;background:#d9d7cb;border-radius:12px;box-shadow:0 24px 40px #101c4b50;transform:rotate(-.4deg)}
@@ -896,7 +896,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .notebook-page-number{font-size:10px;color:#7a7a78;letter-spacing:.12em}
 .notebook-art-space{flex:1;min-height:120px}
 .notebook-right>small{font-size:10px;font-weight:600;color:#2843AA;letter-spacing:.045em}
-.notebook-right h2{font-family:Quicksand,'DM Sans',sans-serif;font-size:clamp(20px,5.7vw,27px);line-height:1.13;font-weight:600;color:#2843AA;letter-spacing:-.65px;margin:12px 0}
+.notebook-right h2{font-family:'Space Grotesk','DM Sans',sans-serif;font-size:clamp(20px,5.7vw,27px);line-height:1.13;font-weight:600;color:#2843AA;letter-spacing:-.65px;margin:12px 0}
 .notebook-right p{font-size:clamp(12px,3.3vw,15px);line-height:1.55;color:#454545;margin:0;overflow-wrap:break-word}
 .notebook-footnote{position:absolute;bottom:10px;right:13px;font-size:9px;color:#707070}
 .notebook-spread.turn-next{animation:notebook-next .5s cubic-bezier(.22,1,.36,1) both}
@@ -1005,7 +1005,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .stir-loading.stirring-v2{position:absolute;inset:0;z-index:300;background:#2843AA;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff}
 .stir-scene{width:100%;max-width:480px;position:relative;transform:translateY(-8%);display:flex;flex-direction:column;align-items:stretch}
 .stir-scene svg{width:100%;height:auto;max-width:none;display:block;align-self:stretch}
-.stir-percent{font-family:Quicksand,'DM Sans',sans-serif;font-size:26px;font-weight:500;line-height:1;text-align:center;width:78%;margin-top:5px;font-variant-numeric:tabular-nums}
+.stir-percent{font-family:'Space Grotesk','DM Sans',sans-serif;font-size:26px;font-weight:500;line-height:1;text-align:center;width:78%;margin-top:5px;font-variant-numeric:tabular-nums}
 .stir-hand{transform-origin:169px 126px;animation:stir-hand-orbit 1.15s ease-in-out infinite}
 .stir-liquid{transform-origin:153px 160px;animation:stir-liquid-orbit 1.15s linear infinite}
 @keyframes stir-hand-orbit{0%,100%{transform:translate(0,0) rotate(-5deg)}25%{transform:translate(-5px,2px) rotate(3deg)}50%{transform:translate(0,4px) rotate(9deg)}75%{transform:translate(5px,0) rotate(2deg)}}
@@ -1031,7 +1031,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .personal-wordmark{display:block;width:94px;height:51px;overflow:visible}
 .personal-greeting{position:relative;z-index:1;margin-bottom:clamp(24px,5vh,45px);animation:home-enter .55s ease both}
 .personal-greeting time{font-size:14px;color:#e2e8ff;font-weight:500;line-height:1.4}
-.personal-greeting h1{font-family:Quicksand,'DM Sans',sans-serif;font-size:clamp(25px,7vw,32px);font-weight:500;letter-spacing:-.7px;color:#fff;line-height:1.2;margin:5px 0 12px;overflow-wrap:anywhere}
+.personal-greeting h1{font-family:'Space Grotesk','DM Sans',sans-serif;font-size:clamp(25px,7vw,32px);font-weight:500;letter-spacing:-.7px;color:#fff;line-height:1.2;margin:5px 0 12px;overflow-wrap:anywhere}
 .personal-greeting p{font-size:14px;line-height:1.4;color:#fff;margin:0}
 .greeting-underline{width:150px;height:7px;display:block;margin-top:3px}
 .personal-home nav{gap:0;margin-bottom:14px}
@@ -1063,14 +1063,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .drawing-app.studio-redesign{background:#eef1fa;color:#242424;overflow:hidden}
 .studio-redesign .draw-head{height:58px;min-height:58px;display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:0 16px;background:#2843AA;border:0;color:white}
 .studio-redesign .draw-back{width:44px;height:44px;border-radius:50%;color:white;background:transparent}
-.studio-header-title{color:white;font-family:Quicksand,'DM Sans',sans-serif;font-size:19px;font-weight:600;letter-spacing:-.4px;white-space:nowrap}
+.studio-header-title{color:white;font-family:'Space Grotesk','DM Sans',sans-serif;font-size:19px;font-weight:600;letter-spacing:-.4px;white-space:nowrap}
 .studio-redesign .draw-head-center{background:#fff;color:#2843AA;border-radius:100px;font-size:13px;font-weight:700;letter-spacing:.3px;padding:8px 13px;line-height:1.1}
 .studio-practice .draw-head-center{background:#FFD9CA;color:#2843AA}
 .studio-redesign .draw-main{display:grid;grid-template-rows:auto minmax(120px,1fr) auto auto;gap:12px;flex:1;min-height:0;padding:16px 16px 18px;background:#eef1fa;overflow-y:auto}
 .studio-redesign .studio-brief{background:transparent;border:0;border-radius:0;padding:0 2px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
 .studio-brief>div{min-width:0}
 .studio-brief small{font-size:10px;font-weight:700;letter-spacing:.09em;color:#2843AA;text-transform:uppercase;display:block;margin-bottom:4px}
-.studio-brief h1{font-family:Quicksand,'DM Sans',sans-serif;color:#2843AA;font-size:clamp(23px,6.6vw,30px);font-weight:600;line-height:1.13;letter-spacing:-.65px;margin:0}
+.studio-brief h1{font-family:'Space Grotesk','DM Sans',sans-serif;color:#2843AA;font-size:clamp(23px,6.6vw,30px);font-weight:600;line-height:1.13;letter-spacing:-.65px;margin:0}
 .studio-redesign .studio-brief p{color:#555b6d;font-size:12px;line-height:1.4;margin:5px 0 0}
 .studio-pause-control{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:50%;background:#fff;color:#2843AA;border:1px solid #d2d9ed}
 .studio-redesign .draw-stage{min-height:0;background:#e1e6f4;border-radius:18px;padding:7px;box-sizing:border-box;align-items:center;justify-content:center;container-type:size}
@@ -1107,22 +1107,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .profile-edit{display:flex;align-items:center;gap:8px;color:white;font-size:13px;font-weight:600;min-height:44px}
 .profile-hero-avatar{display:flex;justify-content:center;margin:0 auto 10px}
 .profile-hero-avatar .real-avatar{outline:2px solid #fff;outline-offset:3px;background:#fff}
-.profile-hero h1{font-family:Quicksand,'DM Sans',sans-serif;color:white;font-weight:600;font-size:30px;line-height:1.15;letter-spacing:-.7px;margin:12px 0 5px;overflow-wrap:anywhere}
+.profile-hero h1{font-family:'Space Grotesk','DM Sans',sans-serif;color:white;font-weight:600;font-size:30px;line-height:1.15;letter-spacing:-.7px;margin:12px 0 5px;overflow-wrap:anywhere}
 .profile-hero p{margin:0;color:#e3e9ff;font-size:13px}
 .profile-body{display:flex;flex-direction:column;gap:22px;padding:22px 24px 32px}
 .profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;align-items:center}
 .profile-stats>div{display:flex;flex-direction:column;align-items:center;gap:5px;border-right:1px solid #e2e5ef}
 .profile-stats>div:last-child{border:0}
-.profile-stats strong{font-family:Quicksand,'DM Sans',sans-serif;font-size:25px;line-height:1.1;color:#2843AA;font-weight:600;font-variant-numeric:tabular-nums}
+.profile-stats strong{font-family:'Space Grotesk','DM Sans',sans-serif;font-size:25px;line-height:1.1;color:#2843AA;font-weight:600;font-variant-numeric:tabular-nums}
 .profile-stats small{font-size:12px;color:#666}
 .profile-invite{border-radius:16px;background:#eef1fa;padding:16px;color:#2843AA}
 .profile-invite>small{font-size:10px;font-weight:650;letter-spacing:.07em;color:#555c71}
 .profile-invite>div{display:flex;align-items:center;gap:6px;margin-top:8px}
-.profile-invite strong{flex:1;font-family:Quicksand,'DM Sans',sans-serif;font-weight:600;font-size:clamp(20px,6vw,26px);letter-spacing:.01em;overflow-wrap:anywhere}
+.profile-invite strong{flex:1;font-family:'Space Grotesk','DM Sans',sans-serif;font-weight:600;font-size:clamp(20px,6vw,26px);letter-spacing:.01em;overflow-wrap:anywhere}
 .profile-invite button{width:40px;height:40px;display:grid;place-items:center;border:1px solid #d6def2;background:#fff;border-radius:12px;color:#2843AA;flex:none}
 .profile-invite p{margin:8px 0 0;font-size:12px;color:#555c71;line-height:1.45}
 .profile-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.profile-section-heading h2{color:#2843AA;font:600 23px/1.2 Quicksand,'DM Sans',sans-serif;margin:0}
+.profile-section-heading h2{color:#2843AA;font:600 23px/1.2 'Space Grotesk','DM Sans',sans-serif;margin:0}
 .profile-section-heading button{display:flex;align-items:center;gap:6px;color:#2843AA;font-size:13px;font-weight:650;min-height:44px}
 .profile-friends{display:flex;flex-direction:column;gap:12px}
 .profile-friends-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
@@ -1147,7 +1147,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .profile-feedback{font-size:13px;color:#2843AA;margin:0}
 .settings-studio{display:flex;flex-direction:column;gap:22px;padding:20px 24px 36px;background:#fff;color:#242424;min-height:100%}
 .settings-studio .room-head{margin:0;gap:10px}
-.settings-studio .room-head h1{font:600 28px/1.2 Quicksand,'DM Sans',sans-serif;color:#2843AA;overflow-wrap:anywhere;margin:0}
+.settings-studio .room-head h1{font:600 28px/1.2 'Space Grotesk','DM Sans',sans-serif;color:#2843AA;overflow-wrap:anywhere;margin:0}
 .settings-studio section{display:flex;flex-direction:column;gap:9px}
 .settings-studio section h2{font-size:12px;color:#666;font-weight:650;letter-spacing:.06em;text-transform:uppercase;margin:0}
 .settings-studio section p{font-size:12px;line-height:1.5;color:#666;margin:0 2px}
@@ -1177,7 +1177,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .gallery-empty-art{width:min(86%,260px);position:relative;margin:0 auto 8px;isolation:isolate}
 .gallery-empty-art img{display:block;width:100%;height:auto;max-height:230px;object-fit:contain}
 .gallery-empty-spark{position:absolute;width:30px;height:35px;right:4%;top:0;color:#2843AA;transform:rotate(12deg)}
-.gallery-empty-state h2{color:#2843AA;font-family:Quicksand,'DM Sans',sans-serif;font-size:clamp(25px,7vw,32px);font-weight:600;line-height:1.15;letter-spacing:-.7px;max-width:290px;margin:0}
+.gallery-empty-state h2{color:#2843AA;font-family:'Space Grotesk','DM Sans',sans-serif;font-size:clamp(25px,7vw,32px);font-weight:600;line-height:1.15;letter-spacing:-.7px;max-width:290px;margin:0}
 .gallery-empty-state p{color:#555;font-size:14px;line-height:1.6;max-width:290px;margin:0}
 .gallery-empty-state .button{width:100%;max-width:300px;min-height:48px;border-radius:100px;margin-top:8px;justify-content:center;gap:12px}
 .gallery-screen:has(.gallery-empty-state):not(:has(.gallery-period)) .gallery-empty-state{min-height:clamp(380px,65dvh,560px);justify-content:center}
+
+/* Doodl typography: Space Grotesk for expression; DM Sans for reading. */
+:root{--font-display:'Space Grotesk','DM Sans',sans-serif;--font-interface:'DM Sans',system-ui,sans-serif;font-family:var(--font-interface)}
+button,input,textarea,select{font-family:var(--font-interface)}
+h1,h2,h3{font-family:var(--font-display)}
+.editorial-menu nav button,.personal-home nav button{font-family:var(--font-display);font-weight:400;letter-spacing:-.045em;line-height:1.13}
+.personal-greeting h1,.tutorial-heading h1,.notebook-right h2,.studio-brief h1,.profile-hero h1,.gallery-empty-state h2{font-family:var(--font-display);font-weight:500;letter-spacing:-.035em}
+.editorial-prompt p{font-family:var(--font-display)}
+.settings-studio section h2,.studio-dock-label,.studio-palette-label,.draw-head-center,.stir-percent,.profile-stats small{font-family:var(--font-interface)}
+.room-head h1,.room-card h2,.doodle-title h1,.duo-board h2{font-weight:700}
+.profile-stats strong,.profile-invite strong{font-family:var(--font-display)}
+.draw-head-center,.stir-percent{font-variant-numeric:tabular-nums}
