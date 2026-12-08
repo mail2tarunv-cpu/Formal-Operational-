@@ -122,3 +122,11 @@ test('home activity opens the real activity view and returns to the originating 
  assert.ok(app.includes("setActivityReturn('menu');switchTab('activity')"));
  assert.ok(app.includes('onBack={()=>switchTab(activityReturn)}'));
 });
+
+test('tutorial next page never opens optional drawing practice',()=>{
+ const app=read('src/App.jsx');
+ const book=app.slice(app.indexOf('function NotebookTutorial('),app.indexOf('function IllustratedMenu('));
+ assert.ok(book.includes('const next=()=>{if(page===0)save();else if(page<3)move(1);else complete(false)};'));
+ assert.ok(book.includes("onClick={()=>setMode('practice')}>Try drawing</Btn>"));
+ assert.ok(book.includes("onClose={()=>setMode('book')}"));
+});
