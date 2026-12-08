@@ -213,3 +213,7 @@ export async function listReactions(submissionId) {
 export async function duoLeaderboard(circleId) {
   return check(await client().rpc('duo_leaderboard',{p_circle_id:circleId}));
 }
+
+export async function unblockUser(userId,blockedId){
+ return check(await client().from('user_blocks').delete().eq('blocker_id',userId).eq('blocked_id',blockedId).select('blocked_id').single());
+}
