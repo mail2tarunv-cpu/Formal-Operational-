@@ -1516,3 +1516,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .notebook-art-space:has(.notebook-vote-note) img{max-height:55%;min-height:0;object-fit:contain}
 .notebook-vote-note{font:400 11px/1.45 var(--font-interface);text-align:left;color:#454545;margin:0;max-width:100%}
 @media(max-height:700px){.activity-empty{padding-bottom:32px}.activity-empty-illustration{width:132px}.notebook-art-space:has(.notebook-vote-note){gap:6px}.notebook-vote-note{font-size:10px;line-height:1.35}}
+
+/* Test data stays explicitly labeled without changing any app screen layout. */
+.doodl-qa body::after{content:'TEST DATA';position:fixed;right:8px;top:8px;z-index:9999;pointer-events:none;background:#242424;color:#fff;border-radius:6px;padding:4px 7px;font:600 10px/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:.045em}
