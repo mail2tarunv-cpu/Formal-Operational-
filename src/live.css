@@ -1313,3 +1313,56 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .live-scroll[data-screen="settings"] .room-head,.live-scroll[data-screen="blocked"] .room-head,.live-scroll[data-screen="activity"] .room-head,.live-scroll[data-screen="friendsrank"] .room-head,.live-scroll[data-screen="gallery"] .room-head,.live-scroll[data-screen="addfriend"] .add-friend-head,.live-scroll[data-screen="newchat"] .add-friend-head{position:sticky;top:0;z-index:12;background:#fff}
 .doodl-large-text .settings-row strong,.doodl-large-text .settings-row small{font-size:16px!important;white-space:normal}
 .doodl-large-text .room-head h1{white-space:normal;overflow-wrap:anywhere}
+
+/* Drawing studio: content-first, inspired by Apple Markup.
+   This overrides the previous boxed studio layout only. */
+.drawing-app.studio-markup{background:#fff;color:#242424}
+.studio-markup .draw-head{box-sizing:border-box;display:grid;grid-template-columns:88px minmax(0,1fr) 88px;align-items:center;height:56px;min-height:56px;padding:0 12px;gap:0;background:#fff;color:#242424;border-bottom:1px solid #e8e8ed}
+.studio-markup .draw-back{color:#2843AA;width:44px;height:44px;background:transparent;justify-self:start}
+.studio-markup .draw-back:active{background:#f0f2f9}
+.markup-header-center{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:2px}
+.studio-markup .studio-header-title{color:#242424;font:600 16px/1.2 var(--font-display);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.markup-timer{color:#666;font:500 12px/1.2 var(--font-interface);font-variant-numeric:tabular-nums}
+.markup-history{display:flex;justify-content:flex-end;align-items:center}
+.markup-history button{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:50%;color:#2843AA}
+.markup-history button:disabled{color:#b4b6bf;opacity:1}
+.studio-markup .draw-main{display:grid;grid-template-rows:auto minmax(100px,1fr) auto auto;gap:12px;padding:16px 16px 12px;background:#fff;overflow-y:auto;min-height:0}
+.studio-markup .studio-brief{padding:0 4px;gap:8px}
+.studio-markup .studio-brief small{font-size:12px;letter-spacing:0;text-transform:none;color:#666;font-weight:500;margin:0 0 4px}
+.studio-markup .studio-brief h1{font-size:24px;line-height:1.15;letter-spacing:-.035em;color:#242424;font-weight:600}
+.studio-markup .studio-brief p{font-size:13px;color:#666;margin:5px 0 0}
+.studio-markup .draw-stage{background:#f5f5f7;border-radius:12px;padding:0;min-height:0;overflow:hidden;container-type:size}
+.studio-markup .draw-stage .draw-canvas{border:1px solid #e5e5e9;border-radius:8px;box-shadow:none;background:#fffdf8}
+.markup-bottom{position:relative;display:flex;justify-content:center;align-items:center}
+.studio-markup .draw-tools.markup-dock{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%;width:fit-content;padding:6px 8px!important;background:#fff;border:1px solid #e4e6ed;border-radius:22px;box-shadow:0 4px 16px #2424240b}
+.markup-tool-group{display:flex;align-items:center;gap:2px}
+.studio-markup .markup-tool-group button{display:grid;place-items:center;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;border-radius:14px;color:#40434b;background:transparent}
+.studio-markup .markup-tool-group button.active{background:#eef1fa;color:#2843AA}
+.studio-markup .markup-tool-group button[aria-expanded=true]{background:#eef1fa;color:#2843AA}
+.studio-markup .markup-tool-group button:disabled{opacity:1;color:#c0c2ca}
+.studio-markup .markup-tool-group button:active:not(:disabled),.markup-history button:active:not(:disabled){background:#eef1fa}
+.markup-divider{height:28px;width:1px;background:#e4e6ed;flex:none}
+.markup-color-button>span{display:block;width:25px;height:25px;border:1px solid #b8bdc9;border-radius:50%;outline:2px solid #2843AA;outline-offset:3px}
+.markup-options{position:absolute;z-index:10;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);width:100%;max-width:340px;padding:10px 12px 12px;border:1px solid #e4e6ed;border-radius:18px;background:#fff;box-shadow:0 8px 30px #24242424}
+.markup-options-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;padding-left:4px}
+.markup-options-head strong{font:600 14px/1.2 var(--font-interface);color:#242424}
+.markup-options-head button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:#666;background:#f5f5f7}
+.markup-swatches{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));align-items:center;justify-items:center;gap:0}
+.markup-swatches button,.markup-custom-color{width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;position:relative;border-radius:50%}
+.markup-swatches button>span,.markup-custom-color>span{width:28px;height:28px;border:1px solid #c7c9d1;border-radius:50%;display:grid;place-items:center}
+.markup-swatches button>span.selected{outline:2px solid #2843AA;outline-offset:3px}
+.markup-custom-color>span{background:conic-gradient(#ec706c,#ecab52,#ece26b,#6bbfa7,#759bd6,#a58bd6,#ec706c);color:#242424;font-size:19px;font-weight:600}
+.markup-custom-color input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.markup-brush{display:flex;align-items:center;gap:12px;padding:8px 0}
+.markup-brush-preview{width:44px;height:44px;background:#f5f5f7;border-radius:12px;display:grid;place-items:center;flex:none}
+.markup-brush-preview span{border-radius:50%;display:block;box-shadow:0 0 0 1px #0000000c}
+.markup-brush input{flex:1;min-width:0;accent-color:#2843AA;height:44px}
+.markup-brush output{width:38px;flex:none;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:#666}
+.studio-markup .draw-submit{min-height:48px;margin:0;border-radius:100px;background:#2843AA;color:white;font-size:15px;font-weight:600}
+.studio-markup .draw-submit:disabled{background:#f0f0f3;color:#868994;opacity:1}
+.studio-markup .draw-screen-cover{background:#fffdf8ee}
+.studio-markup .draw-note{grid-row:auto}
+.studio-markup .draw-head button:focus-visible{outline-color:#2843AA}
+@media(max-width:350px){.studio-markup .draw-main{padding-inline:10px}.studio-markup .draw-tools.markup-dock{gap:3px;padding-inline:4px!important}.markup-tool-group{gap:0}}
+@media(max-height:700px){.studio-markup .draw-main{gap:8px;padding-top:10px}.studio-markup .studio-brief h1{font-size:22px}.studio-markup .studio-brief p{font-size:12px}.studio-markup .draw-tools.markup-dock{padding-block:3px!important}}
+@media(max-width:649px){.studio-markup .draw-head{box-sizing:content-box;padding-top:env(safe-area-inset-top)}.studio-markup .draw-main{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
