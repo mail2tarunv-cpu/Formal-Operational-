@@ -914,3 +914,28 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .tutorial-next-label{font-size:12px;margin-top:12px;color:#e2e8ff}
 @media(max-height:580px){.tutorial-heading{margin-bottom:10px}.tutorial-controls{margin-top:12px}.notebook-spread{min-height:225px}.notebook-right{padding:14px 12px 24px}.tutorial-book{overflow:auto}}
 @media(prefers-reduced-motion:reduce){.notebook-spread.turn-next,.notebook-spread.turn-back{animation:none}.tutorial-arrow,.tutorial-dots span{transition:none}}
+
+/* Physical book turn — stationary spread, two-sided paper leaf and travelling shadow. */
+.notebook-stage{perspective:1050px;perspective-origin:50% 42%}
+.notebook-spread.notebook-fixed{filter:none;animation:none;transform:none;transform-style:preserve-3d}
+.notebook-fixed>.notebook-page{transform:none;min-height:100%}
+.notebook-fixed>.notebook-left{border-radius:11px 2px 2px 11px;background-image:linear-gradient(to left,#3a30231c,transparent 15%),linear-gradient(#697e9512 1px,transparent 1px),linear-gradient(90deg,#697e9512 1px,transparent 1px);background-size:100% 100%,13px 13px,13px 13px}
+.notebook-fixed>.notebook-right{border-radius:2px 11px 11px 2px;background-image:linear-gradient(to right,#3a30231c,transparent 15%),linear-gradient(#697e9512 1px,transparent 1px),linear-gradient(90deg,#697e9512 1px,transparent 1px);background-size:100% 100%,13px 13px,13px 13px}
+.notebook-spine{position:absolute;left:50%;top:1px;bottom:1px;width:2px;transform:translateX(-50%);background:linear-gradient(to right,#b5ad9b,#e7e1d3);pointer-events:none;z-index:1}
+.notebook-leaf{position:absolute;top:0;bottom:0;width:50%;z-index:4;transform-style:preserve-3d;will-change:transform;pointer-events:none}
+.notebook-leaf.forward{left:50%;transform-origin:0 50%;animation:leaf-forward 880ms cubic-bezier(.58,.04,.24,1) both}
+.notebook-leaf.backward{left:0;transform-origin:100% 50%;animation:leaf-backward 880ms cubic-bezier(.58,.04,.24,1) both}
+.notebook-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform-style:preserve-3d}
+.notebook-face.front{transform:translateZ(.2px)}
+.notebook-face.reverse{transform:rotateY(180deg) translateZ(.2px)}
+.notebook-face>.notebook-page{height:100%;width:100%;transform:none;box-sizing:border-box;box-shadow:none}
+.notebook-face::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,transparent 15%,#3e342227 65%,#ffffff66);opacity:0;animation:leaf-light 880ms ease-in-out both}
+.notebook-leaf.backward .notebook-face::after{background:linear-gradient(270deg,transparent 15%,#3e342227 65%,#ffffff66)}
+.notebook-cast-shadow{position:absolute;top:0;bottom:0;width:50%;z-index:2;pointer-events:none;opacity:0;animation:leaf-shadow 880ms ease-in-out both}
+.notebook-cast-shadow.forward{left:0;background:linear-gradient(to left,#201b3740,transparent 75%);transform-origin:right}
+.notebook-cast-shadow.backward{left:50%;background:linear-gradient(to right,#201b3740,transparent 75%);transform-origin:left}
+@keyframes leaf-forward{0%{transform:rotateY(0)}12%{transform:rotateY(-12deg)}55%{transform:rotateY(-105deg)}88%{transform:rotateY(-172deg)}100%{transform:rotateY(-180deg)}}
+@keyframes leaf-backward{0%{transform:rotateY(0)}12%{transform:rotateY(12deg)}55%{transform:rotateY(105deg)}88%{transform:rotateY(172deg)}100%{transform:rotateY(180deg)}}
+@keyframes leaf-light{0%,100%{opacity:0}40%{opacity:.9}68%{opacity:.45}}
+@keyframes leaf-shadow{0%,100%{opacity:0;transform:scaleX(.1)}48%{opacity:.8;transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.notebook-leaf,.notebook-face::after,.notebook-cast-shadow{animation:none}}
