@@ -10,7 +10,7 @@ test('main app opens the illustrated four-item navigation menu',()=>{
  assert.deepEqual(items[1].match(/'[^']+'/g).map(s=>s.slice(1,-1)),['Chats','Gallery','Profile','Settings']);
  assert.ok(menu.includes('onClick={()=>onNavigate(name)}'));
  assert.ok(app.includes("[screen,setScreen]=useState('menu')"));
- assert.ok(app.includes("screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu}/>"));
+ assert.ok(app.includes("screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu} profile={profile} chats={chats} loaded={chatsLoaded}/>"));
  assert.ok(app.includes("switchTab(name==='Chats'?'home':'settings')"));
  assert.ok(app.includes("switchTab('gallery')"));
  assert.ok(app.includes("name==='Profile'"));
