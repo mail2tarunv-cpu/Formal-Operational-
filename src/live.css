@@ -1041,3 +1041,60 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @keyframes home-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-height:700px){.editorial-menu.personal-home{padding-top:16px;gap:0}.personal-home-header{margin-bottom:14px}.personal-greeting{margin-bottom:18px}.personal-home nav button{font-size:clamp(35px,10vw,46px);min-height:40px}.personal-home .menu-artist{max-height:125px}}
 @media(prefers-reduced-motion:reduce){.personal-greeting,.personal-home nav button{animation:none}}
+
+/* Consistent onboarding geometry: header, book, actions, navigation.
+   The action region absorbs differences in chapter content, not the arrows. */
+.live-app.onboarding-book{display:grid;grid-template-rows:76px minmax(190px,1fr) 178px 44px 18px;align-content:stretch;align-items:center;justify-items:center;row-gap:14px;padding:24px 0 30px;overflow-y:auto;box-sizing:border-box}
+.onboarding-book .tutorial-heading{margin:0;align-self:start;width:100%;height:76px;text-align:center}
+.onboarding-book .tutorial-heading h1{font-size:clamp(23px,6.6vw,30px);margin:7px 0 5px}
+.onboarding-book .notebook-stage{width:calc(100% - 34px);max-width:480px;align-self:center;margin:0;padding:12px 0;box-sizing:border-box}
+.onboarding-book .notebook-spread{height:clamp(190px,34dvh,300px);min-height:0}
+.onboarding-book .notebook-right{padding:18px 14px 26px}
+.onboarding-book .onboarding-actions{margin:0;width:calc(100% - 48px);max-width:440px;height:178px;min-height:0;justify-content:center;align-self:center;gap:12px;box-sizing:border-box;overflow-y:auto}
+.onboarding-book .onboarding-actions>.button{min-height:48px;width:100%;border-radius:100px}
+.onboarding-book .onboard-avatars{margin-top:5px;gap:14px}
+.onboarding-book .onboard-code{min-height:48px;box-sizing:border-box}
+.onboarding-book .tutorial-controls{margin:0;align-self:center;justify-self:center;display:grid;grid-template-columns:44px 76px 44px;gap:18px;width:auto;height:44px}
+.onboarding-book .tutorial-dots{justify-content:center;gap:7px;width:76px}
+.onboarding-book .tutorial-arrow{width:44px;height:44px;flex:none;margin:0}
+.onboarding-book .tutorial-next-label{margin:0;text-align:center;align-self:start;font-size:12px;line-height:18px;height:18px}
+@media(max-height:700px){.live-app.onboarding-book{grid-template-rows:62px minmax(174px,1fr) 156px 44px 18px;row-gap:8px;padding:14px 0 18px}.onboarding-book .tutorial-heading{height:62px}.onboarding-book .tutorial-heading h1{font-size:24px;margin:4px 0}.onboarding-book .notebook-spread{height:clamp(174px,30dvh,220px)}.onboarding-book .onboarding-actions{height:156px;gap:8px}.onboarding-book .onboard-avatars button{width:44px;height:44px}.onboarding-book .notebook-right{padding:12px 12px 23px}.onboarding-book .notebook-right h2{font-size:21px;margin:7px 0}.onboarding-book .notebook-right p{font-size:12px;line-height:1.4}}
+/* Drawing studio — a sketchbook work surface with compact paper-like tools. */
+.drawing-app.studio-redesign{background:#eef1fa;color:#242424;overflow:hidden}
+.studio-redesign .draw-head{height:58px;min-height:58px;display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:0 16px;background:#2843AA;border:0;color:white}
+.studio-redesign .draw-back{width:44px;height:44px;border-radius:50%;color:white;background:transparent}
+.studio-header-title{color:white;font-family:Quicksand,'DM Sans',sans-serif;font-size:19px;font-weight:600;letter-spacing:-.4px;white-space:nowrap}
+.studio-redesign .draw-head-center{background:#fff;color:#2843AA;border-radius:100px;font-size:13px;font-weight:700;letter-spacing:.3px;padding:8px 13px;line-height:1.1}
+.studio-practice .draw-head-center{background:#FFD9CA;color:#2843AA}
+.studio-redesign .draw-main{display:grid;grid-template-rows:auto minmax(120px,1fr) auto auto;gap:12px;flex:1;min-height:0;padding:16px 16px 18px;background:#eef1fa;overflow-y:auto}
+.studio-redesign .studio-brief{background:transparent;border:0;border-radius:0;padding:0 2px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.studio-brief>div{min-width:0}
+.studio-brief small{font-size:10px;font-weight:700;letter-spacing:.09em;color:#2843AA;text-transform:uppercase;display:block;margin-bottom:4px}
+.studio-brief h1{font-family:Quicksand,'DM Sans',sans-serif;color:#2843AA;font-size:clamp(23px,6.6vw,30px);font-weight:600;line-height:1.13;letter-spacing:-.65px;margin:0}
+.studio-redesign .studio-brief p{color:#555b6d;font-size:12px;line-height:1.4;margin:5px 0 0}
+.studio-pause-control{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:50%;background:#fff;color:#2843AA;border:1px solid #d2d9ed}
+.studio-redesign .draw-stage{min-height:0;background:#e1e6f4;border-radius:18px;padding:7px;box-sizing:border-box;align-items:center;justify-content:center;container-type:size}
+.studio-redesign .draw-stage .draw-canvas{width:min(100cqw,100cqh);height:min(100cqw,100cqh);max-width:100%;border:1px solid #d5daea;border-radius:10px;box-shadow:0 3px 12px #2843aa0c;background:#fffdf8}
+.studio-redesign .draw-tools{padding:12px!important;background:#fff;border:1px solid #dce1ee;border-radius:18px;box-shadow:0 2px 6px #2843aa06}
+.studio-dock-label{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;color:#666;font-size:10px;font-weight:600;letter-spacing:.08em}
+.studio-dock-label span:last-child{letter-spacing:0;color:#2843AA;font-size:11px}
+.studio-redesign .tools-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.studio-redesign .draw-tool-mode{gap:4px}
+.studio-redesign .draw-tool-mode button{width:37px;min-width:37px;height:37px;min-height:37px;border-radius:10px;background:#eef1fa;color:#2843AA;border:1px solid transparent}
+.studio-redesign .draw-tool-mode button.active{background:#2843AA;color:white;border-color:#2843AA}
+.studio-redesign .draw-tool-mode button:disabled{opacity:.35}
+.studio-palette-label{color:#666;font-size:10px;letter-spacing:.08em;font-weight:600;margin:10px 0 7px}
+.studio-redesign .draw-colors{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;justify-items:center;align-items:center;margin:0 0 10px}
+.studio-redesign .draw-colors button,.studio-redesign .custom-color{width:clamp(19px,5.6vw,26px);height:clamp(19px,5.6vw,26px);min-width:0;min-height:0;border:1px solid #bac1d1;box-sizing:border-box}
+.studio-redesign .draw-colors button.active{outline:2px solid #2843AA;outline-offset:2px}
+.studio-redesign .custom-color>span{width:17px;height:17px;font-size:12px}
+.studio-redesign .size-row{display:flex;gap:10px;color:#5e6272;font-size:12px}
+.studio-redesign .size-row input{min-width:0;accent-color:#2843AA}
+.studio-redesign .draw-submit{position:static;min-height:48px;margin:0;border-radius:100px;background:#2843AA;color:white;font-size:14px;font-weight:650}
+.studio-redesign .draw-submit:disabled{opacity:1;background:#d7deee;color:#626e8d}
+.studio-redesign .draw-screen-cover{background:#fffdf8ed;color:#242424;backdrop-filter:blur(4px)}
+.studio-redesign .draw-screen-cover h2{color:#2843AA}
+.studio-redesign .draw-screen-cover .cta{background:#2843AA;color:white;border-radius:100px}
+.studio-redesign .draw-note{grid-row:auto;margin:0}
+@media(max-height:720px){.studio-redesign .draw-main{gap:8px;padding:10px 12px 12px}.studio-redesign .draw-head{height:50px;min-height:50px}.studio-redesign .draw-tools{padding:9px!important}.studio-redesign .studio-brief h1{font-size:23px}.studio-redesign .studio-brief p{font-size:11px}.studio-redesign .draw-tool-mode button{width:34px;min-width:34px;height:34px;min-height:34px}.studio-palette-label{margin:7px 0 5px}.studio-redesign .draw-colors{margin-bottom:7px}.studio-redesign .draw-submit{min-height:44px}}
+@media(max-width:350px){.studio-header-title{font-size:16px}.studio-redesign .draw-main{padding-inline:10px}.studio-redesign .draw-tool-mode button{width:32px;min-width:32px}}
