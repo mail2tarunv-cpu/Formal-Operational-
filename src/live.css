@@ -1366,3 +1366,65 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(max-width:350px){.studio-markup .draw-main{padding-inline:10px}.studio-markup .draw-tools.markup-dock{gap:3px;padding-inline:4px!important}.markup-tool-group{gap:0}}
 @media(max-height:700px){.studio-markup .draw-main{gap:8px;padding-top:10px}.studio-markup .studio-brief h1{font-size:22px}.studio-markup .studio-brief p{font-size:12px}.studio-markup .draw-tools.markup-dock{padding-block:3px!important}}
 @media(max-width:649px){.studio-markup .draw-head{box-sizing:content-box;padding-top:env(safe-area-inset-top)}.studio-markup .draw-main{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+
+/* Editorial home: clear reading order, functional activity, intentional illustration. */
+.editorial-menu.personal-home{padding:24px 24px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:100%;height:auto;overflow:visible}
+.personal-home-header{width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:clamp(28px,5vh,44px);flex:none}
+.personal-wordmark{width:92px;height:50px}
+.home-activity-button{position:relative;width:44px;height:44px;min-width:44px;display:grid;place-items:center;border:1px solid #ffffff50;border-radius:50%;background:#ffffff12;color:white}
+.home-activity-button:active{background:#ffffff28}
+.home-activity-count{position:absolute;top:-3px;right:-4px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border-radius:20px;background:#FFD9CA;color:#2843AA;font-size:10px;font-weight:700;line-height:1;border:1px solid #2843AA}
+.personal-greeting{margin:0 0 32px;width:100%;flex:none}
+.personal-greeting time{font-size:13px;font-weight:500;line-height:1.4;color:#e3e8fa}
+.personal-greeting h1{font-size:clamp(30px,8.5vw,36px);font-weight:600;line-height:1.12;letter-spacing:-.04em;margin:8px 0 10px}
+.personal-greeting p{max-width:290px;font-size:15px;line-height:1.5;color:#e3e8fa}
+.personal-home nav{width:100%;max-width:100%;gap:0;align-items:stretch;margin:0 0 24px}
+.personal-home nav button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;min-height:56px;font-size:clamp(32px,9vw,40px);font-weight:400;line-height:1.05;letter-spacing:-.035em;text-align:left;border-bottom:1px solid #ffffff2b}
+.personal-home nav button:last-child{border-bottom:0}
+.personal-home nav button svg{flex:none;color:#ffffffb3;margin-right:2px;stroke-width:1.5}
+.personal-home nav button:hover{text-decoration:none}
+.personal-home nav button:active{opacity:.7}
+.personal-home .menu-artist{width:min(54%,208px);height:auto;max-height:clamp(110px,22vh,200px);margin-top:auto;margin-right:0;flex:none;align-self:flex-end}
+@media(max-height:700px){.editorial-menu.personal-home{padding-top:16px;padding-bottom:16px}.personal-home-header{margin-bottom:20px}.personal-greeting{margin-bottom:20px}.personal-greeting h1{font-size:30px}.personal-home nav{margin-bottom:16px}.personal-home nav button{font-size:32px;min-height:48px;padding-block:7px}.personal-home .menu-artist{max-height:112px}}
+/* Profile: a native-style navigation bar and one aligned content column. */
+.profile-studio{background:#fff;min-height:100%;display:flex;flex-direction:column;gap:0}
+.profile-studio .profile-topline{position:sticky;top:0;z-index:12;display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;min-height:56px;gap:4px;padding:4px var(--page-gutter);margin:0;background:#fff;border-bottom:1px solid #e8e8ed}
+.profile-studio .profile-topline .back-btn{color:#2843AA;margin-left:-8px;justify-self:start}
+.profile-studio .profile-topline h1{font:600 17px/1.2 var(--font-display);letter-spacing:-.025em;color:#242424;text-align:center;margin:0}
+.profile-studio .profile-edit{color:#2843AA;justify-content:flex-end;justify-self:end;font-size:15px;font-weight:600;min-height:44px}
+.profile-studio .profile-body{padding:20px var(--page-gutter) 32px;gap:24px}
+.profile-studio .profile-hero{padding:24px 16px 0;border-radius:20px;background:#2843AA;color:white;text-align:center;overflow:hidden}
+.profile-studio .profile-hero-avatar{margin:0 auto 12px}
+.profile-studio .profile-hero-avatar .real-avatar{outline:2px solid #ffffffa0;outline-offset:3px}
+.profile-studio .profile-hero h2{font:600 28px/1.15 var(--font-display);letter-spacing:-.035em;color:white;margin:0 0 5px;overflow-wrap:anywhere}
+.profile-studio .profile-hero>p{font-size:13px;line-height:1.4;color:#e3e8fa;margin:0}
+.profile-studio .profile-stats{margin-top:24px;border-top:1px solid #ffffff38;padding:16px 0 18px;gap:0}
+.profile-studio .profile-stats>div{border-color:#ffffff38;gap:5px}
+.profile-studio .profile-stats strong{color:white;font-size:25px;line-height:1.1}
+.profile-studio .profile-stats small{color:#e3e8fa;font-size:12px}
+.profile-studio .profile-invite{padding:16px;background:#f4f6fb;border:1px solid #e4e8f2;border-radius:16px;display:flex;flex-direction:column;gap:12px}
+.profile-studio .profile-invite-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;color:#2843AA}
+.profile-studio .profile-invite-heading h2{font:600 18px/1.25 var(--font-display);letter-spacing:-.025em;margin:0;color:#242424}
+.profile-studio .profile-invite-code{display:flex;align-items:center;gap:8px;margin:0}
+.profile-studio .profile-invite-code>div{flex:1;min-width:0;display:grid;gap:3px}
+.profile-studio .profile-invite-code small{font-size:10px;color:#666;font-weight:600;letter-spacing:.045em}
+.profile-studio .profile-invite-code strong{font:600 clamp(19px,5.7vw,25px)/1.2 var(--font-display);letter-spacing:.015em;color:#2843AA;overflow-wrap:anywhere}
+.profile-studio .profile-invite-code button{width:44px;height:44px;min-width:44px;border-radius:12px;background:white;border:1px solid #dfe4ef}
+.profile-studio .profile-invite p{font-size:12px;line-height:1.45;color:#666;margin:0}
+.profile-studio .profile-section-heading{gap:8px}
+.profile-studio .profile-section-heading h2{font:600 21px/1.2 var(--font-display);color:#242424;letter-spacing:-.025em}
+.profile-studio .profile-section-heading>button{padding:0 4px;min-height:44px;gap:5px}
+.profile-studio .profile-friends{gap:8px}
+.profile-friends-empty{display:flex;align-items:center;gap:12px;min-height:84px;border:1px solid #e4e6ed;border-radius:16px;padding:12px}
+.profile-empty-icon{width:44px;height:44px;flex:none;display:grid;place-items:center;background:#eef1fa;color:#2843AA;border-radius:12px}
+.profile-friends-empty>div{flex:1;min-width:0}
+.profile-friends-empty strong{font:600 15px/1.3 var(--font-interface);color:#242424}
+.profile-friends-empty p{font-size:12px;line-height:1.4;color:#666;margin:4px 0 0}
+.profile-friends-empty>button{width:44px;height:44px;flex:none;color:#2843AA;display:grid;place-items:center}
+.profile-studio .profile-gallery-link{padding:12px;border:1px solid #e4e6ed;border-radius:16px;min-height:72px;gap:12px}
+.profile-studio .profile-gallery-link strong{color:#242424;font-weight:600}
+.profile-studio .profile-gallery-link small{line-height:1.4}
+.profile-studio .profile-gallery-link>svg{flex:none}
+.profile-studio .profile-edit-panel{margin:0}
+.profile-studio .profile-feedback{margin:-12px 0 0}
+@media(max-width:350px){.profile-studio .profile-body{gap:20px}.profile-studio .profile-invite{padding:12px}.profile-studio .profile-invite-code{gap:5px}.profile-studio .profile-invite-code strong{font-size:19px}.profile-friends-empty{gap:8px;padding:10px}}
