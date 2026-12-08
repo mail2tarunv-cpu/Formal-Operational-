@@ -217,3 +217,8 @@ export async function duoLeaderboard(circleId) {
 export async function unblockUser(userId,blockedId){
  return check(await client().from('user_blocks').delete().eq('blocker_id',userId).eq('blocked_id',blockedId).select('blocked_id').single());
 }
+
+/** Monthly archive uses the same member-scoped round and artwork policies as the gallery. */
+export async function listRoundMonth(circleId,start,end){
+ return check(await client().from('rounds').select('id,day,circle_id,theme_index').eq('circle_id',circleId).gte('day',start).lt('day',end).order('day',{ascending:true}));
+}
