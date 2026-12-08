@@ -965,11 +965,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .practice-reveal p{color:#666;margin:0}
 .practice-reveal img{width:100%;max-width:380px;border-radius:12px;border:1px solid #dedfe5;animation:practice-art-in .75s cubic-bezier(.22,1,.36,1) both}
 .practice-reveal .button{width:100%}
-.book-closing .notebook-stage{animation:book-close .65s cubic-bezier(.5,0,.2,1) both}
+
 .book-closing .onboarding-actions,.book-closing .tutorial-controls{opacity:0;transition:opacity .25s}
 @keyframes practice-reveal-in{from{opacity:0}to{opacity:1}}
 @keyframes practice-art-in{from{opacity:0;transform:scale(.92) translateY(12px)}to{opacity:1;transform:none}}
-@keyframes book-close{from{transform:none;opacity:1}to{transform:perspective(900px) rotateY(-65deg) scale(.8);opacity:0}}
+
 @media(prefers-reduced-motion:reduce){.practice-reveal,.practice-reveal img,.book-closing .notebook-stage{animation:none}}
 
 /* Refined cobalt: supplemental wireframe screens */
@@ -1477,3 +1477,25 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .month-full-art .month-artwork-large{width:100%;aspect-ratio:1;border:1px solid #e4e6ed;border-radius:14px;gap:3px}
 .month-full-art small{color:#666;text-align:center;font-size:13px}
 @media(max-width:350px){.month-weekdays,.month-grid{column-gap:2px}.chat-month-screen{gap:16px}}
+
+/* Final chapter: fold the front cover over the pages, then slide the closed book away. */
+.live-app.onboarding-book.book-closing{overflow:hidden;pointer-events:none}
+.book-closing .tutorial-heading,.book-closing .onboarding-actions,.book-closing .tutorial-controls,.book-closing .tutorial-next-label{animation:notebook-chrome-out 280ms ease-out both}
+.book-closing .notebook-stage{animation:notebook-exit-frame 1500ms both;will-change:transform;z-index:5}
+.book-closing .notebook-fixed>.notebook-left{visibility:hidden}
+.book-closing .notebook-back{animation:notebook-back-close 760ms cubic-bezier(.5,.03,.22,1) both}
+.book-closing .notebook-spine{animation:notebook-spine-out 760ms ease both}
+.notebook-closing-cover{position:absolute;inset:0 50% 0 0;z-index:7;transform-origin:100% 50%;transform-style:preserve-3d;animation:notebook-cover-fold 760ms cubic-bezier(.5,.03,.22,1) both;will-change:transform}
+.notebook-close-inside,.notebook-close-outside{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.notebook-close-inside>.notebook-page{height:100%;width:100%;box-sizing:border-box}
+.notebook-close-outside{transform:rotateY(180deg);background:#22398f;border:1px solid #ffffff36;border-radius:4px 12px 12px 4px;box-shadow:inset 4px 0 8px #13265b55,0 6px 12px #17204430;display:grid;place-items:center;overflow:hidden}
+.notebook-cover-binding{position:absolute;left:8px;top:0;bottom:0;width:1px;background:#ffffff25}
+.notebook-cover-logo{width:62%;max-width:120px;height:auto;display:block}
+.notebook-cover-rule{position:absolute;bottom:14px;left:16px;right:16px;height:1px;background:#ffffff26}
+@keyframes notebook-cover-fold{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+@keyframes notebook-back-close{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 50% round 8px)}}
+@keyframes notebook-spine-out{0%,70%{opacity:1}100%{opacity:0}}
+@keyframes notebook-chrome-out{from{opacity:1}to{opacity:0}}
+@keyframes notebook-exit-frame{0%{transform:translate(0,0)}50%{transform:translate(-24%,0);animation-timing-function:cubic-bezier(.2,.7,.25,1)}62%{transform:translate(-24%,0);animation-timing-function:cubic-bezier(.45,0,.85,.45)}100%{transform:translate(-24%,110dvh)}}
+@media(prefers-reduced-motion:reduce){.book-closing .notebook-stage,.book-closing .notebook-closing-cover,.book-closing .notebook-back,.book-closing .notebook-spine,.book-closing .tutorial-heading,.book-closing .onboarding-actions,.book-closing .tutorial-controls,.book-closing .tutorial-next-label{animation:none}}
+.doodl-reduced-motion .book-closing .notebook-stage,.doodl-reduced-motion .book-closing .notebook-closing-cover{animation:none!important}
