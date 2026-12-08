@@ -21,7 +21,12 @@ import {
 const ThemeCover=({index,className='',alt=''})=><img className={'theme-cover '+className} src={themeImage(index)} alt={alt} decoding="async"/>;
 const RoomSlots=({members,count})=><div className="room-slots">{Array.from({length:count},(_,i)=>{const m=members[i];return <div key={m?.user_id||i}><span className={m?'slot-avatar':'slot-avatar slot-open'}>{m?<Avatar profile={m.profile} size={56}/>:<Plus size={22}/>}</span><strong>{m?.profile?.display_name||'Open spot'}</strong><small>{m?'Joined':'Waiting'}</small></div>})}</div>;
 const IconBtn=({icon:Icon,label,onClick,active=false})=><button type="button" className={'icon-btn '+(active?'active':'')} aria-label={label} title={label} onClick={onClick}><Icon size={21}/></button>;
-const Avatar=({profile,size=42})=><span className="real-avatar" style={{width:size,height:size}} title={profile?.display_name||'Artist'}>{profile?.avatar_url?<img src={profile.avatar_url} alt={profile.display_name+' photo'}/>:<UserRound size={Math.floor(size*.47)} strokeWidth={1.65}/>}</span>;
+import brandLogo from '../logo.png';
+import avatarSheet from '../avatars.png';
+import drawingArtist from '../artist.png';
+const avatarIndex=(key='Artist')=>Array.from(String(key)).reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,0)%4;
+const IllustratedAvatar=({name='Artist'})=>{const i=avatarIndex(name);return <span aria-hidden="true" className="illustrated-avatar" style={{backgroundImage:'url('+avatarSheet+')',backgroundPosition:(i%2?'100%':'0%')+' '+(i>=2?'100%':'0%')}}/>};
+const Avatar=({profile,size=42})=><span className="real-avatar" style={{width:size,height:size}} title={profile?.display_name||'Artist'}>{profile?.avatar_url?<img src={profile.avatar_url} alt={profile.display_name+' photo'}/>:<IllustratedAvatar name={profile?.display_name}/>}</span>;
 const GroupAvatars=({members,size=31})=><div className="avatar-stack">{members.slice(0,5).map(m=><Avatar key={m.user_id} profile={m.profile} size={size}/>)}</div>;
 const Btn=({children,onClick,icon:Icon,secondary=false,disabled=false,className='',type='button'})=><button type={type} className={'button '+(secondary?'button-alt':'')+' '+className} onClick={onClick} disabled={disabled}>{children}{Icon&&<Icon size={17}/>}</button>;
 function Modal({title,subtitle,onClose,children}){
@@ -53,9 +58,7 @@ function Modal({title,subtitle,onClose,children}){
 }
 function AppLoad(){return <main className="live-app app-load" aria-label="Doodl Connect" aria-busy="true">
  <div className="app-load-lockup">
-  <div className="app-load-icon" aria-hidden="true"><Pencil size={56} fill="currentColor" strokeWidth={1.5}/></div>
-  <h1>Doodl Connect</h1>
-  <p>Draw together, every day.</p>
+  <img className="brand-splash-logo" src={brandLogo} alt="Doodl Connect"/>
  </div>
 </main>}
 function NotificationPrompt({busy,onAllow,onSkip}){
@@ -85,7 +88,7 @@ function NewPlayerHome({onNewChat,onJoin,onNotice}){
     <button type="button" className="plus-btn" aria-label="New chat" onClick={onNewChat}><Plus size={22}/></button>
    </div>
   </div>
-  <div className="chats-empty-text"><h2>No chats yet</h2><p>Add a friend with an invite code to start your first daily doodle together.</p></div>
+  <div className="chats-empty-text"><img className="brand-empty-artist" src={drawingArtist} alt="" /><h2>No chats yet</h2><p>Add a friend with an invite code to start your first daily doodle together.</p></div>
   <div className="how-it-works"><small>HOW IT WORKS</small>{steps.map((t,i)=><div key={t}><span>{i+1}</span><p>{t}</p></div>)}</div>
   <div className="chats-empty-actions">
    <Btn onClick={onJoin}>Add a friend with a code</Btn>
@@ -119,13 +122,13 @@ function ChatsHome({me,points,pointsByFriend,chats,invites,onOpen,onNewChat,onNo
   </div>
   
   {invites.length>0&&<section id="chat-invites" className="chat-invites"><small>Chat invites</small>{invites.map(i=><div className="invite-row" key={i.circle_id}>
-   <span className="chat-avatar" aria-hidden="true">{(i.inviter_name||'?')[0]}</span>
+   <span className="chat-avatar" aria-hidden="true"><IllustratedAvatar name={i.inviter_name}/></span>
    <div><strong>{i.inviter_name}</strong><p>{i.kind==='duo'?'wants to start a 1-on-1 chat':'invited you to “'+i.name+'”'}</p></div>
    <div className="invite-actions"><button type="button" className="decline" disabled={respondBusy} onClick={()=>onRespond(i,false)}>Decline</button><button type="button" className="accept" disabled={respondBusy} onClick={()=>onRespond(i,true)}>Accept</button></div>
   </div>)}</section>}
   <small className="your-chats">Your chats</small>
   {chats.length===0?<p className="chats-none">No chats yet. Tap + to start one with a friend.</p>:<div className="chat-list">{chats.map(c=>{const b=chatBadge(c),title=chatTitle(c);return <button type="button" key={c.circle_id} className="chat-row" onClick={()=>onOpen(c)}>
-   <span className="chat-avatar" aria-hidden="true">{(title||'?')[0]}</span>
+   <span className="chat-avatar" aria-hidden="true"><IllustratedAvatar name={title}/></span>
    <span className="chat-main"><span className="chat-line"><span className="chat-title"><strong>{title}</strong>{c.kind==='duo'&&pointsByFriend[c.other_user_id]!=null&&<em className="pts-outline">{pointsByFriend[c.other_user_id]} pts</em>}</span><time>{clock(c.last_at||c.created_at)}</time></span>
     <span className="chat-line"><span className="chat-preview">{chatPreview(c,me)}</span>{b&&<span className="chat-badge"><i>{b.label}</i><b>{b.n}</b></span>}</span></span>
   </button>})}</div>}
@@ -620,7 +623,7 @@ function Doodl() {
      {!mineDoodle&&<button type="button" className="reaction-flag" aria-label="Report doodle" onClick={()=>{setReportTarget(sub.id);setReportReason('');setModal('report-art')}}><Flag size={16}/></button>}</div>
     {morePicker&&<div className="reaction-picker">{REACTIONS.map(e=><button type="button" key={e} className={isMine(e)?'mine':''} onClick={()=>react(e)}>{e}</button>)}</div>}
     {mode==='trio'&&phase==='voting'&&!mineDoodle&&<Btn icon={Heart} secondary onClick={()=>vote(sub)}>{board.myVote===sub.id?'Change vote':'Vote for this doodle'}</Btn>}
-    <div className="doodle-comments">{visibleComments.length===0?<p className="room-note">No comments yet.</p>:visibleComments.map(c=><div className="doodle-comment" key={c.id}><span className="chat-avatar" aria-hidden="true">{(people[c.user_id]?.display_name||'?')[0]}</span><div><strong>{c.user_id===user.id?'You':people[c.user_id]?.display_name||'Artist'}</strong><p>{c.body}</p></div>{c.user_id!==user.id&&<button type="button" aria-label="Report comment" onClick={()=>{setReportTarget(c.id);setReportReason('');setModal('report-comment')}}><Flag size={14}/></button>}</div>)}</div>
+    <div className="doodle-comments">{visibleComments.length===0?<p className="room-note">No comments yet.</p>:visibleComments.map(c=><div className="doodle-comment" key={c.id}><span className="chat-avatar" aria-hidden="true"><IllustratedAvatar name={people[c.user_id]?.display_name}/></span><div><strong>{c.user_id===user.id?'You':people[c.user_id]?.display_name||'Artist'}</strong><p>{c.body}</p></div>{c.user_id!==user.id&&<button type="button" aria-label="Report comment" onClick={()=>{setReportTarget(c.id);setReportReason('');setModal('report-comment')}}><Flag size={14}/></button>}</div>)}</div>
     <form className="message-compose doodle-compose" onSubmit={sendComment}><input value={comment} onChange={e=>setComment(e.target.value)} maxLength={350} placeholder="Add a comment on this doodle…" aria-label="Comment"/><button type="submit" disabled={!comment.trim()}>Send</button></form></>}
    </div>})()}
   {screen==='gallery'&&<div className="screen gallery-screen">
