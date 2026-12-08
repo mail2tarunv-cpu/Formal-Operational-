@@ -1434,3 +1434,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .profile-studio .profile-edit-panel{margin:0}
 .profile-studio .profile-feedback{margin:-12px 0 0}
 @media(max-width:350px){.profile-studio .profile-body{gap:20px}.profile-studio .profile-invite{padding:12px}.profile-studio .profile-invite-code{gap:5px}.profile-studio .profile-invite-code strong{font-size:19px}.profile-friends-empty{gap:8px;padding:10px}}
+
+/* Original white brand mark replaces the tutorial's text eyebrow. */
+.live-app.onboarding-book{grid-template-rows:110px minmax(190px,1fr) 178px 44px 18px}
+.onboarding-book .tutorial-heading{height:110px}
+.tutorial-wordmark{display:block;width:84px;height:45px;margin:0 auto 5px;overflow:visible}
+.onboarding-book .tutorial-heading h1{margin:4px 0 5px}
+@media(max-height:700px){.live-app.onboarding-book{grid-template-rows:92px minmax(174px,1fr) 156px 44px 18px}.onboarding-book .tutorial-heading{height:92px}.tutorial-wordmark{width:72px;height:39px;margin-bottom:3px}.onboarding-book .tutorial-heading h1{margin:3px 0}}
