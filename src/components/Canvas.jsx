@@ -3,7 +3,7 @@ import React, {useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowLeft,Check,Clock3,Eraser,Highlighter,Pencil,Pause,Play,RotateCcw,RotateCw,Trash2,X} from 'lucide-react';
 import {titleCase} from '../lib/themeArt.js';
 const W=1000,H=1000;
-const colors=['#201d23','#ffffff','#ec706c','#ecab52','#ece26b','#6bbfa7','#759bd3','#a58bd6'];
+const colors=['#242424','#2843AA','#ffffff','#ec706c','#ecab52','#ece26b','#6bbfa7','#759bd3','#a58bd6'];
 const EMPTY=()=>({strokes:[],redo:[],paused:true,size:6,color:colors[0],tool:'pen'});
 const remaining=deadline=>deadline?Math.max(0,Math.ceil((new Date(deadline).getTime()-Date.now())/1000)):0;
 export default function Canvas({roundId,userId,prompt,theme,existing,session,onStartSession,onPauseSession,onResumeSession,onClose,onSubmit,onMessage,practice=false}) {
@@ -32,11 +32,11 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const drawAll=useCallback(()=>{
   const c=node.current;if(!c)return;
   const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
-  ctx.fillStyle='#faf8f5';ctx.fillRect(0,0,c.width,c.height);ctx.save();
+  ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,c.width,c.height);ctx.save();
   for(const stroke of [...state.strokes,...(active.current?[active.current]:[])]){
    if(!stroke.points.length)continue;
    ctx.globalAlpha=stroke.tool==='marker'?.45:1;
-   ctx.strokeStyle=stroke.tool==='eraser'?'#faf8f5':stroke.color;
+   ctx.strokeStyle=stroke.tool==='eraser'?'#fffdf8':stroke.color;
    ctx.lineWidth=stroke.tool==='eraser'?28:stroke.tool==='marker'?stroke.size*3:stroke.size;
    ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
    ctx.moveTo(stroke.points[0][0],stroke.points[0][1]);
@@ -106,17 +106,17 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  };
  const downloadDraft=()=>node.current?.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='doodl-draft.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000)},'image/png');
  useEffect(()=>{if(!practice&&sessionInfo&&seconds<=0&&!autoAttempt.current&&(state.strokes.length||active.current)&&!uploading.current){autoAttempt.current=true;void submit()}},[sessionInfo?.deadline,seconds,state.strokes.length]);
+ const pauseDrawing=async()=>{if(practice||busy||state.paused||!sessionInfo)return;setBusy(true);try{await onPauseSession();commit({paused:true})}catch(e){onMessage(e.message||'Could not pause drawing.')}finally{setBusy(false)}};
  const ended=Boolean(sessionInfo)&&seconds<=0;
  const time=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
- return <section className="drawing-app">
+ return <section className={"drawing-app studio-redesign "+(practice?"studio-practice":"")}>
  {starting&&<StirLoader/>}
   <header className="draw-head">
    <button onClick={onClose} className="draw-back" aria-label="Exit drawing studio"><ArrowLeft size={21}/></button>
-   <span className="draw-head-center" role="timer">{practice?'Practice':sessionInfo?time:'10:00'}</span>
-   <span className="draw-head-spacer" aria-hidden="true"/>
+   <span className="studio-header-title">Drawing studio</span><span className="draw-head-center" role={practice?'status':'timer'}>{practice?'Practice':sessionInfo?time:'10:00'}</span>
   </header>
   <div className="draw-main">
-   <div className="draw-prompt-card"><p>Today’s theme: <strong>{titleCase(theme?.name||'')}</strong></p><p>Your part: <strong>{prompt.label}</strong></p></div>
+   <div className="draw-prompt-card studio-brief"><div><small>{practice?'YOUR FIRST DOODLE':titleCase(theme?.name||'')}</small><h1>{practice?'Finish the sky':prompt.label}</h1>{practice&&<p>Add a cloud, a sun, or anything you like.</p>}</div>{!practice&&<button className="studio-pause-control" onClick={state.paused?start:pauseDrawing} disabled={busy||ended} aria-label={state.paused?'Resume drawing':'Pause drawing'}>{state.paused?<Play size={19}/>:<Pause size={19}/>}</button>}</div>
    <div className="draw-stage"><div className="draw-canvas">
     <canvas ref={node} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="Drawing canvas" style={{touchAction:'none'}} />
     {!practice&&(!sessionInfo||state.paused||ended)&&<div className="draw-screen-cover">
@@ -127,14 +127,14 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
       {ended&&!busy&&<><button className="cta" disabled={!state.strokes.length} onClick={downloadDraft}>Save a copy</button><button className="draw-pause" onClick={onClose}>Back to Today</button></>}
      </div>}
    </div></div>
-   <div className="draw-tools" aria-label="Drawing tools">
+   <div className="draw-tools" aria-label="Drawing tools"><div className="studio-dock-label"><span>TOOLS</span><span>{state.tool==='pen'?'Pen':state.tool==='marker'?'Marker':'Eraser'}</span></div>
     <div className="tools-top">
      <div className="draw-tool-mode">
       {[{id:'pen',icon:Pencil,label:'Pen'},{id:'marker',icon:Highlighter,label:'Marker'},{id:'eraser',icon:Eraser,label:'Eraser'}].map(o=><button key={o.id} className={state.tool===o.id?'active':''} aria-label={o.label} aria-pressed={state.tool===o.id} onClick={()=>commit({tool:o.id})}><o.icon size={20}/></button>)}
      </div>
      <div className="draw-tool-mode"><button onClick={undo} disabled={!state.strokes.length} aria-label="Undo"><RotateCcw size={20}/></button><button onClick={redo} disabled={!state.redo.length} aria-label="Redo"><RotateCw size={20}/></button><button onClick={()=>{if(window.confirm('Clear your canvas?'))commit({strokes:[],redo:state.strokes.slice().reverse()})}} disabled={!state.strokes.length} aria-label="Clear canvas"><Trash2 size={18}/></button></div>
     </div>
-    <div className="draw-colors">{colors.map(color=><button key={color} aria-label={'Use color '+color} aria-pressed={state.color===color} className={state.color===color?'active':''} onClick={()=>commit({color,tool:state.tool==='eraser'?'pen':state.tool})} style={{backgroundColor:color}}/>)}<label className="custom-color" title="Custom color"><span>+</span><input type="color" aria-label="Custom color" value={state.color} onChange={e=>commit({color:e.target.value,tool:state.tool==='eraser'?'pen':state.tool})}/></label></div>
+    <div className="studio-palette-label">COLOURS</div><div className="draw-colors">{colors.map(color=><button key={color} aria-label={'Use color '+color} aria-pressed={state.color===color} className={state.color===color?'active':''} onClick={()=>commit({color,tool:state.tool==='eraser'?'pen':state.tool})} style={{backgroundColor:color}}/>)}<label className="custom-color" title="Custom color"><span>+</span><input type="color" aria-label="Custom color" value={state.color} onChange={e=>commit({color:e.target.value,tool:state.tool==='eraser'?'pen':state.tool})}/></label></div>
     <div className="size-row"><span>Brush size</span><input type="range" min="2" max="24" value={state.size} onChange={e=>commit({size:Number(e.target.value)})} aria-label="Brush size"/><span>{state.size}px</span></div>
    </div>
    {uploadError&&<p className="draw-note" role="alert">{uploadError}</p>}
