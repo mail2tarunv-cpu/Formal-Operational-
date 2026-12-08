@@ -26,7 +26,7 @@ import avatarSheet from '../avatars.png';
 import drawingArtist from '../artist.png';
 import emptyChatArt from '../Cobalt Blue Kids Drawing Together.png';
 const avatarIndex=(key='Artist')=>Array.from(String(key)).reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,0)%4;
-const IllustratedAvatar=({name='Artist'})=>{const i=avatarIndex(name);return <span aria-hidden="true" className="illustrated-avatar" style={{backgroundImage:'url('+avatarSheet+')',backgroundPosition:(i%2?'100%':'0%')+' '+(i>=2?'100%':'0%')}}/>};
+const IllustratedAvatar=({name='Artist'})=>{let i=avatarIndex(name);try{const v=localStorage.getItem('doodl-avatar-'+name);if(v!==null&&/^[0-3]$/.test(v))i=Number(v)}catch{}return <span aria-hidden="true" className="illustrated-avatar" style={{backgroundImage:'url('+avatarSheet+')',backgroundPosition:(i%2?'100%':'0%')+' '+(i>=2?'100%':'0%')}}/>};
 const Avatar=({profile,size=42})=><span className="real-avatar" style={{width:size,height:size}} title={profile?.display_name||'Artist'}>{profile?.avatar_url?<img src={profile.avatar_url} alt={profile.display_name+' photo'}/>:<IllustratedAvatar name={profile?.display_name}/>}</span>;
 const GroupAvatars=({members,size=31})=><div className="avatar-stack">{members.slice(0,5).map(m=><Avatar key={m.user_id} profile={m.profile} size={size}/>)}</div>;
 const Btn=({children,onClick,icon:Icon,secondary=false,disabled=false,className='',type='button'})=><button type={type} className={'button '+(secondary?'button-alt':'')+' '+className} onClick={onClick} disabled={disabled}>{children}{Icon&&<Icon size={17}/>}</button>;
@@ -75,12 +75,22 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
  </div>
 </main>}
 const tutorialPages=[
- {title:'Find your people.',body:'Add friends using their private invite codes. Start a chat with one friend or a group of up to four.',note:'01 — Connect'},
- {title:'A little doodle every day.',body:'Each day, you and your friends get a shared theme and your own part to draw. You have ten minutes, and you can pause whenever you need.',note:'02 — Draw'},
- {title:'See what you made together.',body:'Explore your friends’ doodles, leave reactions and comments, and vote in group rounds. Revisit your shared creations in the gallery.',note:'03 — Share'}
+ {title:'Make it yours.',body:'Every doodle needs an artist.',note:'01 — Meet the artist'},
+ {title:'Better together.',body:'One theme, different imaginations. Try finishing a city by drawing its sky.',note:'02 — Your first doodle'},
+ {title:'Find your people.',body:'Share your private invite code or enter a friend’s code.',note:'03 — Connect'},
+ {title:'A doodle a day.',body:'A new theme brings friends together. We can remind you when it is time to draw.',note:'04 — Daily ritual'}
 ];
-function NotebookTutorial({onFinish}){
- const [page,setPage]=useState(0),[turn,setTurn]=useState(null);
+function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
+ const [page,setPage]=useState(()=>{try{return Math.max(0,Math.min(3,Number(localStorage.getItem('doodl-chapter-'+user.id))||0))}catch{return 0}}),[turn,setTurn]=useState(null);
+ const [name,setName]=useState(isGuestName(profile?.display_name)?'':profile?.display_name||''),[avatar,setAvatar]=useState(0),[busy,setBusy]=useState(false),[problem,setProblem]=useState(''),[mode,setMode]=useState('book'),[art,setArt]=useState(''),[code,setCode]=useState(''),[friend,setFriend]=useState(''),[notice,setNotice]=useState(''),[closing,setClosing]=useState(false);
+ useEffect(()=>{try{localStorage.setItem('doodl-chapter-'+user.id,String(page))}catch{}if(page===2)myFriendCode().then(setCode).catch(()=>setNotice('Could not load your code. You can connect later.'))},[page,user.id]);
+ useEffect(()=>()=>{if(art)URL.revokeObjectURL(art)},[art]);
+ const save=async()=>{if(busy||name.trim().length<2)return;setBusy(true);setProblem('');try{await onSave(name.trim(),avatar);move(1)}catch(e){setProblem(explainError(e))}finally{setBusy(false)}};
+ const add=async()=>{if(busy||friend.length!==4||'DOOD-'+friend===code)return;setBusy(true);try{const f=await addFriendByCode('DOOD-'+friend);setNotice((f.display_name||'Friend')+' added.');setFriend('');onAdded?.()}catch(e){setNotice(explainError(e))}finally{setBusy(false)}};
+ const complete=async(allow)=>{if(busy||closing)return;setBusy(true);try{if(allow)await onNotify()}catch{}finally{setBusy(false);setClosing(true)}};
+ useEffect(()=>{if(!closing)return;const t=setTimeout(onFinish,window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:650);return()=>clearTimeout(t)},[closing]);
+ const next=()=>{if(page===0)save();else if(page===1)setMode('practice');else if(page===2)move(1);else complete(false)};
+
  const lock=useRef(false),timer=useRef(null),target=useRef(0);
  useEffect(()=>()=>clearTimeout(timer.current),[]);
  const finishTurn=()=>{if(!lock.current)return;clearTimeout(timer.current);setTurn(null);setPage(target.current);lock.current=false};
@@ -91,11 +101,13 @@ function NotebookTutorial({onFinish}){
  };
  const sheet=(index,side,extra='')=>{
   const item=tutorialPages[index];
-  return <section className={'notebook-page notebook-'+side+' '+extra}>{side==='left'?<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space" aria-hidden="true"/></>:<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p><span className="notebook-footnote">doodl together.</span></>}</section>
+  return <section className={'notebook-page notebook-'+side+' '+extra}>{side==='left'?<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===1&&<img src={emptyChatArt} alt="Two friends drawing together"/>}</div></>:<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p><span className="notebook-footnote">doodl together.</span></>}</section>
  };
  const forward=turn?.delta===1;
- return <main className="live-app tutorial-book" aria-label="Doodl Connect tutorial">
-  <header className="tutorial-heading"><small>DOODL CONNECT</small><h1>How to doodl</h1><p aria-live="polite">{page+1} of 3 pages</p></header>
+ if(mode==='practice')return <Canvas practice roundId="local-practice" userId={user.id} prompt={{label:'The sky'}} theme={{name:'A little city'}} onClose={()=>setMode('book')} onSubmit={async blob=>{setArt(URL.createObjectURL(blob));setMode('reveal')}} onMessage={setProblem}/>;
+ if(mode==='reveal')return <main className="live-app practice-reveal"><h1>Look what you made!</h1><p>This is how your part becomes a shared doodle.</p><img src={art} alt="Your completed practice city"/><Btn onClick={()=>{setMode('book');move(1)}}>Continue</Btn></main>;
+ return <main className={"live-app tutorial-book onboarding-book "+(closing?"book-closing":"")} aria-label="Doodl Connect tutorial">
+  <header className="tutorial-heading"><small>DOODL CONNECT</small><h1>Your doodl notebook</h1><p aria-live="polite">{page+1} of 4 chapters</p></header>
   <div className="notebook-stage">
    <div className="notebook-back" aria-hidden="true"/>
    <div className="notebook-spread notebook-fixed">
@@ -108,8 +120,14 @@ function NotebookTutorial({onFinish}){
     </div></>}
    </div>
   </div>
-  <footer className="tutorial-controls"><button className="tutorial-arrow" onClick={()=>move(-1)} disabled={page===0||!!turn} aria-label="Previous page"><ArrowLeft size={22}/></button><div className="tutorial-dots" aria-label={'Page '+(page+1)+' of 3'}>{tutorialPages.map((_,i)=><span key={i} className={i===page?'active':''}/>)}</div><button className="tutorial-arrow" disabled={!!turn} onClick={()=>page===2?onFinish():move(1)} aria-label={page===2?'Finish tutorial':'Next page'}>{page===2?<Check size={23}/>:<ArrowRight size={22}/>}</button></footer>
-  <span className="tutorial-next-label">{page===2?'Let’s doodl':'Turn the page'}</span>
+  <div className="onboarding-actions" aria-label="Chapter actions">
+ {page===0&&<><label htmlFor="onboard-name">What should we call you?</label><input id="onboard-name" className="field-input" maxLength={32} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/><div className="onboard-avatars">{[0,1,2,3].map(i=><button key={i} aria-label={'Character '+(i+1)} aria-pressed={avatar===i} onClick={()=>setAvatar(i)}><span className="illustrated-avatar" style={{backgroundImage:'url('+avatarSheet+')',backgroundPosition:(i%2?'100%':'0%')+' '+(i>=2?'100%':'0%')}}/></button>)}</div></>}
+ {page===1&&<><Btn onClick={()=>setMode('practice')}>Try drawing</Btn><button className="onboard-skip" onClick={()=>move(1)}>Skip practice</button></>}
+ {page===2&&<><div className="onboard-code"><strong>{code||'Loading code…'}</strong><button disabled={!code} aria-label="Copy invite code" onClick={()=>navigator.clipboard.writeText(code).then(()=>setNotice('Copied!')).catch(()=>setNotice('Copy unavailable'))}><Copy size={18}/></button><button disabled={!code} aria-label="Share invite code" onClick={async()=>{try{if(navigator.share)await navigator.share({text:'Add me on Doodl Connect: '+code});else{await navigator.clipboard.writeText(code);setNotice('Copied!')}}catch{}}}><Share2 size={18}/></button></div><div className="onboard-code"><input className="field-input" aria-label="Friend code digits" inputMode="numeric" placeholder="Friend’s 4-digit code" value={friend} onChange={e=>setFriend(e.target.value.replace(/\D/g,'').slice(0,4))}/><button disabled={busy||friend.length!==4||'DOOD-'+friend===code} onClick={add}>Add</button></div>{notice&&<p role="status">{notice}</p>}</>}
+ {page===3&&<><Btn disabled={busy||closing} onClick={()=>complete(true)}>Allow notifications</Btn><button className="onboard-skip" onClick={()=>complete(false)} disabled={busy||closing}>Not now</button></>}
+ {problem&&<p role="alert">{problem}</p>}
+ </div><footer className="tutorial-controls"><button className="tutorial-arrow" onClick={()=>move(-1)} disabled={page===0||!!turn||busy||closing} aria-label="Previous page"><ArrowLeft size={22}/></button><div className="tutorial-dots" aria-label={'Page '+(page+1)+' of 4'}>{tutorialPages.map((_,i)=><span key={i} className={i===page?'active':''}/>)}</div><button className="tutorial-arrow" disabled={!!turn||busy||closing||(page===0&&name.trim().length<2)} onClick={next} aria-label={page===3?'Finish tutorial':'Next page'}>{page===3?<Check size={23}/>:<ArrowRight size={22}/>}</button></footer>
+  <span className="tutorial-next-label">{page===3?'Let’s doodl':page===2?'Continue or skip':'Turn the page'}</span>
  </main>
 }
 function IllustratedMenu({onNavigate}){return <div className="editorial-menu"><nav aria-label="Main navigation">{['Chats','Gallery','Profile','Settings'].map((name,i)=><button key={name} onClick={()=>onNavigate(name)}>{name}{i<3?',':''}</button>)}</nav><img src={drawingArtist} alt="" className="menu-artist"/></div>}
@@ -334,9 +352,9 @@ function Doodl() {
  const[user,setUser]=useState(undefined),[profile,setProfile]=useState(null);
  const[guestError,setGuestError]=useState('');
  const[splashDone,setSplashDone]=useState(false);
- const[tutorialDone,setTutorialDone]=useState(()=>{try{return localStorage.getItem('doodl-tutorial-v1')==='done'}catch{return false}});
- const finishTutorial=()=>{try{localStorage.setItem('doodl-tutorial-v1','done')}catch{}setTutorialDone(true)};
- const[notifyDone,setNotifyDone]=useState(false),[notifyBusy,setNotifyBusy]=useState(false);
+ const[tutorialDone,setTutorialDone]=useState(()=>{try{return localStorage.getItem('doodl-tutorial-v2')==='done'}catch{return false}});
+ const finishTutorial=()=>{try{localStorage.setItem('doodl-tutorial-v2','done')}catch{}setTutorialDone(true);setNotifyDone(true)};
+ const[notifyDone,setNotifyDone]=useState(tutorialDone),[notifyBusy,setNotifyBusy]=useState(false);
  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),2000);return()=>clearTimeout(t)},[]);
  const[groups,setGroups]=useState([]),[groupId,setGroupId]=useState('');
  const[screen,setScreen]=useState('menu'),[modal,setModal]=useState('');
@@ -429,10 +447,7 @@ function Doodl() {
    setProfile({...p,avatar_url});setDisplayName(isGuestName(p.display_name)?'':p.display_name)
   }finally{setProfileLoading(false)}
  },[user?.id]);
- useEffect(()=>{
-  // Ask for a name once per launch, right after the notifications screen, including for returning players (prefilled).
-  if(!namePrompted.current&&notifyDone&&profile&&user&&!initialInvite){namePrompted.current=true;setModal('name')}
- },[notifyDone,profile,user?.id,initialInvite]);
+
  useEffect(()=>{if(!user){setGroups([]);setProfile(null);setBoard(null);return}
   Promise.all([refreshProfile(),refreshCircles()]).catch(handleError);
  },[user?.id,refreshProfile,refreshCircles]);
@@ -595,20 +610,10 @@ function Doodl() {
   catch(e){handleError(e)}
  };
  if(!splashDone)return <AppLoad/>;
- if(!tutorialDone)return <NotebookTutorial onFinish={finishTutorial}/>;
- if(!notifyDone){
-  const finish=()=>setNotifyDone(true);
-  const allow=async()=>{
-   setNotifyBusy(true);
-   // Try to subscribe, but always move on to the next screen (push may not be configured yet).
-   try{if(user?.id)await enablePush(user.id,group?.timezone)}catch{}
-   setNotifyBusy(false);finish();
-  };
-  return <NotificationPrompt busy={notifyBusy} onAllow={allow} onSkip={finish}/>;
- }
  if(!backendConfigured)return <SetupRequired/>;
  if(user===undefined)return <Waiting message="Opening your studio…"/>;
  if(!user)return <GuestUnavailable error={guestError} onRetry={bootGuest}/>;
+ if(!tutorialDone){if(!profile)return <Waiting message="Preparing your notebook…"/>;return <NotebookTutorial key={user.id} profile={profile} user={user} onFinish={finishTutorial} onSave={async(name,index)=>{await updateProfile(user.id,{display_name:name});try{localStorage.setItem('doodl-avatar-'+name,String(index))}catch{}await refreshProfile()}} onAdded={loadFriends} onNotify={()=>enablePush(user.id,group?.timezone)}/>;}
  if(screen==='prompt'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <main className="live-app"><EditorialPrompt theme={theme} prompt={prompt} onBack={()=>switchTab('room')} onStart={()=>switchTab('draw')}/></main>;
  if(screen==='draw'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onPauseSession={()=>pauseDrawingSession(board.round.id)} onResumeSession={()=>resumeDrawingSession(board.round.id)} onClose={()=>{switchTab('room');refreshGroup(true)}} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">
