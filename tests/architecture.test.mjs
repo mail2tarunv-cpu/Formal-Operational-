@@ -2,10 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
-test('main app has only three navigation tabs',()=>{
+test('main app opens the illustrated four-item navigation menu',()=>{
  const app=read('src/App.jsx');
- for(const tab of ["label:'Chats'","label:'Profile'","label:'Settings'"])assert.ok(app.includes(tab),tab);
- assert.ok(!app.includes("label:'Today'"));
+ const menu=app.slice(app.indexOf('function IllustratedMenu('),app.indexOf('function EditorialPrompt('));
+ const items=menu.match(/\{\[([^\]]+)\]\.map\(/);
+ assert.ok(items,'Menu must render its navigation items');
+ assert.deepEqual(items[1].match(/'[^']+'/g).map(s=>s.slice(1,-1)),['Chats','Gallery','Profile','Settings']);
+ assert.ok(menu.includes('onClick={()=>onNavigate(name)}'));
+ assert.ok(app.includes("[screen,setScreen]=useState('menu')"));
+ assert.ok(app.includes("screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu}/>"));
+ assert.ok(app.includes("switchTab(name==='Chats'?'home':'settings')"));
+ assert.ok(app.includes("switchTab('gallery')"));
+ assert.ok(app.includes("name==='Profile'"));
+ assert.ok(app.includes("aria-label=\"Back to main menu\" onClick={()=>switchTab('menu')}"));
+ assert.ok(!app.includes('className="live-tabs"'));
  assert.ok(!app.includes("screen==='circles'"));
  assert.ok(!app.includes("screen==='ranks'"));
  assert.ok(!app.includes("modal==='notifications'"));
