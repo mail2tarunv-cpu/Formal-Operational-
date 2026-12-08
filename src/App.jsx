@@ -148,14 +148,14 @@ function NotificationPrompt({busy,onAllow,onSkip}){
   </div>
  </main>;
 }
-function NewPlayerHome({onNewChat,onJoin,onNotice}){
+function NewPlayerHome({onNewChat,onJoin,onNotice,onActivity,onRanks}){
  const steps=['Add friends with an invite code','Start a 1-on-1 or group chat (up to 4)','Draw each day\u2019s prompt together'];
  return <div className="chats-empty">
   <div className="chats-head">
    <div className="chats-title"><h1>Chats</h1><span className="points-pill">0 pts</span></div>
    <div className="chats-actions">
-    <button type="button" className="ring-btn" aria-label="Activity" onClick={()=>onNotice('No activity yet.')}><Bell size={18} fill="currentColor"/></button>
-    <button type="button" className="ring-btn" aria-label="Leaderboard" onClick={()=>onNotice('The leaderboard appears once you are in a room.')}><span className="bars" aria-hidden="true"><i/><i/><i/></span></button>
+    <button type="button" className="ring-btn" aria-label="Activity" onClick={onActivity}><Bell size={18} fill="currentColor"/></button>
+    <button type="button" className="ring-btn" aria-label="Leaderboard" onClick={onRanks}><span className="bars" aria-hidden="true"><i/><i/><i/></span></button>
     <button type="button" className="plus-btn" aria-label="New chat" onClick={onNewChat}><Plus size={22}/></button>
    </div>
   </div>
@@ -182,13 +182,13 @@ function chatPreview(c,me){
  return who+': '+c.last_body;
 }
 const REACTIONS=['\u2764\uFE0F','\u{1F602}','\u{1F62E}','\u{1F44F}','\u{1F525}','\u{1F60D}','\u{1F3A8}','\u{1F44D}'];
-function ChatsHome({me,points,pointsByFriend,chats,invites,onOpen,onNewChat,onNotice,onRespond,respondBusy}){
+function ChatsHome({me,points,pointsByFriend,chats,invites,onOpen,onNewChat,onNotice,onRespond,respondBusy,onActivity,onRanks}){
  return <div className="chats-home">
   <div className="chats-head">
    <div className="chats-title"><h1>Chats</h1><span className="points-pill">{points} pts</span></div>
    <div className="chats-actions">
-    <button type="button" className="ring-btn bell-btn" aria-label="Chat invites" onClick={()=>invites.length?document.getElementById('chat-invites')?.scrollIntoView({behavior:'smooth'}):onNotice('No new activity.')}><Bell size={18} fill="currentColor"/>{invites.length>0&&<span className="bell-count">{invites.length}</span>}</button>
-    <button type="button" className="plus-btn" aria-label="New chat" onClick={onNewChat}><Plus size={22}/></button>
+    <button type="button" className="ring-btn bell-btn" aria-label="Chat invites" onClick={onActivity}><Bell size={18} fill="currentColor"/>{invites.length>0&&<span className="bell-count">{invites.length}</span>}</button>
+    <button type="button" className="ring-btn" aria-label="All friends leaderboard" onClick={onRanks}><Trophy size={18}/></button><button type="button" className="plus-btn" aria-label="New chat" onClick={onNewChat}><Plus size={22}/></button>
    </div>
   </div>
   
@@ -205,6 +205,20 @@ function ChatsHome({me,points,pointsByFriend,chats,invites,onOpen,onNewChat,onNo
   </button>})}</div>}
  </div>;
 }
+function FriendsLeaderboard({friends,me,profile,points,onBack,title='Leaderboard',description='Everyone you’ve added, with points from every chat.'}){
+ const rows=[{id:me,name:profile?.display_name||'You',points:Number(points)||0,profile},...friends.filter(f=>f.friend_id!==me).map(f=>({id:f.friend_id,name:f.display_name,points:Number(f.points)||0,profile:{display_name:f.display_name}}))].sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
+ const rank=1+rows.filter(r=>r.points>(Number(points)||0)).length;
+ return <div className="screen supplemental-screen"><div className="room-head"><button className="back-btn" aria-label="Back" onClick={onBack}><ArrowLeft size={24}/></button><h1>{title}</h1></div><p className="screen-subtitle">{description}</p><div className="rank-summary"><small>YOUR RANK</small><h2>You’re #{rank}</h2><p>{Number(points)||0} pts total</p></div><div className="rank-rows">{rows.map(r=><div key={r.id} className={'rank-row '+(r.id===me?'rank-self':'')}><b>{1+rows.filter(x=>x.points>r.points).length}</b><Avatar profile={r.profile} size={40}/><strong>{r.id===me?'You':r.name}</strong><span>{r.points} pts</span></div>)}</div></div>
+}
+function ActivityScreen({chats,invites,busy,onBack,onOpen,onRespond,onMark}){
+ const unread=chats.filter(c=>Number(c.unread_count)>0);
+ const ready=chats.filter(c=>!unread.includes(c)&&(needsDrawing(c)||needsVote(c)));
+ return <div className="screen supplemental-screen"><div className="room-head"><button className="back-btn" aria-label="Back to chats" onClick={onBack}><ArrowLeft size={24}/></button><h1>Activity</h1>{unread.length>0&&<button className="activity-mark" onClick={onMark}>Mark chats read</button>}</div>
+ {invites.length>0&&<><small className="activity-label">INVITATIONS</small>{invites.map(i=><div className="activity-row unread" key={i.circle_id}><Avatar profile={{display_name:i.inviter_name}}/><div><strong>{i.inviter_name} invited you</strong><p>{i.name}</p><div className="invite-actions"><button disabled={busy} className="decline" onClick={()=>onRespond(i,false)}>Decline</button><button disabled={busy} className="accept" onClick={()=>onRespond(i,true)}>Accept</button></div></div></div>)}</>}
+ {unread.length>0&&<><small className="activity-label">UNREAD CHATS</small>{unread.map(c=><button className="activity-row unread" key={c.circle_id} onClick={()=>onOpen(c)}><Avatar profile={{display_name:chatTitle(c)}}/><div><strong>{chatTitle(c)}</strong><p>{c.last_body||'New activity'} · {clock(c.last_at)}</p></div><i/></button>)}</>}
+ {ready.length>0&&<><small className="activity-label">READY FOR YOU</small>{ready.map(c=><button className="activity-row" key={c.circle_id} onClick={()=>onOpen(c)}><span className="activity-symbol">{needsVote(c)?<Heart size={20}/>:<Pencil size={20}/>}</span><div><strong>{needsVote(c)?'Voting is open':'Your doodle is ready'}</strong><p>{chatTitle(c)}</p></div><ChevronRight size={17}/></button>)}</>}
+ {!invites.length&&!unread.length&&!ready.length&&<div className="empty-small"><Bell size={32}/><h3>You're all caught up.</h3><p>New chat invitations and drawing activity will appear here.</p></div>}</div>
+}
 function FriendResult({toast,title,heading,friend,text,primary,onPrimary,secondary,onSecondary,onBack}){
  return <div className="screen add-friend">
   <div className="friend-toast" role="status"><Check size={18}/><span>{toast}</span></div>
@@ -212,7 +226,7 @@ function FriendResult({toast,title,heading,friend,text,primary,onPrimary,seconda
   <div className="friend-added">
    <div className="friend-check" aria-hidden="true"><Check size={44} strokeWidth={3}/></div>
    <h2>{heading}</h2>
-   <div className="friend-card"><span className="friend-avatar" aria-hidden="true">{friend.name[0]}</span><strong>{friend.name}</strong><span className="friend-points">{friend.points} pts</span></div>
+   <div className="friend-card"><span className="friend-avatar" aria-hidden="true"><IllustratedAvatar name={friend.name}/></span><strong>{friend.name}</strong><span className="friend-points">{friend.points} pts</span></div>
    <p>{text}</p>
   </div>
   <div className="add-friend-actions"><Btn onClick={onPrimary}>{primary}</Btn><Btn secondary onClick={onSecondary}>{secondary}</Btn></div>
@@ -269,7 +283,7 @@ function NewChat({friends,startWith,busy,onBack,onAddFriend,onStart}){
   <div className="friend-list">
    <button type="button" className="friend-row" onClick={onAddFriend}><span className="add-icon" aria-hidden="true"><Plus size={20}/></span><strong>Add a friend</strong><ChevronRight className="row-chevron" size={22} aria-hidden="true"/></button>
    {friends.map(f=>{const on=picked.includes(f.friend_id);return <button key={f.friend_id} type="button" className="friend-row" role={kind==='one'?'radio':'checkbox'} aria-checked={on} onClick={()=>toggle(f.friend_id)}>
-    <span className="friend-avatar" aria-hidden="true">{f.display_name[0]}</span><strong>{f.display_name}</strong><span className="friend-points">{Number(f.points)||0} pts</span>
+    <span className="friend-avatar" aria-hidden="true"><IllustratedAvatar name={f.display_name}/></span><strong>{f.display_name}</strong><span className="friend-points">{Number(f.points)||0} pts</span>
     {kind==='one'?<span className={'radio-dot'+(on?' on':'')} aria-hidden="true"/>:<span className={'friend-check-box'+(on?' on':'')} aria-hidden="true">{on&&<Check size={15} strokeWidth={3}/>}</span>}
    </button>})}
    {!friends.length&&<p className="friend-empty">No friends yet. Add one with an invite code.</p>}
@@ -475,7 +489,7 @@ function Doodl() {
  },[group?.id,refreshGroup,board?.round?.id]);
  const switchTab=(name)=>{setScreen(name);setModal('');setError('')};
  const [galleryFromMenu,setGalleryFromMenu]=useState(false);
- const navigateMenu=name=>{if(name==='Gallery'){setGalleryFromMenu(true);switchTab('gallery')}else if(name==='Profile'){switchTab('settings')}else switchTab(name==='Chats'?'home':'settings')};
+ const navigateMenu=name=>{if(name==='Gallery'){setGalleryFromMenu(true);switchTab('gallery')}else if(name==='Profile'){switchTab('profile')}else switchTab(name==='Chats'?'home':'settings')};
  const startChat=async({kind,friendIds,chatName})=>{
    if(busy)return;setBusy(true);
    try{
@@ -620,12 +634,12 @@ function Doodl() {
   
   <main className="live-scroll">
    {screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu}/>}
-   {['home','settings'].includes(screen)&&<div className="menu-back-wrap"><button className="back-btn" aria-label="Back to main menu" onClick={()=>switchTab('menu')}><ArrowLeft size={22}/></button></div>}
+   {['home','settings','profile'].includes(screen)&&<div className="menu-back-wrap"><button className="back-btn" aria-label="Back to main menu" onClick={()=>switchTab('menu')}><ArrowLeft size={22}/></button></div>}
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
    {screen==='newchat'&&<NewChat key={chatWith} friends={friends} startWith={chatWith} onBack={()=>switchTab('home')} onAddFriend={()=>switchTab('addfriend')} busy={busy} onStart={startChat}/>}
    {screen==='friendjoined'&&friendNotices[0]&&<FriendJoined friend={friendNotices[0]} onBack={dismissFriendNotice} onChat={f=>openNewChat(f.id)}/>}
    {screen==='addfriend'&&<AddFriend onBack={()=>switchTab('home')} onAdded={loadFriends} onChat={f=>openNewChat(f.id)} onNotice={alert}/>}
-   {screen==='home'&&(!chatsLoaded?<Waiting message="Opening your chats…"/>:(!chats.length&&!invites.length)?<div className="screen home-screen"><NewPlayerHome onNewChat={()=>openNewChat('')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/></div>:<div className="screen home-screen"><ChatsHome me={user.id} points={myPts} pointsByFriend={friendPts} chats={chats} invites={invites} respondBusy={respondBusy} onOpen={c=>{setGroupId(c.circle_id);setScreen('room')}} onNewChat={()=>openNewChat('')} onNotice={alert} onRespond={respondInvite}/></div>)}
+   {screen==='home'&&(!chatsLoaded?<Waiting message="Opening your chats…"/>:(!chats.length&&!invites.length)?<div className="screen home-screen"><NewPlayerHome onActivity={()=>switchTab('activity')} onRanks={()=>switchTab('friendsrank')} onNewChat={()=>openNewChat('')} onJoin={()=>switchTab('addfriend')} onNotice={alert}/></div>:<div className="screen home-screen"><ChatsHome onActivity={()=>switchTab('activity')} onRanks={()=>{loadFriends();switchTab('friendsrank')}} me={user.id} points={myPts} pointsByFriend={friendPts} chats={chats} invites={invites} respondBusy={respondBusy} onOpen={c=>{setGroupId(c.circle_id);setScreen('room')}} onNewChat={()=>openNewChat('')} onNotice={alert} onRespond={respondInvite}/></div>)}
   {screen==='room'&&group&&(()=>{
    const other=members.find(m=>m.user_id!==user.id),title=group.kind==='duo'?(other?.profile?.display_name||group.name):group.name;
    const stateOf=id=>status.find(s=>s.user_id===id)?.state||'not_started';
@@ -633,7 +647,7 @@ function Doodl() {
    const waitingFriends=members.length<2;
    return <div className="screen room-screen">
    <div className="room-head"><button type="button" className="back-btn" aria-label="Back to chats" onClick={()=>switchTab('home')}><ArrowLeft size={24}/></button>{group.kind==='duo'&&other&&<Avatar profile={other.profile} size={40}/>}<h1>{title}</h1>{group.kind==='duo'&&other&&friendPts[other.user_id]!=null&&<em className="pts-outline">{friendPts[other.user_id]} pts</em>}<button type="button" className="ring-btn room-more" aria-label="Chat options" onClick={()=>setModal('members')}><Ellipsis size={20}/></button></div>
-   <div className="room-pills"><button type="button" onClick={()=>{if(group.kind==='duo'){setDuoRows([]);duoLeaderboard(group.id).then(setDuoRows).catch(handleError);setScreen('duoboard')}else setModal('members')}}><Trophy size={16}/>Leaderboard</button><button type="button" onClick={()=>{setGalleryFromMenu(false);switchTab('gallery')}}><Images size={16}/>Gallery</button>{group.kind==='group'&&<button type="button" onClick={()=>setModal('members')}><UsersRound size={16}/>Members</button>}</div>
+   <div className="room-pills"><button type="button" onClick={()=>{if(group.kind==='duo'){setDuoRows([]);duoLeaderboard(group.id).then(setDuoRows).catch(handleError);setScreen('duoboard')}else switchTab('grouprank')}}><Trophy size={16}/>Leaderboard</button><button type="button" onClick={()=>{setGalleryFromMenu(false);switchTab('gallery')}}><Images size={16}/>Gallery</button>{group.kind==='group'&&<button type="button" onClick={()=>setModal('members')}><UsersRound size={16}/>Members</button>}</div>
    {waitingFriends?<div className="room-card"><h2>Waiting for friends</h2><p>{group.kind==='duo'?'Your friend has not accepted yet.':'Your friends have not accepted yet.'} Today’s doodle starts as soon as someone joins.</p></div>:
    loading&&!board?<Waiting message="Loading today’s doodle…"/>:!board?<div className="room-card"><h2>Couldn’t load today’s doodle</h2><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
    <div className="room-card">
@@ -655,6 +669,9 @@ function Doodl() {
     <form className="message-compose" onSubmit={send}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={800} placeholder={'Message '+title+'…'} aria-label="Message"/><button type="submit" disabled={!message.trim()||sending}>Send</button></form>
    </section>
   </div>})()}
+  {screen==='activity'&&<ActivityScreen chats={chats} invites={invites} busy={respondBusy} onBack={()=>switchTab('home')} onOpen={c=>{setGroupId(c.circle_id);switchTab('room')}} onRespond={respondInvite} onMark={async()=>{try{await Promise.all(chats.filter(c=>c.unread_count>0).map(c=>markChatRead(c.circle_id)));await loadChats()}catch(e){handleError(e)}}}/>}
+  {screen==='friendsrank'&&<FriendsLeaderboard friends={friends} me={user.id} profile={profile} points={myPts} onBack={()=>switchTab('home')}/>}
+  {screen==='grouprank'&&group&&<FriendsLeaderboard title="Leaderboard" description={group.name+' · Points earned in this chat'} friends={members.filter(m=>m.user_id!==user.id).map(m=>({friend_id:m.user_id,display_name:m.profile?.display_name||'Artist',points:scores.find(s=>s.user_id===m.user_id)?.points||0}))} me={user.id} profile={profile} points={scores.find(s=>s.user_id===user.id)?.points||0} onBack={()=>switchTab('room')}/>}
   {screen==='duoboard'&&group&&(()=>{
    const other=members.find(m=>m.user_id!==user.id),rows=[...duoRows].sort((a,b)=>Number(b.chat_points)-Number(a.chat_points));
    const nameOf=id=>id===user.id?'You':people[id]?.display_name||'Friend';
@@ -716,11 +733,12 @@ function Doodl() {
   {history.length>0&&<section className="past-round"><h2>Past rounds</h2><div className="history-list">{history.map(r=><button key={r.id} className="history-row" onClick={()=>openHistory(r)} disabled={historyBusy}><ThemeCover index={r.theme_index}/><span><strong>{titleCase(THEMES[r.theme_index]?.name||'Earlier artwork')}</strong><small>{new Date(r.day+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</small></span><ChevronRight size={18}/></button>)}</div>{historyMore&&<Btn secondary onClick={moreHistory} disabled={historyBusy}>{historyBusy?'Loading…':'Load older rounds'}</Btn>}</section>}
  </>}
  </div>}
- {screen==='settings'&&<div className="screen">
+ {screen==='profile'&&<div className="screen">
     <h1>Profile</h1>
     <div className="profile-card"><div className="profile-picture"><Avatar profile={profile} size={76}/><label className="upload-overlay" htmlFor="avatar-file" aria-label="Upload profile photo"><UploadCloud size={17}/></label><input id="avatar-file" accept="image/jpeg,image/png,image/webp" type="file" disabled={avatarBusy} onChange={changeAvatar}/></div><div><strong>{profile?.display_name||'Artist'}</strong><small>{user.email||'Guest on this device'}</small></div></div>
     <label className="field-label" htmlFor="displayname">DISPLAY NAME</label><input className="field-input" id="displayname" maxLength={32} value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your name"/><Btn onClick={saveProfile} disabled={busy||profileLoading} icon={Check}>Save profile</Btn>
-    <div className="settings-section"><div className="section-heading"><h2>Privacy and account</h2></div>
+   </div>}
+ {screen==='settings'&&<div className="screen supplemental-screen"><h1>Settings</h1><div className="settings-section"><div className="section-heading"><h2>Notifications</h2></div><p className="screen-subtitle">Choose whether to receive daily doodle reminders.</p><Btn secondary icon={Bell} onClick={async()=>{try{await enablePush(user.id,group?.timezone);alert('Notification request completed. Check your browser permissions.')}catch(e){handleError(e)}}}>Manage notifications</Btn></div><div className="settings-section"><div className="section-heading"><h2>Privacy and account</h2></div>
      <div className="setting-item"><Shield size={19}/><div><strong>Private circles</strong><small>Your content is only available to members of your circles.</small></div></div>
      
      <div className="guest-device-note"><LockKeyhole size={18}/><p>This browser remembers your guest profile. Clearing browser data loses your original player. Joining with a code from another browser creates a separate player.</p></div>
