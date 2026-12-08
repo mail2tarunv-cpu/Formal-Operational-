@@ -101,3 +101,14 @@ test('1-on-1 leaderboard is member-only and shows chat and total points',()=>{
  assert.ok(m.includes('is_circle_member(p_circle_id)')&&m.includes('chat_points')&&m.includes('total_points'));
  assert.ok(read('src/lib/data.js').includes("rpc('duo_leaderboard'"));
 });
+
+test('every page load starts the real onboarding at chapter one, without a demo route',()=>{
+ const app=read('src/App.jsx');
+ assert.ok(app.includes('const[tutorialDone,setTutorialDone]=useState(false)'));
+ assert.ok(app.includes('const [page,setPage]=useState(0)'));
+ assert.ok(app.includes('if(!tutorialDone||replaying)'));
+ assert.ok(!app.includes('doodl-tutorial-v2'));
+ assert.ok(!app.includes('doodl-chapter-'));
+ assert.ok(!app.includes('function DemoStudio'));
+ assert.ok(app.includes('export default Doodl;'));
+});
