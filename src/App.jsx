@@ -24,6 +24,7 @@ const IconBtn=({icon:Icon,label,onClick,active=false})=><button type="button" cl
 import brandLogo from '../logo.png';
 import avatarSheet from '../avatars.png';
 import drawingArtist from '../artist.png';
+import emptyChatArt from '../Cobalt Blue Kids Drawing Together.png';
 const avatarIndex=(key='Artist')=>Array.from(String(key)).reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,0)%4;
 const IllustratedAvatar=({name='Artist'})=>{const i=avatarIndex(name);return <span aria-hidden="true" className="illustrated-avatar" style={{backgroundImage:'url('+avatarSheet+')',backgroundPosition:(i%2?'100%':'0%')+' '+(i>=2?'100%':'0%')}}/>};
 const Avatar=({profile,size=42})=><span className="real-avatar" style={{width:size,height:size}} title={profile?.display_name||'Artist'}>{profile?.avatar_url?<img src={profile.avatar_url} alt={profile.display_name+' photo'}/>:<IllustratedAvatar name={profile?.display_name}/>}</span>;
@@ -102,7 +103,7 @@ function NewPlayerHome({onNewChat,onJoin,onNotice}){
     <button type="button" className="plus-btn" aria-label="New chat" onClick={onNewChat}><Plus size={22}/></button>
    </div>
   </div>
-  <div className="chats-empty-text"><img className="brand-empty-artist" src={drawingArtist} alt="" /><h2>No chats yet</h2><p>Add a friend with an invite code to start your first daily doodle together.</p></div>
+  <div className="chats-empty-text"><img className="brand-empty-artist" src={emptyChatArt} alt="" /><h2>No chats yet</h2><p>Add a friend with an invite code to start your first daily doodle together.</p></div>
   <div className="how-it-works"><small>HOW IT WORKS</small>{steps.map((t,i)=><div key={t}><span>{i+1}</span><p>{t}</p></div>)}</div>
   <div className="chats-empty-actions">
    <Btn onClick={onJoin}>Add a friend with a code</Btn>
