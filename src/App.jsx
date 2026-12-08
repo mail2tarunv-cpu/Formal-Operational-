@@ -74,6 +74,28 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
   </svg>
  </div>
 </main>}
+const tutorialPages=[
+ {title:'Find your people.',body:'Add friends using their private invite codes. Start a chat with one friend or a group of up to four.',note:'01 — Connect'},
+ {title:'A little doodle every day.',body:'Each day, you and your friends get a shared theme and your own part to draw. You have ten minutes, and you can pause whenever you need.',note:'02 — Draw'},
+ {title:'See what you made together.',body:'Explore your friends’ doodles, leave reactions and comments, and vote in group rounds. Revisit your shared creations in the gallery.',note:'03 — Share'}
+];
+function NotebookTutorial({onFinish}){
+ const [page,setPage]=useState(0),[direction,setDirection]=useState(1);
+ const item=tutorialPages[page];
+ const move=delta=>{setDirection(delta);setPage(p=>Math.max(0,Math.min(tutorialPages.length-1,p+delta)))};
+ return <main className="live-app tutorial-book" aria-label="Doodl Connect tutorial">
+  <header className="tutorial-heading"><small>DOODL CONNECT</small><h1>How to doodl</h1><p>{page+1} of 3 pages</p></header>
+  <div className="notebook-stage">
+   <div className="notebook-back" aria-hidden="true"/>
+   <div key={page} className={'notebook-spread '+(direction<0?'turn-back':'turn-next')}>
+    <section className="notebook-page notebook-left"><span className="notebook-page-number">{String(page+1).padStart(2,'0')}</span><div className="notebook-art-space" aria-hidden="true"/></section>
+    <section className="notebook-page notebook-right"><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p><span className="notebook-footnote">doodl together.</span></section>
+   </div>
+  </div>
+  <footer className="tutorial-controls"><button className="tutorial-arrow" onClick={()=>move(-1)} disabled={page===0} aria-label="Previous page"><ArrowLeft size={22}/></button><div className="tutorial-dots" aria-label={'Page '+(page+1)+' of 3'}>{tutorialPages.map((_,i)=><span key={i} className={i===page?'active':''}/>)}</div><button className="tutorial-arrow" onClick={()=>page===2?onFinish():move(1)} aria-label={page===2?'Finish tutorial':'Next page'}>{page===2?<Check size={23}/>:<ArrowRight size={22}/>}</button></footer>
+  <span className="tutorial-next-label">{page===2?'Let’s doodl':'Turn the page'}</span>
+ </main>
+}
 function IllustratedMenu({onNavigate}){return <div className="editorial-menu"><nav aria-label="Main navigation">{['Chats','Gallery','Profile','Settings'].map((name,i)=><button key={name} onClick={()=>onNavigate(name)}>{name}{i<3?',':''}</button>)}</nav><img src={drawingArtist} alt="" className="menu-artist"/></div>}
 function EditorialPrompt({theme,prompt,onBack,onStart}){return <section className="editorial-prompt"><button className="back-btn" aria-label="Back to chat" onClick={onBack}><ArrowLeft size={22}/></button><span className="prompt-creature" aria-hidden="true"><Sparkles size={42} strokeWidth={1.2}/></span><small>PROMPT</small><p>Imagine {titleCase(theme?.name||'today’s world')}. Your part is {String(prompt.label||'your drawing').toLowerCase()}. {prompt.description||'What would it look like in your own imagination?'}</p><img src={drawingArtist} alt="" className="prompt-artist"/><Btn onClick={onStart}>Start doodle</Btn></section>}
 function NotificationPrompt({busy,onAllow,onSkip}){
@@ -296,6 +318,8 @@ function Doodl() {
  const[user,setUser]=useState(undefined),[profile,setProfile]=useState(null);
  const[guestError,setGuestError]=useState('');
  const[splashDone,setSplashDone]=useState(false);
+ const[tutorialDone,setTutorialDone]=useState(()=>{try{return localStorage.getItem('doodl-tutorial-v1')==='done'}catch{return false}});
+ const finishTutorial=()=>{try{localStorage.setItem('doodl-tutorial-v1','done')}catch{}setTutorialDone(true)};
  const[notifyDone,setNotifyDone]=useState(false),[notifyBusy,setNotifyBusy]=useState(false);
  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),2000);return()=>clearTimeout(t)},[]);
  const[groups,setGroups]=useState([]),[groupId,setGroupId]=useState('');
@@ -555,6 +579,7 @@ function Doodl() {
   catch(e){handleError(e)}
  };
  if(!splashDone)return <AppLoad/>;
+ if(!tutorialDone)return <NotebookTutorial onFinish={finishTutorial}/>;
  if(!notifyDone){
   const finish=()=>setNotifyDone(true);
   const allow=async()=>{
