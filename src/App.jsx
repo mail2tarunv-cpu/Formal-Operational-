@@ -14,7 +14,7 @@ import {supabase,backendConfigured,groupDate,THEMES,explainError,check,signedAva
 import {
  readProfile,updateProfile,allProfiles,uploadAvatar,readCircles,createCircle,joinCircle,leaveCircle,
  getMembers,loadRound,getPreviousRound,submitDrawing,castVote,approveSharing,leaderboard,listMessages,sendMessage,
- listComments,postComment,reportContent,blockUser,watchCircle,startDrawingSession,startQuickRound,canExportRound,listRoundHistory,getRoundDetails,listRoundVotes,listBlocks,unblockUser,
+ listComments,postComment,reportContent,blockUser,watchCircle,startDrawingSession,startQuickRound,canExportRound,listRoundHistory,listRoundMonth,getRoundDetails,listRoundVotes,listBlocks,unblockUser,
  myFriendCode,addFriendByCode,listFriends,pendingFriendNotices,markFriendNoticeSeen,watchFriendships,
  listChats,listChatInvites,createChat,respondChatInvite,markChatRead,chatRoundStatus,watchChatInvites,myPoints,pauseDrawingSession,resumeDrawingSession,toggleReaction,listReactions,duoLeaderboard
 } from './lib/data.js';
@@ -163,6 +163,39 @@ function NotificationPrompt({busy,onAllow,onSkip}){
   </div>
  </main>;
 }
+const monthStart=(year,month)=>new Date(Date.UTC(year,month,1)).toISOString().slice(0,10);
+const monthLabel=date=>date.toLocaleDateString(undefined,{month:'long',year:'numeric',timeZone:'UTC'});
+function MonthArtwork({round,large=false}){
+ const items=round.submissions;
+ return <div className={'month-artwork '+(large?'month-artwork-large ':'')+'month-artwork-count-'+Math.min(items.length,5)} aria-label={'Combined artwork by '+items.length+' artists'}>{items.map(s=><img key={s.id} src={s.url} alt={large?'Contributing drawing':''} loading={large?'eager':'lazy'}/>)}</div>
+}
+function ChatMonth({group,today,onBack,blocked=[]}){
+ const [month,setMonth]=useState(()=>new Date(Date.UTC(Number(today.slice(0,4)),Number(today.slice(5,7))-1,1)));
+ const [result,setResult]=useState({key:'',rounds:[],failed:false}),[selected,setSelected]=useState(null),[retry,setRetry]=useState(0);
+ const start=monthStart(month.getUTCFullYear(),month.getUTCMonth()),end=monthStart(month.getUTCFullYear(),month.getUTCMonth()+1);
+ const max=today.slice(0,7)+'-01',key=group.id+':'+start+':'+today+':'+blocked.join(',');
+ useEffect(()=>{let cancelled=false;setSelected(null);setResult({key:'',rounds:[],failed:false});
+ (async()=>{try{const rows=await listRoundMonth(group.id,start,end);const completed=[];let failed=false;
+ // Fetch in small batches; the existing detail API enforces the revealed-round gate.
+ for(let i=0;i<rows.length&&!cancelled;i+=4){await Promise.all(rows.slice(i,i+4).filter(r=>r.day<=today).map(async r=>{try{const detail=await getRoundDetails(r.id);const visible=detail.submissions.filter(s=>!blocked.includes(s.user_id));if(visible.length&&visible.every(s=>s.url))completed.push({...detail,submissions:visible});else if(visible.length)failed=true}catch(e){if(!String(e.message).includes('has not been revealed'))failed=true}}))}
+ if(!cancelled)setResult({key,rounds:completed.sort((a,b)=>a.day.localeCompare(b.day)),failed});
+ }catch{if(!cancelled)setResult({key,rounds:[],failed:true})}})();return()=>{cancelled=true};
+ },[key,retry]);
+ const loading=result.key!==key,rounds=loading?[]:result.rounds,byDay=new Map(rounds.map(r=>[r.day,r]));
+ const total=new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+1,0)).getUTCDate();
+ const first=(month.getUTCDay()+6)%7;
+ const step=delta=>{setSelected(null);setMonth(new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+delta,1)))};
+ const active=selected&&rounds.find(r=>r.id===selected);
+ return <section className="screen chat-month-screen">
+ <header className="month-screen-nav"><button type="button" className="back-btn" aria-label={active?'Back to month':'Back to chat'} onClick={()=>active?setSelected(null):onBack()}><ChevronRight className="nav-back-chevron" size={24}/></button><h1>{active?'Made together':'Monthly doodles'}</h1><span/></header>
+ {active?<div className="month-full-art"><p>{new Date(active.day+'T12:00:00Z').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'})}</p><h2>{titleCase(THEMES[active.theme_index]?.name||'Your shared doodle')}</h2><MonthArtwork round={active} large/><small>Made by {active.submissions.length} {active.submissions.length===1?'artist':'artists'} in this chat.</small></div>:<>
+ <div className="month-selector"><button type="button" aria-label="Previous month" onClick={()=>step(-1)}><ChevronRight className="nav-back-chevron" size={22}/></button><h2>{monthLabel(month)}</h2><button type="button" aria-label="Next month" disabled={start>=max} onClick={()=>step(1)}><ChevronRight size={22}/></button></div>
+ <div className="month-calendar"><div className="month-weekdays">{['M','T','W','T','F','S','S'].map((d,i)=><span key={i}>{d}</span>)}</div><div className="month-grid">{Array.from({length:first},(_,i)=><span key={'blank'+i} className="month-blank" aria-hidden="true"/>)}{Array.from({length:total},(_,i)=>{const day=i+1,date=start.slice(0,8)+String(day).padStart(2,'0'),round=byDay.get(date);return round?<button type="button" className="month-day has-art" key={date} aria-label={'View artwork for '+date} onClick={()=>setSelected(round.id)}><MonthArtwork round={round}/><span className="month-day-number">{day}</span></button>:<div key={date} className={'month-day no-art '+(date===today?'today':'')} aria-label={date+': '+(loading?'Loading artwork':'No revealed artwork')}><span className="month-dot"/><span className="month-day-number">{day}</span></div>})}</div></div>
+ <div className="month-footer" aria-live="polite">{loading?'Loading your month…':result.failed?<><p>Some artwork could not load.</p><button className="text-button" onClick={()=>setRetry(n=>n+1)}>Try again</button></>:rounds.length?<p>{rounds.length} {rounds.length===1?'day':'days'} of doodling together</p>:<p>Your finished doodles will fill these days.</p>}</div>
+ </>}
+ </section>
+}
+
 function EmptyGallery({onCreate,hasChat=false,ready=false,waiting=false,past=false}){
  const title=waiting?'Good things take a little time.':past?'Nothing on this page yet.':'Every masterpiece starts with a doodle.';
  const message=waiting?'Your shared artwork will appear here when the round is revealed.':past?'There are no drawings in this round. Find your next doodle in Chats.':hasChat?'Make something with your friends. Your finished drawings will find a home here.':'Start a chat with a friend and make something together. Your finished doodles will appear here.';
@@ -725,6 +758,7 @@ function Doodl() {
    const waitingFriends=members.length<2;
    return <div className="screen room-screen">
    <div className="room-head"><button type="button" className="back-btn" aria-label="Back to chats" onClick={()=>switchTab('home')}><ArrowLeft size={24}/></button>{group.kind==='duo'&&other&&<Avatar profile={other.profile} size={40}/>}<h1>{title}</h1>{group.kind==='duo'&&other&&friendPts[other.user_id]!=null&&<em className="pts-outline">{friendPts[other.user_id]} pts</em>}<button type="button" className="ring-btn room-more" aria-label="Chat options" onClick={()=>setModal('members')}><Ellipsis size={20}/></button></div>
+   <button type="button" className="chat-month-link" onClick={()=>switchTab('month')} aria-label="Open monthly doodle calendar"><CalendarDays size={17}/><span>{monthLabel(new Date(Date.UTC(Number(groupDate(group.timezone,now).year),Number(groupDate(group.timezone,now).month)-1,1)))}</span><ChevronRight size={16}/></button>
    <div className="room-pills"><button type="button" onClick={()=>{if(group.kind==='duo'){setDuoRows([]);duoLeaderboard(group.id).then(setDuoRows).catch(handleError);setScreen('duoboard')}else switchTab('grouprank')}}><Trophy size={16}/>Leaderboard</button><button type="button" onClick={()=>{setGalleryFromMenu(false);switchTab('gallery')}}><Images size={16}/>Gallery</button>{group.kind==='group'&&<button type="button" onClick={()=>setModal('members')}><UsersRound size={16}/>Members</button>}</div>
    {waitingFriends?<div className="room-card"><h2>Waiting for friends</h2><p>{group.kind==='duo'?'Your friend has not accepted yet.':'Your friends have not accepted yet.'} Today’s doodle starts as soon as someone joins.</p></div>:
    loading&&!board?<Waiting message="Loading today’s doodle…"/>:!board?<div className="room-card"><h2>Couldn’t load today’s doodle</h2><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
@@ -747,6 +781,7 @@ function Doodl() {
     <form className="message-compose" onSubmit={send}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={800} placeholder={'Message '+title+'…'} aria-label="Message"/><button type="submit" disabled={!message.trim()||sending}>Send</button></form>
    </section>
   </div>})()}
+  {screen==='month'&&group&&<ChatMonth key={group.id} group={group} today={(()=>{const d=groupDate(group.timezone,now);return d.year+'-'+d.month+'-'+d.day})()} blocked={blocked} onBack={()=>switchTab('room')}/>}
   {screen==='activity'&&<ActivityScreen chats={chats} invites={invites} busy={respondBusy} onBack={()=>switchTab(activityReturn)} onOpen={c=>{setGroupId(c.circle_id);switchTab('room')}} onRespond={respondInvite} onMark={async()=>{try{await Promise.all(chats.filter(c=>c.unread_count>0).map(c=>markChatRead(c.circle_id)));await loadChats()}catch(e){handleError(e)}}}/>}
   {screen==='friendsrank'&&<FriendsLeaderboard friends={friends} me={user.id} profile={profile} points={myPts} onBack={()=>switchTab('home')}/>}
   {screen==='grouprank'&&group&&<FriendsLeaderboard title="Leaderboard" description={group.name+' · Points earned in this chat'} friends={members.filter(m=>m.user_id!==user.id).map(m=>({friend_id:m.user_id,display_name:m.profile?.display_name||'Artist',points:scores.find(s=>s.user_id===m.user_id)?.points||0}))} me={user.id} profile={profile} points={scores.find(s=>s.user_id===user.id)?.points||0} onBack={()=>switchTab('room')}/>}
