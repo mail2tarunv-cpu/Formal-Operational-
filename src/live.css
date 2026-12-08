@@ -971,3 +971,32 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @keyframes practice-art-in{from{opacity:0;transform:scale(.92) translateY(12px)}to{opacity:1;transform:none}}
 @keyframes book-close{from{transform:none;opacity:1}to{transform:perspective(900px) rotateY(-65deg) scale(.8);opacity:0}}
 @media(prefers-reduced-motion:reduce){.practice-reveal,.practice-reveal img,.book-closing .notebook-stage{animation:none}}
+
+/* Refined cobalt: supplemental wireframe screens */
+.supplemental-screen{display:flex;flex-direction:column;gap:14px;padding:24px}
+.supplemental-screen h1{color:#2843AA;font-size:27px;letter-spacing:-.7px;margin:0}
+.supplemental-screen .room-head{margin:0;gap:10px}
+.supplemental-screen .screen-subtitle{margin:0;color:#666;font-size:14px;line-height:1.5}
+.rank-summary{background:#2843AA;color:white;border-radius:18px;padding:20px;display:grid;gap:6px}
+.rank-summary small{color:#e2e8ff;font-size:11px;letter-spacing:.08em}
+.rank-summary h2{color:white;font-size:30px;margin:0;letter-spacing:-.9px}
+.rank-summary p{margin:0;color:#e2e8ff;font-size:13px}
+.rank-rows{display:grid;gap:10px}
+.rank-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #dedfe5;border-radius:14px;min-height:64px;color:#242424}
+.rank-row:first-child{background:#eef1fa;border-color:#eef1fa}
+.rank-row.rank-self{border:2px solid #2843AA}
+.rank-row>b{min-width:16px;color:#666;font-size:17px}
+.rank-row>strong{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
+.rank-row>span:last-child{font-size:14px;font-weight:700;white-space:nowrap;color:#2843AA}
+.activity-mark{margin-left:auto;color:#2843AA;font-size:12px;font-weight:600;white-space:nowrap}
+.activity-label{color:#666;font-size:11px;letter-spacing:.07em;margin-top:8px}
+.activity-row{display:flex;align-items:center;gap:12px;border:1px solid #dedfe5;border-radius:14px;padding:12px;width:100%;text-align:left;color:#242424;background:white}
+.activity-row.unread{background:#eef1fa;border-color:#eef1fa}
+.activity-row>div{flex:1;min-width:0}
+.activity-row strong{font-size:14px;line-height:1.4}
+.activity-row p{color:#666;font-size:12px;line-height:1.45;margin:3px 0;overflow-wrap:anywhere}
+.activity-row>i{width:7px;height:7px;border-radius:50%;background:#2843AA;flex:none}
+.activity-row>svg{color:#2843AA;flex:none}
+.activity-symbol{width:40px;height:40px;border-radius:12px;background:#eef1fa;color:#2843AA;display:grid;place-items:center;flex:none}
+.activity-row .invite-actions{display:flex;gap:8px;margin-top:8px}
+.friend-avatar{overflow:hidden;padding:0}
