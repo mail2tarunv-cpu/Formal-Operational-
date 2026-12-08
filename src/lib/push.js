@@ -1,3 +1,4 @@
+import { TEST_MODE, qaCall } from './qaData.js';
 import {supabase} from './client.js';
 
 function decodeKey(base64) {
@@ -6,6 +7,7 @@ function decodeKey(base64) {
  return Uint8Array.from(raw,c=>c.charCodeAt(0));
 }
 export async function enablePush(userId,timezone) {
+ if(TEST_MODE)return qaCall('enablePush',[]);
  const key=import.meta.env.VITE_VAPID_PUBLIC_KEY;
  if(!key)throw new Error('Push server has not been configured yet.');
  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))
@@ -25,6 +27,7 @@ export async function enablePush(userId,timezone) {
  return true;
 }
 export async function disablePush(userId){
+ if(TEST_MODE)return qaCall('disablePush',[]);
  const reg=await navigator.serviceWorker.getRegistration('/');
  const sub=await reg?.pushManager.getSubscription();
  if(!sub)return;
