@@ -90,7 +90,9 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
  const save=async()=>{if(busy||name.trim().length<2)return;setBusy(true);setProblem('');try{await onSave(name.trim(),avatar,avatarTouched);move(1)}catch(e){setProblem(explainError(e))}finally{setBusy(false)}};
  const add=async()=>{if(busy||friend.length!==4||'DOOD-'+friend===code)return;setBusy(true);try{const f=await addFriendByCode('DOOD-'+friend);setNotice((f.display_name||'Friend')+' added.');setFriend('');onAdded?.()}catch(e){setNotice(explainError(e))}finally{setBusy(false)}};
  const complete=async(allow)=>{if(busy||closing)return;setBusy(true);try{if(allow)await onNotify()}catch{}finally{setBusy(false);setClosing(true)}};
- useEffect(()=>{if(!closing)return;const t=setTimeout(onFinish,reducedMotion()?0:650);return()=>clearTimeout(t)},[closing]);
+ const finishRef=useRef(onFinish),finishedRef=useRef(false);finishRef.current=onFinish;
+ const finishClosing=()=>{if(finishedRef.current)return;finishedRef.current=true;finishRef.current()};
+ useEffect(()=>{if(!closing)return;const t=setTimeout(finishClosing,reducedMotion()?0:1650);return()=>clearTimeout(t)},[closing]);
  const next=()=>{if(page===0)save();else if(page<3)move(1);else complete(false)};
 
  const lock=useRef(false),timer=useRef(null),target=useRef(0);
@@ -110,12 +112,13 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
  if(mode==='reveal')return <main className="live-app practice-reveal"><h1>Look what you made!</h1><p>You drew the sky. The buildings were already there.</p><img src={art} alt="Your completed practice city"/><Btn onClick={()=>{setMode('book');move(1)}}>Continue</Btn></main>;
  return <main className={"live-app tutorial-book onboarding-book "+(closing?"book-closing":"")} aria-label="Doodl Connect tutorial">
   <header className="tutorial-heading"><svg viewBox="0 0 451 244" className="tutorial-wordmark" role="img" aria-label="Doodl Connect"><defs><filter id="notebook-white-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1.19 0 0 0 1.19"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><image href={brandLogo} width="451" height="244" filter="url(#notebook-white-ink)"/></svg><h1>Your doodl notebook</h1><p aria-live="polite">{page+1} of 4 chapters</p></header>
-  <div className="notebook-stage">
+  <div className="notebook-stage" onAnimationEnd={e=>{if(closing&&e.target===e.currentTarget&&e.animationName==='notebook-exit-frame')finishClosing()}}>
    <div className="notebook-back" aria-hidden="true"/>
    <div className="notebook-spread notebook-fixed">
     {sheet(turn&&!forward?turn.to:page,'left')}
     {sheet(turn&&forward?turn.to:page,'right')}
     <div className="notebook-spine" aria-hidden="true"/>
+    {closing&&<div className="notebook-closing-cover" aria-hidden="true"><div className="notebook-close-inside">{sheet(page,'left')}</div><div className="notebook-close-outside"><span className="notebook-cover-binding"/><svg viewBox="0 0 451 244" className="notebook-cover-logo"><image href={brandLogo} width="451" height="244" filter="url(#notebook-white-ink)"/></svg><span className="notebook-cover-rule"/></div></div>}
     {turn&&<><div className={'notebook-cast-shadow '+(forward?'forward':'backward')} aria-hidden="true"/><div className={'notebook-leaf '+(forward?'forward':'backward')} onAnimationEnd={e=>{if(e.target===e.currentTarget)finishTurn()}} aria-hidden="true">
      <div className="notebook-face front">{sheet(turn.from,forward?'right':'left')}</div>
      <div className="notebook-face reverse">{sheet(turn.to,forward?'left':'right')}</div>
@@ -471,7 +474,7 @@ function Doodl() {
  const[guestError,setGuestError]=useState('');
  const[splashDone,setSplashDone]=useState(false);
  const[tutorialDone,setTutorialDone]=useState(false);
- const finishTutorial=()=>{setTutorialDone(true);setNotifyDone(true);if(replaying){setReplaying(false);setScreen('settings')}else setScreen('menu')};
+ const finishTutorial=()=>{setTutorialDone(true);setNotifyDone(true);setReplaying(false);setScreen('menu')};
  useEffect(()=>{const url=new URL(window.location.href);if(url.searchParams.has('demo')||url.searchParams.has('tutorial')){url.searchParams.delete('demo');url.searchParams.delete('tutorial');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash)}},[]);
  const[notifyDone,setNotifyDone]=useState(tutorialDone),[notifyBusy,setNotifyBusy]=useState(false);
  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),2000);return()=>clearTimeout(t)},[]);
