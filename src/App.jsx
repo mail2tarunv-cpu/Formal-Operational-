@@ -77,8 +77,9 @@ function CharacterPicker({value,currentUrl,onChange}){
 }
 function PinnedChallenge({index,summary,children}){
  const [expanded,setExpanded]=useState(false),panelId=React.useId();
+ const toggle=e=>{if(!expanded){const scroller=e.currentTarget.closest('.room-conversation-scroll');if(scroller)scroller.scrollTop=0}setExpanded(v=>!v)};
  return <section className={'pinned-challenge '+(expanded?'is-expanded':'')} aria-label="Today's doodle">
-  <button type="button" className="pinned-challenge-toggle" aria-expanded={expanded} aria-controls={panelId} onClick={()=>setExpanded(v=>!v)}>
+  <button type="button" className="pinned-challenge-toggle" aria-expanded={expanded} aria-controls={panelId} onClick={toggle}>
    <span className="pinned-challenge-picture" aria-hidden="true"><ThemeCover index={index} alt=""/></span>
    <span className="pinned-challenge-copy"><span className="pinned-challenge-kicker">TODAY’S DOODLE</span><strong>{challengeTitle(index)}</strong><small>{summary}</small></span>
    <span className="pinned-challenge-chevron" aria-hidden="true"><ChevronDown size={20}/></span>
@@ -744,7 +745,7 @@ function Doodl() {
   finally{if(!silent&&activeGroupRef.current===requested)setLoading(false)}
  },[group?.id,group?.player_count,user?.id,history.length>24]);
  useEffect(()=>{setBoard(null);setMembers([]);setChat([]);setScores([]);setPrevious(null);setHistory([]);setHistoryMore(false);setRoundVotes([]);activeDrawingRef.current=null;setSelectedDrawing(null);setComments([]);setMessage('');setComment('')},[groupId]);
- useEffect(()=>{const el=chatScroll.current;if(screen==='room'&&el)el.scrollTop=el.scrollHeight;},[chat.length,screen,group?.id,board?.round?.id]);
+ useEffect(()=>{const el=chatScroll.current;if(screen==='room'&&el&&!el.querySelector('.pinned-challenge.is-expanded'))el.scrollTop=el.scrollHeight;},[chat.length,screen,group?.id,board?.round?.id]);
  useEffect(()=>{
   if(!group)return;
   refreshGroup();
@@ -914,11 +915,12 @@ function Doodl() {
    const waitingFriends=members.length<2||(isUnderwater&&members.length<group.player_count);
    return <div className="screen room-screen compact-chat-room">
    <div className="room-head"><button type="button" className="back-btn" aria-label="Back to chats" onClick={()=>switchTab('home')}><ArrowLeft size={24}/></button>{group.kind==='duo'&&other&&<Avatar profile={other.profile} size={40}/>}<h1>{title}</h1>{group.sample&&<span className="sample-tag">Sample</span>}{group.kind==='duo'&&other&&friendPts[other.user_id]!=null&&<em className="pts-outline">{friendPts[other.user_id]} pts</em>}<button type="button" className="ring-btn room-more" aria-label="Chat options" onClick={()=>setModal('members')}><Ellipsis size={20}/></button></div>
+   <section className="room-chat">
+    <div className="room-conversation-scroll" ref={chatScroll}>
    <PinnedChallenge key={group.id+':'+(board?.round?.id||'pending')} index={board?.round?.theme_index??(group.playtest_underwater?UNDERWATER_INDEX:undefined)} summary={challengeStatus({waiting:waitingFriends,loading:loading&&!board,available:!!board,phase,submitted:!!mySubmission,voted:!!board?.myVote,done:board?.submissions.length||0,total:group.player_count})}>
    {waitingFriends?<div className="room-card"><h2>Waiting for friends</h2><p>{group.kind==='duo'?'Your friend has not accepted yet.':'Your friends have not accepted yet.'} {isUnderwater?'The round starts when everyone joins.':'Today’s doodle starts as soon as someone joins.'}</p></div>:
    loading&&!board?<Waiting message="Loading today’s doodle…"/>:!board?<div className="room-card"><h2>Couldn’t load today’s doodle</h2><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
    <div className="room-card">
-    <p className="room-theme">Today’s theme: <strong>{titleCase(theme.name)}</strong></p>
     <small>Your part to draw</small><h2>{prompt.label}</h2>{phase==='drawing'&&prompt.description&&<p className="pinned-prompt-description">{prompt.description}</p>}
     <div className="room-chips">{phase==='drawing'?<><span>10 min · pause any time</span><span>{isUnderwater?'Reveal after everyone votes':board.round.quick_started_at?'Quick round':'Open until 7 PM'}</span></>:phase==='voting'?<><span>All doodles submitted</span><span>{isUnderwater?'Reveal after everyone votes':'Voting until 7 AM'}</span></>:phase==='revealed'?(group.kind==='duo'?<><span>All doodles submitted</span><span>+10 pts each</span></>:<span>Results are in</span>):<span>Opens at 7 AM</span>}</div>
     <small className="room-space">Everyone’s drawing space · tap to view</small>
@@ -931,8 +933,8 @@ function Doodl() {
    
    </>}
    </PinnedChallenge>
-   <section className="room-chat">
-    <div className="messages-scroll" ref={chatScroll}>{chat.length===0?<p className="room-note">No messages yet. Say hi!</p>:chat.map(m=>m.kind==='system'?<div className="message system" key={m.id}><p><b>Doodl Connect</b>{m.body}</p></div>:<div className={'message '+(m.user_id===user.id?'mine':'')} key={m.id}>{m.user_id!==user.id&&<Avatar profile={people[m.user_id]} size={28}/>}<div><p>{m.body}</p><div className="message-meta"><time>{new Date(m.created_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>{m.user_id!==user.id&&<button type="button" aria-label="Report message" onClick={()=>{setReportTarget(m.id);setReportReason('');setModal('report-message')}}><Flag size={14}/></button>}</div></div></div>)}<div ref={chatEnd}/></div>
+    <div className="messages-scroll">{chat.length===0?<p className="room-note">No messages yet. Say hi!</p>:chat.map(m=>m.kind==='system'?<div className="message system" key={m.id}><p><b>Doodl Connect</b>{m.body}</p></div>:<div className={'message '+(m.user_id===user.id?'mine':'')} key={m.id}>{m.user_id!==user.id&&<Avatar profile={people[m.user_id]} size={28}/>}<div><p>{m.body}</p><div className="message-meta"><time>{new Date(m.created_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>{m.user_id!==user.id&&<button type="button" aria-label="Report message" onClick={()=>{setReportTarget(m.id);setReportReason('');setModal('report-message')}}><Flag size={14}/></button>}</div></div></div>)}<div ref={chatEnd}/></div>
+    </div>
     <form className="message-compose" onSubmit={send}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={800} placeholder={'Message '+title+'…'} aria-label="Message"/><button type="submit" aria-label="Send message" disabled={!message.trim()||sending}><Send size={19}/></button></form>
    </section>
   </div>})()}
