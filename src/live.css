@@ -1619,3 +1619,43 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(max-width:350px){.deck-logo{width:62px}.deck-icon{width:44px;min-width:44px}.deck-topbar{gap:4px}.deck-prompt .deck-narrative{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.deck-prompt .deck-narrative{animation:none}}
 .doodl-reduced-motion .deck-prompt .deck-narrative{animation:none}
+
+/* Gallery — soft, staggered archive cards inspired by the supplied reference. */
+.live-scroll:has(.gallery-masonry-screen){background:#f3f2f6}
+.screen.gallery-masonry-screen{min-height:100%;padding:8px 14px 98px;background:#f3f2f6;box-sizing:border-box;position:relative}
+.masonry-nav{position:sticky;top:0;z-index:10;min-height:56px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;background:#f3f2f6}
+.masonry-nav h1{font:600 19px/1.2 var(--font-display);color:#242424;margin:0;text-align:center;letter-spacing:-.03em}
+.masonry-icon{width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#242424;border:1px solid #e8e7eb;box-shadow:0 2px 6px #24242406}
+.masonry-sort{display:flex;gap:8px;padding:8px 0}
+.masonry-sort button{min-height:44px;padding:8px 14px;border:1px solid #e0dfe5;border-radius:22px;background:#fff;font-size:13px;color:#242424}
+.masonry-sort button[aria-pressed=true]{background:#2843AA;color:white}
+.masonry-current{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:8px 16px;margin:6px 0 12px;border-radius:22px;background:white;color:#2843AA;font-size:14px;font-weight:600}
+.masonry-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px;margin:8px 0 20px}
+.masonry-column{display:flex;flex-direction:column;gap:14px;min-width:0}
+.masonry-column:nth-child(2){padding-top:52px}
+.masonry-card{display:flex;flex-direction:column;gap:12px;width:100%;text-align:left;background:#fff;color:#171719;border:1px solid #e5e4e9;border-radius:32px;padding:18px 12px 12px;box-shadow:0 3px 8px #24242405;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1);min-width:0}
+.masonry-card:active{transform:scale(.97)}
+.masonry-copy{padding:0 4px;display:flex;flex-direction:column;gap:5px}
+.masonry-copy small{color:#77767e;font:500 12px/1.25 var(--font-interface)}
+.masonry-copy h2{color:#171719;font:700 clamp(19px,5.4vw,23px)/1.08 var(--font-display);letter-spacing:-.055em;margin:0;overflow-wrap:anywhere}
+.masonry-copy p{color:#77767e;font:400 12px/1.35 var(--font-interface);margin:0;overflow-wrap:anywhere}
+.masonry-image{width:100%;aspect-ratio:1;overflow:hidden;border-radius:22px;background:#fffdf8}
+.masonry-image .month-artwork{width:100%;height:100%;border:0}
+.masonry-style-1 .masonry-image{aspect-ratio:.86}
+.masonry-style-2 .masonry-image{aspect-ratio:1.16}
+.masonry-detail{display:flex;flex-direction:column;gap:14px;padding:24px 4px}
+.masonry-detail small{font-size:13px;color:#666}
+.masonry-detail h2{font:600 29px/1.15 var(--font-display);letter-spacing:-.04em;margin:0;color:#242424}
+.masonry-detail .month-artwork-large{aspect-ratio:1;width:100%;border-radius:24px;border:1px solid #e4e6ed}
+.masonry-search{display:flex;align-items:center;gap:8px;padding:8px 0}
+.masonry-search input{min-width:0;flex:1;min-height:44px;padding:10px 14px;border:1px solid #e4e6ed;border-radius:24px;background:white;font-size:16px}
+.masonry-status{font-size:13px;line-height:1.5;text-align:center;color:#666;margin:20px 0}
+.masonry-status button{color:#2843AA;min-height:44px;font-weight:600}
+.masonry-float{position:sticky;bottom:10px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:12;margin:18px 2px -68px}
+.masonry-float button{pointer-events:auto;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;border:1px solid #e4e6ed;box-shadow:0 5px 18px #24242418}
+.masonry-float-search{background:#fffffff5;color:#171719}
+.masonry-float-create{background:#2843AA;color:white}
+.gallery-masonry-screen>.button{width:100%;margin:12px 0}
+@media(max-width:350px){.masonry-columns{gap:10px}.masonry-column{gap:10px}.masonry-card{border-radius:26px;padding:14px 8px 8px}.masonry-image{border-radius:18px}.masonry-copy h2{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.masonry-card{transition:none}}
+.doodl-reduced-motion .masonry-card{transition:none}
