@@ -1826,3 +1826,5 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @keyframes activity-banner-in{from{transform:translateY(-110%);opacity:0}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.activity-banner{animation:none}}
 .doodl-reduced-motion .activity-banner{animation:none}
+
+.sample-tag{flex:none;padding:3px 7px;border-radius:6px;background:#e5e9f8;color:#2843aa;font-size:10px;font-weight:650}.sample-friend-tag{display:block;color:#69758d;font-size:9px;font-weight:500}

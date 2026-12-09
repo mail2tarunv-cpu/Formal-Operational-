@@ -1,7 +1,7 @@
 import {PLAYTEST_DEVICE,appStorage,appSessionStorage} from './lib/playtest.js';
 import {UNDERWATER_INDEX,composeUnderwater} from './lib/underwater.js';
 import { useActivity, notificationLabel } from './lib/activity.js';
-import { TEST_MODE, TEST_USER, qaCall } from './lib/qaData.js';
+import { TEST_MODE, TEST_USER, qaCall, initSampleData, isSampleId } from './lib/qaData.js';
 import StirLoader,{minimumLoaderTime} from './components/StirLoader.jsx';
 import React, {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import { ArrowLeft, ArrowRight, Bell, Check, CheckCircle2, ChevronDown, ChevronRight, CircleHelp,
@@ -288,7 +288,7 @@ function NewPlayerHome({onNewChat,onJoin,onNotice,onActivity,onRanks,activityCou
  </div>;
 }
 const clock=iso=>{if(!iso)return '';const d=new Date(iso);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString([],{month:'short',day:'numeric'})};
-const chatTitle=c=>c.kind==='duo'?(c.other_name||c.name):c.name;
+const chatTitle=c=>(c.kind==='duo'?(c.other_name||c.name):c.name)+(c.sample?' · Sample':'');
 const needsDrawing=c=>c.phase==='drawing'&&c.has_part&&!c.has_drawn&&c.member_count>1;
 const needsVote=c=>c.phase==='voting'&&!c.has_voted&&c.player_count>=3&&c.member_count>1;
 function chatBadge(c){
@@ -528,7 +528,7 @@ function ProfileStudio({profile,friends=[],points=0,chats=[],code,onSave,onAdd,o
  
  <section className="profile-invite"><div className="profile-invite-heading"><h2>Invite a friend</h2><LockKeyhole size={16}/></div><div className="profile-invite-code"><div><small>YOUR PRIVATE CODE</small><strong>{code||'Unavailable'}</strong></div><button disabled={!code} onClick={copy} aria-label="Copy invite code"><Copy size={20}/></button><button disabled={!code} onClick={share} aria-label="Share invite code"><Share2 size={20}/></button></div><p>Only share this with people you know.</p></section>
  {feedback&&<p className="profile-feedback" role="status">{feedback}</p>}
- <section className="profile-friends"><div className="profile-section-heading"><h2>My friends</h2><button onClick={onAdd}><Plus size={17}/> Add</button></div>{friends.length?<><div className="profile-friends-list">{friends.map(f=><div key={f.friend_id}><Avatar profile={{display_name:f.display_name}} size={50}/><span>{f.display_name}</span></div>)}</div><Btn secondary onClick={()=>setManage(!manage)}>{manage?'Done':'Manage friends'}</Btn>{manage&&<div className="profile-manage">{friends.map(f=><div key={f.friend_id}><Avatar profile={{display_name:f.display_name}} size={38}/><strong>{f.display_name}</strong><button aria-label={'Chat with '+f.display_name} onClick={()=>onChat(f.friend_id)}><MessageCircle size={19}/></button><button aria-label={'Report '+f.display_name} onClick={()=>onReport(f.friend_id)}><Flag size={19}/></button><button aria-label={'Block '+f.display_name} onClick={()=>onBlock(f.friend_id)}><Ban size={19}/></button></div>)}</div>}</>:<div className="profile-friends-empty"><span className="profile-empty-icon"><UsersRound size={25} strokeWidth={1.7}/></span><div><strong>No friends yet</strong><p>Add a friend to start drawing together.</p></div><button type="button" aria-label="Add a friend" onClick={onAdd}><ChevronRight size={20}/></button></div>}</section>
+ <section className="profile-friends"><div className="profile-section-heading"><h2>My friends</h2><button onClick={onAdd}><Plus size={17}/> Add</button></div>{friends.length?<><div className="profile-friends-list">{friends.map(f=><div key={f.friend_id}><Avatar profile={{display_name:f.display_name}} size={50}/><span>{f.display_name}{f.sample&&<small className="sample-friend-tag">Sample</small>}</span></div>)}</div><Btn secondary onClick={()=>setManage(!manage)}>{manage?'Done':'Manage friends'}</Btn>{manage&&<div className="profile-manage">{friends.map(f=><div key={f.friend_id}><Avatar profile={{display_name:f.display_name}} size={38}/><strong>{f.display_name}{f.sample?' · Sample':''}</strong><button aria-label={'Chat with '+f.display_name} onClick={()=>onChat(f.friend_id)}><MessageCircle size={19}/></button><button aria-label={'Report '+f.display_name} onClick={()=>onReport(f.friend_id)}><Flag size={19}/></button><button aria-label={'Block '+f.display_name} onClick={()=>onBlock(f.friend_id)}><Ban size={19}/></button></div>)}</div>}</>:<div className="profile-friends-empty"><span className="profile-empty-icon"><UsersRound size={25} strokeWidth={1.7}/></span><div><strong>No friends yet</strong><p>Add a friend to start drawing together.</p></div><button type="button" aria-label="Add a friend" onClick={onAdd}><ChevronRight size={20}/></button></div>}</section>
  <button className="profile-gallery-link" onClick={onGallery}><span><BookOpen size={23}/></span><div><strong>My sketchbook</strong><small>Your shared drawings</small></div><ChevronRight size={20}/></button>
  </div></div>
 }
@@ -602,7 +602,7 @@ function Doodl() {
  useEffect(()=>{if(!user?.id)return;loadFriendNotices();loadFriends();return watchFriendships(user.id,()=>{loadFriendNotices();loadFriends()})},[user?.id,loadFriendNotices,loadFriends]);
  // A friend used my code: show the "New friend" screen once onboarding is done, but never interrupt drawing.
 
- const openNewChat=id=>{setNewChatReturn(screen==='profile'?'profile':screen==='addfriend'?(friendReturn==='newchat'?newChatReturn:friendReturn):'home');if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
+ const openNewChat=id=>{if(!TEST_MODE&&isSampleId(id)){const sample=chats.find(c=>c.sample&&c.kind==='duo'&&c.other_user_id===id);if(sample){setGroupId(sample.circle_id);setScreen('room')}else alert('This is a sample friend. Add a real friend to create a group.');return}setNewChatReturn(screen==='profile'?'profile':screen==='addfriend'?(friendReturn==='newchat'?newChatReturn:friendReturn):'home');if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
  const dismissFriendNotice=async()=>{const n=friendNotices[0];if(n){try{await markFriendNoticeSeen(n.friend_id)}catch{}}setFriendNotices(l=>l.slice(1));setScreen('home')};
  const[duoRows,setDuoRows]=useState([]),[reacts,setReacts]=useState([]),[morePicker,setMorePicker]=useState(false),[myPts,setMyPts]=useState(0),[chats,setChats]=useState([]),[invites,setInvites]=useState([]),[chatsLoaded,setChatsLoaded]=useState(false),[respondBusy,setRespondBusy]=useState(false),[status,setStatus]=useState([]);
   const activeDrawingRef=useRef(null);
@@ -627,14 +627,14 @@ function Doodl() {
  const bootGuest=useCallback(async()=>{
   if(TEST_MODE){setUser(TEST_USER);setGuestError('');return}
   setGuestError('');setUser(undefined);
-  try{setUser(await startGuestSession())}
+  try{const guest=await startGuestSession();initSampleData(guest.id);setUser(guest)}
   catch(e){setGuestError(explainError(e));setUser(null)}
  },[]);
  useEffect(()=>{
   if(TEST_MODE){bootGuest();return}
   if(!supabase)return;
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
-   if(session?.user){setUser(session.user);setGuestError('')}
+   if(session?.user){initSampleData(session.user.id);setUser(session.user);setGuestError('')}
   });
   bootGuest();
   return()=>subscription.unsubscribe();
@@ -674,7 +674,7 @@ function Doodl() {
    const last=chat.filter(m=>m.circle_id===group.id).at(-1);if(!last?.id)return;
    const key=user.id+':'+group.id;if(receiptRef.current.get(key)===last.id)return;
    receiptRef.current.set(key,last.id);
-   try{if(TEST_MODE)await markChatRead(group.id);else check(await supabase.rpc('mark_doodl_chat_seen',{p_circle_id:group.id,p_message_id:last.id}));
+   try{if(TEST_MODE||group.sample)await markChatRead(group.id);else check(await supabase.rpc('mark_doodl_chat_seen',{p_circle_id:group.id,p_message_id:last.id}));
     await Promise.all([loadChats(),activity.reload()]);
    }catch{if(receiptRef.current.get(key)===last.id)receiptRef.current.delete(key)}
   },[user?.id,group?.id,board?.round?.id,screen,loading,chat,loadChats,activity.reload]);
@@ -733,7 +733,7 @@ function Doodl() {
   };
   const respondInvite=async(invite,accept)=>{
    setRespondBusy(true);
-   try{const joined=await respondChatInvite(invite.circle_id,accept);await loadChats();if(joined){setGroupId(invite.circle_id);setScreen('room')}else alert(accept?'That invite is no longer available.':'Invite declined.')}
+   try{const joined=await respondChatInvite(invite.circle_id,accept);await loadChats();if(joined){setGroupId(invite.sample?joined:invite.circle_id);setScreen('room')}else alert(accept?'That invite is no longer available.':'Invite declined.')}
    catch(e){handleError(e)}finally{setRespondBusy(false)}
   };
   const create=async()=>{
@@ -844,7 +844,7 @@ function Doodl() {
  };
  const submitReport=async()=>{
   if(!reportTarget||reportReason.trim().length<4)return alert('Explain why you are reporting this.');
-  try{const category=modal==='report-art'?'drawing':modal==='report-message'?'message':modal==='report-comment'?'comment':'profile';await reportContent(user.id,reportTarget,category,reportReason);setModal('');setReportReason('');alert('Report submitted.')}
+  try{const category=modal==='report-art'?'drawing':modal==='report-message'?'message':modal==='report-comment'?'comment':'profile';await reportContent(user.id,reportTarget,category,reportReason);setModal('');setReportReason('');alert(!TEST_MODE&&isSampleId(reportTarget)?'Sample report completed locally.':'Report submitted.')}
   catch(e){handleError(e)}
  };
  const block=async userId=>{
@@ -870,7 +870,7 @@ function Doodl() {
    {screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu} profile={profile} chats={chats} loaded={chatsLoaded} invites={invites} activityCount={activityCount} onActivity={()=>{setActivityReturn('menu');switchTab('activity')}}/>}
    {['home'].includes(screen)&&(!chatsLoaded||(!chats.length&&!invites.length))&&<div className="menu-back-wrap"><button className="back-btn" aria-label="Back to main menu" onClick={()=>switchTab('menu')}><ArrowLeft size={22}/></button></div>}
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
-   {screen==='newchat'&&<NewChat key={chatWith} friends={friends} startWith={chatWith} onBack={()=>switchTab(newChatReturn)} onAddFriend={()=>{setFriendReturn('newchat');switchTab('addfriend')}} busy={busy} onStart={startChat}/>}
+   {screen==='newchat'&&<NewChat key={chatWith} friends={friends.filter(f=>!f.sample)} startWith={chatWith} onBack={()=>switchTab(newChatReturn)} onAddFriend={()=>{setFriendReturn('newchat');switchTab('addfriend')}} busy={busy} onStart={startChat}/>}
    {screen==='friendjoined'&&friendNotices[0]&&<FriendJoined friend={friendNotices[0]} onBack={dismissFriendNotice} onChat={f=>openNewChat(f.id)}/>}
    {screen==='addfriend'&&<AddFriend onBack={()=>switchTab(friendReturn)} onAdded={loadFriends} onChat={f=>openNewChat(f.id)} onNotice={alert}/>}
    {screen==='home'&&(!chatsLoaded?<Waiting message="Opening your chats…"/>:(!chats.length&&!invites.length)?<div className="screen home-screen"><NewPlayerHome activityCount={activityCount} onActivity={()=>{setActivityReturn('home');switchTab('activity')}} onRanks={()=>switchTab('friendsrank')} onNewChat={()=>openNewChat('')} onJoin={()=>{setFriendReturn('home');switchTab('addfriend')}} onNotice={alert}/></div>:<div className="screen home-screen"><ChatsHome activityCount={activityCount} onActivity={()=>{setActivityReturn('home');switchTab('activity')}} onRanks={()=>{loadFriends();switchTab('friendsrank')}} me={user.id} displayName={profile?.display_name} onBack={()=>switchTab('menu')} points={myPts} pointsByFriend={friendPts} chats={chats} groups={groups} invites={invites} respondBusy={respondBusy} onOpen={c=>{setGroupId(c.circle_id);setScreen('room')}} onNewChat={()=>openNewChat('')} onNotice={alert} onRespond={respondInvite}/></div>)}
@@ -878,12 +878,12 @@ function Doodl() {
    const other=members.find(m=>m.user_id!==user.id),title=group.kind==='duo'?(other?.profile?.display_name||group.name):group.name;
    const stateOf=id=>status.find(s=>s.user_id===id)?.state||'not_started';
    const label={done:'Done',drawing:'Drawing',not_started:'Not started'};
-   const waitingFriends=members.length<2;
+   const waitingFriends=members.length<2||(isUnderwater&&members.length<group.player_count);
    return <div className="screen room-screen">
-   <div className="room-head"><button type="button" className="back-btn" aria-label="Back to chats" onClick={()=>switchTab('home')}><ArrowLeft size={24}/></button>{group.kind==='duo'&&other&&<Avatar profile={other.profile} size={40}/>}<h1>{title}</h1>{group.kind==='duo'&&other&&friendPts[other.user_id]!=null&&<em className="pts-outline">{friendPts[other.user_id]} pts</em>}<button type="button" className="ring-btn room-more" aria-label="Chat options" onClick={()=>setModal('members')}><Ellipsis size={20}/></button></div>
+   <div className="room-head"><button type="button" className="back-btn" aria-label="Back to chats" onClick={()=>switchTab('home')}><ArrowLeft size={24}/></button>{group.kind==='duo'&&other&&<Avatar profile={other.profile} size={40}/>}<h1>{title}</h1>{group.sample&&<span className="sample-tag">Sample</span>}{group.kind==='duo'&&other&&friendPts[other.user_id]!=null&&<em className="pts-outline">{friendPts[other.user_id]} pts</em>}<button type="button" className="ring-btn room-more" aria-label="Chat options" onClick={()=>setModal('members')}><Ellipsis size={20}/></button></div>
    <button type="button" className="chat-month-link" onClick={()=>switchTab('month')} aria-label="Open monthly doodle calendar"><CalendarDays size={17}/><span>{monthLabel(new Date(Date.UTC(Number(groupDate(group.timezone,now).year),Number(groupDate(group.timezone,now).month)-1,1)))}</span><ChevronRight size={16}/></button>
    <div className="room-pills"><button type="button" onClick={()=>{if(group.kind==='duo'){setDuoRows([]);duoLeaderboard(group.id).then(setDuoRows).catch(handleError);setScreen('duoboard')}else switchTab('grouprank')}}><Trophy size={16}/>Leaderboard</button><button type="button" onClick={()=>{setGalleryFromMenu(false);switchTab('gallery')}}><Images size={16}/>Gallery</button>{group.kind==='group'&&<button type="button" onClick={()=>setModal('members')}><UsersRound size={16}/>Members</button>}</div>
-   {waitingFriends?<div className="room-card"><h2>Waiting for friends</h2><p>{group.kind==='duo'?'Your friend has not accepted yet.':'Your friends have not accepted yet.'} Today’s doodle starts as soon as someone joins.</p></div>:
+   {waitingFriends?<div className="room-card"><h2>Waiting for friends</h2><p>{group.kind==='duo'?'Your friend has not accepted yet.':'Your friends have not accepted yet.'} {isUnderwater?'The round starts when everyone joins.':'Today’s doodle starts as soon as someone joins.'}</p></div>:
    loading&&!board?<Waiting message="Loading today’s doodle…"/>:!board?<div className="room-card"><h2>Couldn’t load today’s doodle</h2><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
    <div className="room-card">
     <p className="room-theme">Today’s theme: <strong>{titleCase(theme.name)}</strong></p>
