@@ -1519,3 +1519,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 
 /* Test data stays explicitly labeled without changing any app screen layout. */
 .doodl-qa body::after{content:'TEST DATA';position:fixed;right:8px;top:8px;z-index:9999;pointer-events:none;background:#242424;color:#fff;border-radius:6px;padding:4px 7px;font:600 10px/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:.045em}
+
+/* Reading-only chapter: use the space formerly reserved for drawing practice.
+   Explicit rows preserve the header and navigation positions on every chapter. */
+.onboarding-book>.tutorial-heading{grid-column:1;grid-row:1}
+.onboarding-book>.notebook-stage{grid-column:1;grid-row:2}
+.onboarding-book>.onboarding-actions{grid-column:1;grid-row:3}
+.onboarding-book>.tutorial-controls{grid-column:1;grid-row:4}
+.onboarding-book>.tutorial-next-label{grid-column:1;grid-row:5}
+.onboarding-book.notebook-reading>.notebook-stage{grid-row:2/4;align-self:center}
+.onboarding-book.notebook-reading>.onboarding-actions:empty{display:none}
+.onboarding-book.notebook-reading .notebook-spread{height:clamp(240px,44dvh,370px)}
+.onboarding-book.notebook-reading .notebook-right{padding-block:22px}
+.onboarding-book.notebook-reading .notebook-art-space:has(.notebook-vote-note){gap:16px}
+.onboarding-book.notebook-reading .notebook-vote-note{font-size:12px;line-height:1.5}
+@media(max-height:700px){.onboarding-book.notebook-reading .notebook-spread{height:clamp(210px,40dvh,275px)}.onboarding-book.notebook-reading .notebook-right{padding-block:14px}.onboarding-book.notebook-reading .notebook-art-space:has(.notebook-vote-note){gap:8px}.onboarding-book.notebook-reading .notebook-vote-note{font-size:11px}}
