@@ -7,8 +7,8 @@ export function notificationLabel(n,chats=[],friends=[],invites=[]){
  const invite=invites.find(i=>i.circle_id===n.circle_id);
  const name=friend?.display_name||invite?.inviter_name||(chat?.last_sender_id===n.actor_id?chat.last_sender_name:null)||'A friend';
  const room=chat?(chat.kind==='duo'?(chat.other_name||chat.name):chat.name):invite?.name||'Doodl';
- const titles={message:name+' sent a message',friend:name+' added you',invite:name+' invited you',submitted:name+' finished drawing',vote:'Voting is open',reveal:'Your doodle is ready!',prompt:'Your daily prompt is ready',comment:name+' commented on your drawing',reaction:name+' reacted to your drawing'};
- return {title:titles[n.kind]||'New activity',subtitle:n.kind==='friend'?'You can start a chat together.':room};
+ const titles={message:name+' sent a message',friend:name+' added you',invite:name+' invited you',submitted:name+' finished drawing',vote:'Time to vote',reveal:'Your doodle is ready!',prompt:'Time to draw',comment:name+' commented on your drawing',reaction:name+' reacted to your drawing'};
+ return {title:titles[n.kind]||'New activity',subtitle:n.kind==='friend'?'Start a chat':room};
 }
 export function suppressBanner(event,screen,groupId){
  return screen==='activity'||(screen==='room'&&event.circle_id===groupId&&['message','submitted','vote','prompt','reveal'].includes(event.kind));

@@ -12,7 +12,7 @@ export function galleryNeighbor(index,direction,count,columns=GALLERY_COLUMNS){
  return next<count?next:null;
 }
 export function activityTab(kind){
- if(kind==='invite')return 'invites';
+ if(kind==='invite')return 'updates';
  if(kind==='message')return 'chats';
  if(['prompt','submitted','vote','reveal'].includes(kind))return 'doodles';
  return 'updates';

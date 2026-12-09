@@ -38,7 +38,7 @@ function makeCircle(name,people,phase='drawing',theme=0,history=true,kind=people
  const circle={id:id('chat'),name,kind,sample:true,player_count:Math.max(people.length,kind==='group'?3:2),owner_id:me,timezone:'America/New_York',created_at:now(),people,invite_code:'QA-TEST'};
  circles[circle.id]=circle;const board=makeBoard(circle,phase,theme);
  circle.current=board.round.id;
- messages[circle.id]=people.length>1?[{id:id('message'),circle_id:circle.id,user_id:people[1],kind:'user',body:'Did you see today’s theme?',created_at:now()},{id:id('message'),circle_id:circle.id,user_id:me,kind:'user',body:'Yes! I have an idea for my part.',created_at:now()},{id:id('message'),circle_id:circle.id,user_id:people[1],kind:'user',body:'Can’t wait to see it 🎨',created_at:now()}]:[];
+ messages[circle.id]=people.length>1?[{id:id('message'),circle_id:circle.id,user_id:people[1],kind:'user',body:'Did you see today’s theme?',created_at:now()},{id:id('message'),circle_id:circle.id,user_id:me,kind:'user',body:'Yes! I have an idea for my part.',created_at:now()},{id:id('message'),circle_id:circle.id,user_id:people[1],kind:'user',body:({'Maya':'I’m drawing a tiny rocket!','After school club':'Did you vote yet?','Weekend doodlers':'Haha, look at that one','Jordan':'What should we draw next?'})[name]||'Can’t wait to see it 🎨',created_at:now()}]:[];
  unread[circle.id]=people.length>1?2:0;
  if(history)for(let k=1;k<=Math.min(17,new Date().getDate()-1+9);k++)if(k%4!==0)makeBoard(circle,'revealed',(theme+k)%9,-k,circle.people);
  return circle;
@@ -67,7 +67,7 @@ export function initSampleData(uid){
 export function setSampleProfile(profile){if(sampleReady()&&profile?.id===sampleOwner)profiles[sampleOwner]={...profiles[sampleOwner],...profile};}
 const findBoard=round=>{const b=boards[round];if(!b)throw Error('Round not found');return b};
 const findCircle=cid=>{const c=circles[cid];if(!c)throw Error('Chat not found');return c};
-const visible=b=>({...b,submissions:b.submissions.map(s=>({...s,url:b.phase==='drawing'&&s.user_id!==me?'':s.url})).filter(s=>!blocked.has(s.user_id))});
+const visible=b=>({...b,voteCount:(votes[b.round.id]||[]).length,submissions:b.submissions.map(s=>({...s,url:b.phase==='drawing'&&s.user_id!==me?'':s.url})).filter(s=>!blocked.has(s.user_id))});
 const current=cid=>findBoard(findCircle(cid).current);
 const histories=cid=>Object.values(boards).filter(b=>b.round.circle_id===cid).sort((a,b)=>a.round.day.localeCompare(b.round.day));
 const noWatch=()=>()=>{};

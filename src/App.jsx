@@ -1,6 +1,7 @@
 import {PLAYTEST_DEVICE,appStorage,appSessionStorage} from './lib/playtest.js';
 import {UNDERWATER_INDEX,composeUnderwater} from './lib/underwater.js';
 import {challengeTitle,challengeStatus} from './lib/challengeCard.js';
+import {eligibleDrawings,resultRows,revealKey,votingProgress} from './lib/roundExperience.js';
 import {GALLERY_COLUMNS,galleryNeighbor,gridOffset,activityTab} from './lib/galleryNavigation.js';
 import { useActivity, notificationLabel } from './lib/activity.js';
 import { initSampleData, isSampleId } from './lib/qaData.js';
@@ -386,18 +387,18 @@ function ActivityScreen({chats,invites,busy,onBack,onOpen,onRespond,onMark,onCha
  const ready=chats.filter(c=>needsDrawing(c)||needsVote(c));
  const timeline=events.filter(n=>!(n.kind==='invite'&&invites.some(i=>i.circle_id===n.circle_id))&&!((n.kind==='message'&&!n.read_at)&&unread.some(c=>c.circle_id===n.circle_id)));
  const legacyFriends=friendNotices.filter(f=>!events.some(n=>n.kind==='friend'&&n.actor_id===f.friend_id));
- const categories={invites:invites.length+timeline.filter(n=>activityTab(n.kind)==='invites').length,chats:unread.length+timeline.filter(n=>activityTab(n.kind)==='chats').length,doodles:ready.length+timeline.filter(n=>activityTab(n.kind)==='doodles').length,updates:legacyFriends.length+timeline.filter(n=>activityTab(n.kind)==='updates').length};
- const tabs=[['invites','Invites'],['chats','Chats'],['doodles','Doodles'],['updates','Updates']];
- const [tab,setTab]=useState(()=>categories.invites?'invites':categories.doodles?'doodles':categories.chats?'chats':categories.updates?'updates':'invites');
+ const categories={chats:unread.length+timeline.filter(n=>activityTab(n.kind)==='chats'&&!n.read_at).length,doodles:ready.length+timeline.filter(n=>activityTab(n.kind)==='doodles'&&!n.read_at&&!(['prompt','vote'].includes(n.kind)&&ready.some(c=>c.circle_id===n.circle_id))).length,updates:invites.length+legacyFriends.length+timeline.filter(n=>activityTab(n.kind)==='updates'&&!n.read_at).length};
+ const tabs=[['chats','Chats'],['doodles','Doodles'],['updates','Updates']];
+ const [tab,setTab]=useState(()=>invites.length?'updates':categories.doodles?'doodles':categories.chats?'chats':'updates');
  const selectedEvents=timeline.filter(n=>activityTab(n.kind)===tab&&!(tab==='doodles'&&['prompt','vote'].includes(n.kind)&&ready.some(c=>c.circle_id===n.circle_id)));
- const count=(tab==='invites'?invites.length:tab==='chats'?unread.length:tab==='doodles'?ready.length:legacyFriends.length)+selectedEvents.length;
- const emptyCopy={invites:['No invitations','New group invitations will appear here.'],chats:['No unread chats','You’re up to date with your conversations.'],doodles:['No doodles waiting','New drawing, voting and reveal updates will appear here.'],updates:['No updates','Friend, reaction and comment activity will appear here.']};
+ const count=(tab==='chats'?unread.length:tab==='doodles'?ready.length:invites.length+legacyFriends.length)+selectedEvents.length;
+ const emptyCopy={chats:['No unread chats','New messages will show up here.'],doodles:['No doodles waiting','Check back for new prompts and votes.'],updates:['No updates yet','Invites, new friends and comments show up here.']};
  return <div className="screen supplemental-screen activity-screen"><div className="room-head"><button className="back-btn" aria-label="Back" onClick={onBack}><ChevronRight className="nav-back-chevron" size={24}/></button><h1>Activity</h1>{(unread.length>0||events.some(n=>!n.read_at)||legacyFriends.length>0)&&<button className="activity-mark" onClick={onMark}>Mark all read</button>}</div>
  <div className="activity-tabs" role="group" aria-label="Activity categories">{tabs.map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}{categories[id]>0&&<span>{categories[id]>99?'99+':categories[id]}</span>}</button>)}</div>
- {tab==='invites'&&invites.length>0&&<><small className="activity-label">INVITATIONS</small>{invites.map(i=><div className="activity-row unread" key={i.circle_id}><Avatar profile={{display_name:i.inviter_name}}/><div><strong>{i.inviter_name} invited you</strong><p>{i.name}{i.sample?' · Sample':''}</p><div className="invite-actions"><button disabled={busy} className="decline" onClick={()=>onRespond(i,false)}>Decline</button><button disabled={busy} className="accept" onClick={()=>onRespond(i,true)}>Accept</button></div></div></div>)}</>}
+ {tab==='updates'&&invites.length>0&&<><small className="activity-label">INVITES</small>{invites.map(i=><div className="activity-row unread" key={i.circle_id}><Avatar profile={{display_name:i.inviter_name}}/><div><strong>{i.inviter_name} invited you</strong><p>{i.name}{i.sample?' · Sample':''}</p><div className="invite-actions"><button disabled={busy} className="decline" onClick={()=>onRespond(i,false)}>Decline</button><button disabled={busy} className="accept" onClick={()=>onRespond(i,true)}>Accept</button></div></div></div>)}</>}
  {tab==='chats'&&unread.length>0&&<><small className="activity-label">UNREAD CHATS</small>{unread.map(c=><button className="activity-row unread" key={c.circle_id} onClick={()=>onOpen(c)}><Avatar profile={{display_name:chatTitle(c)}}/><div><strong>{chatTitle(c)}</strong><p>{c.last_body||'New activity'} · {clock(c.last_at)}</p></div><i/></button>)}</>}
- {tab==='doodles'&&ready.length>0&&<><small className="activity-label">READY FOR YOU</small>{ready.map(c=><button className="activity-row" key={c.circle_id} onClick={()=>onOpen(c)}><span className="activity-symbol">{needsVote(c)?<Heart size={20}/>:<Pencil size={20}/>}</span><div><strong>{needsVote(c)?'Voting is open':'Your doodle is ready'}</strong><p>{chatTitle(c)}</p></div><ChevronRight size={17}/></button>)}</>}
- {tab==='updates'&&legacyFriends.length>0&&<><small className="activity-label">NEW FRIENDS</small>{legacyFriends.map(f=><button type="button" className="activity-row unread" key={f.friend_id} onClick={()=>onFriend(f)}><Avatar profile={{display_name:f.display_name}}/><div><strong>{f.display_name} added you</strong><p>Start a chat together.</p></div><i/></button>)}</>}
+ {tab==='doodles'&&ready.length>0&&<><small className="activity-label">YOUR TURNS</small>{ready.map(c=><button className="activity-row" key={c.circle_id} onClick={()=>onOpen(c)}><span className="activity-symbol">{needsVote(c)?<Heart size={20}/>:<Pencil size={20}/>}</span><div><strong>{needsVote(c)?'Time to vote':'Time to draw'}</strong><p>{chatTitle(c)}</p></div><ChevronRight size={17}/></button>)}</>}
+ {tab==='updates'&&legacyFriends.length>0&&<><small className="activity-label">NEW FRIENDS</small>{legacyFriends.map(f=><button type="button" className="activity-row unread" key={f.friend_id} onClick={()=>onFriend(f)}><Avatar profile={{display_name:f.display_name}}/><div><strong>{f.display_name} added you</strong><p>Start a chat</p></div><i/></button>)}</>}
  {selectedEvents.length>0&&<>{selectedEvents.map(n=>{const label=notificationLabel(n,chats,friends,invites);const Icon=n.kind==='friend'?UserRoundPlus:n.kind==='message'||n.kind==='comment'?MessageCircle:n.kind==='reveal'?Images:n.kind==='reaction'||n.kind==='vote'?Heart:Pencil;return <button type="button" key={n.id} className={'activity-row '+(!n.read_at?'unread':'')} onClick={()=>onEvent(n)}><span className="activity-symbol"><Icon size={20}/></span><div><strong>{label.title}</strong><p>{label.subtitle} · {clock(n.created_at)}</p></div>{!n.read_at&&<i/>}</button>})}</>}
  {activityError&&<button className="sheet-link" onClick={onRetry}>Could not sync activity. Try again.</button>}
  {!count&&!activityError&&(loaded?<section className="activity-empty"><div className="activity-empty-illustration" aria-hidden="true"><svg viewBox="0 0 180 150" fill="none" stroke="#2843AA" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M37 99q-9-15 1-27l9-10V47q0-24 23-30q26-7 39 15q5 8 5 17v13l10 12q8 11 1 25z" fill="#EEF1FA"/><path d="M70 101q1 14 12 14t13-14M79 15v-5M60 42q4-12 15-15"/><path d="M129 24l3 9 10 3-10 3-3 10-3-10-10-3 10-3z" fill="#FFD9CA"/><path d="M24 37v15m-7-7h14M139 82v12m-6-6h12M21 112l9 5M145 116l8-6"/><path d="M55 132q30 6 59 0" strokeDasharray="1 7"/></svg></div><h2>{emptyCopy[tab][0]}</h2><p>{emptyCopy[tab][1]}</p><Btn secondary onClick={onChats}>Go to chats</Btn></section>:<Waiting message="Checking for updates…"/>)}</div>
@@ -539,6 +540,47 @@ function composeArtwork(theme,members,submissions){
    canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not export artwork')),'image/png');
   }catch(e){reject(e)}
  });
+}
+function RoundExperience({board,group,theme,me,members,people,blocked,scores,votes,busy,onVote,onBack,onShare,onExport,onRefresh,onReport}){
+ const round=board.round,phase=board.phase,title=challengeTitle(round.theme_index),key=revealKey(me,round.id);
+ const [chosen,setChosen]=useState(''),[sending,setSending]=useState(false),[sent,setSent]=useState(false),[zoom,setZoom]=useState(null);
+ const lock=useRef(false);
+ const seen=()=>{try{return appStorage.getItem(key)==='1'}catch{return false}};
+ const [requested,setRequested]=useState(()=>phase==='revealed'&&seen()),[minDone,setMinDone]=useState(()=>phase==='revealed'&&seen()),[art,setArt]=useState(''),[failed,setFailed]=useState(false),[retry,setRetry]=useState(0),[results,setResults]=useState(false);
+ const submissions=board.submissions.filter(s=>!blocked.includes(s.user_id));
+ const eligible=eligibleDrawings(board.submissions,me,blocked);
+ const artists=submissions.map(s=>({id:s.user_id,profile:people[s.user_id]}));
+ const artistNames=artists.map(p=>p.id===me?'you':p.profile?.display_name||'Artist');
+ const nameList=artistNames.length>1?artistNames.slice(0,-1).join(', ')+' & '+artistNames.at(-1):artistNames[0]||'';
+ const total=group.player_count,progress=votingProgress(board.voteCount,total);
+ const compositionKey=submissions.map(s=>s.id+':'+s.prompt_index+':'+Boolean(s.url)).join('|');
+ useEffect(()=>{if(phase==='revealed'&&seen()){setRequested(true);setMinDone(true)}},[phase,key]);
+ useEffect(()=>{if(!requested||phase!=='revealed')return;let alive=true,url='';setArt('');setFailed(false);
+  composeArtwork(theme,members,submissions).then(blob=>{if(alive){url=URL.createObjectURL(blob);setArt(url)}}).catch(()=>{if(alive)setFailed(true)});
+  return()=>{alive=false;if(url)URL.revokeObjectURL(url)};
+ },[requested,phase,compositionKey,retry]);
+ useEffect(()=>{if(!requested||minDone)return;const timer=setTimeout(()=>setMinDone(true),1400);return()=>clearTimeout(timer)},[requested,minDone]);
+ useEffect(()=>{if(phase==='revealed'&&art&&minDone){try{appStorage.setItem(key,'1')}catch{}}},[phase,art,minDone,key]);
+ const confirm=async()=>{const item=eligible.find(s=>s.id===chosen);if(!item||!item.url||lock.current||board.myVote||sent)return;lock.current=true;setSending(true);try{if(await onVote(item))setSent(true)}finally{setSending(false);lock.current=false}};
+ const avatarRow=(size=38)=> <div className="round-avatars" aria-label="Contributors">{artists.map(p=><Avatar key={p.id} profile={p.profile} size={size}/>)}</div>;
+ const nav=(label)=> <header className="round-flow-nav"><button type="button" className="back-btn" aria-label="Back to chat" onClick={onBack}><ArrowLeft size={23}/></button><h1>{label}</h1></header>;
+ if(phase==='voting'){
+  if(board.myVote||sent)return <section className="screen round-flow round-blue vote-waiting">{nav(group.name)}<div className="round-wait-body"><span className="round-vote-check"><Check size={51} strokeWidth={2.8}/></span><h2>Vote sent!</h2>{avatarRow(46)}{progress!==null?<><div className="round-progress" role="progressbar" aria-valuenow={progress} aria-valuemax={total} aria-label="Votes received"><span style={{width:(progress/total*100)+'%'}}/></div><p>{progress} of {total} votes in</p></>:<p>Waiting for votes</p>}<p className="round-wait-note">{round.theme_index===UNDERWATER_INDEX?'The reveal starts when everyone has voted.':'The reveal starts when voting closes.'}</p></div><footer className="round-flow-footer"><Btn secondary onClick={onBack}>Back to chat</Btn></footer></section>;
+  return <section className="screen round-flow vote-compare">{nav(title)}<div className="vote-intro"><h2>Vote for a doodle</h2><p>You get one vote. Your own doodle isn’t shown.</p></div>
+   {eligible.length?<div className="vote-choices" role="group" aria-label="Choose a doodle">{eligible.map((s,i)=><div key={s.id} className={'vote-choice '+(chosen===s.id?'is-selected':'')}><button type="button" className="vote-choice-select" disabled={sending||!s.url} aria-pressed={chosen===s.id} aria-label={'Doodle '+String.fromCharCode(65+i)} onClick={()=>setChosen(s.id)}><div className="vote-choice-art">{s.url?<img src={s.url} alt={'Doodle '+String.fromCharCode(65+i)}/>:<ImageIcon size={28}/>}</div><div className="vote-choice-label"><strong>Doodle {String.fromCharCode(65+i)}</strong><span className="vote-choice-dot">{chosen===s.id&&<Check size={17} strokeWidth={3}/>}</span></div><small>{theme.prompt?.[s.prompt_index]||'Drawing'}</small></button>{s.url&&<button type="button" className="vote-zoom" aria-label={'Enlarge doodle '+String.fromCharCode(65+i)} onClick={()=>setZoom(s)}><Eye size={16}/></button>}</div>)}</div>:<p className="helper-note">No drawings to vote for yet.</p>}
+   <aside className="vote-next"><strong>Up next: the reveal</strong><p>{round.theme_index===UNDERWATER_INDEX?'See the finished doodle when everyone has voted.':'See the finished doodle when voting closes.'}</p></aside>
+   <footer className="round-flow-footer"><Btn disabled={sending||!eligible.some(s=>s.id===chosen&&s.url)} onClick={confirm}>{sending?'Sending…':'Confirm vote'}</Btn></footer>
+   {zoom&&<Modal title={'Doodle '+String.fromCharCode(65+eligible.findIndex(s=>s.id===zoom.id))} onClose={()=>setZoom(null)}><div className="detail-art"><img src={zoom.url} alt="Drawing preview"/></div><Btn onClick={()=>{setChosen(zoom.id);setZoom(null)}}>Select doodle</Btn><button type="button" className="sheet-link" onClick={()=>{setZoom(null);onReport(zoom.id)}}><Flag size={16}/> Report drawing</button></Modal>}
+  </section>;
+ }
+ if(phase!=='revealed')return null;
+ if(results){
+  const rows=resultRows(board.submissions,scores,votes,blocked),approved=board.submissions.filter(s=>board.consents?.some(c=>c.user_id===s.user_id&&c.approved)).length,ownConsent=board.consents?.some(c=>c.user_id===me&&c.approved);
+  return <section className="screen round-flow round-results-screen">{nav('Results')}<div className="results-intro"><h2>Votes &amp; points</h2><p>{votes.length} {votes.length===1?'vote':'votes'} this round</p></div><div className="result-table" role="table" aria-label="Votes and total points"><div className="result-table-head" role="row"><span role="columnheader">Player</span><span role="columnheader">Votes</span><span role="columnheader">Total points</span></div>{rows.map(r=><div className="result-table-row" role="row" key={r.userId}><span className="result-person" role="cell"><Avatar profile={people[r.userId]} size={42}/><strong>{r.userId===me?'You':people[r.userId]?.display_name||'Artist'}</strong></span><strong role="cell">{r.votes}</strong><strong role="cell">{r.points??'—'}</strong></div>)}</div><p className="result-score-note">10 points per vote. Totals include past rounds.</p><Btn secondary onClick={()=>setResults(false)}>View doodle</Btn><section className="result-share"><h3>Share your doodle</h3><p>Everyone who drew must agree before sharing.</p><p className="result-consent">{approved} of {board.submissions.length} agreed</p>{contributed(board,me)&&<Btn disabled={busy} onClick={onShare}>{ownConsent?'Withdraw permission':'Agree to share'}</Btn>}<Btn secondary disabled={busy||!canShareRound(board)} onClick={onExport}>Save or share</Btn></section></section>
+ }
+ if(!requested)return <section className="screen round-flow round-blue reveal-ready">{nav(group.name)}<div className="reveal-heading"><small>TODAY’S DOODLE</small><h2>Ready to<br/>reveal?</h2><p>{round.theme_index===UNDERWATER_INDEX?'Everyone has voted.':'Voting is closed.'}</p></div><div className="reveal-sealed"><h3>{title}</h3>{avatarRow()}<p>{artistNames.map(n=>n==='you'?'You':n).join(', ').replace(/, ([^,]+)$/,' & $1')}</p></div><footer className="round-flow-footer"><Btn secondary onClick={()=>{setRequested(true);if(reducedMotion())setMinDone(true)}}>Reveal doodle</Btn></footer></section>;
+ if(!art||!minDone)return <section className="screen round-flow round-blue reveal-mixing">{nav(group.name)}<div className="reveal-heading"><h2>Putting it<br/>together…</h2></div>{failed?<div className="round-mix-error" role="alert"><p>Couldn’t load the doodle.</p><Btn secondary onClick={()=>{onRefresh();setRetry(v=>v+1)}}>Try again</Btn></div>:<div className="reveal-coffee"><StirLoader label="Putting it together"/></div>}{avatarRow()}<footer className="round-flow-footer">{!failed&&<button type="button" className="round-text-button" onClick={()=>setMinDone(true)} disabled={minDone}>{minDone?'Loading doodle…':'Skip animation'}</button>}</footer></section>;
+ return <section className="screen round-flow round-blue reveal-complete">{nav(group.name)}<div className="reveal-heading"><h2>Look what<br/>we made!</h2></div><figure className="reveal-artwork"><img src={art} alt={'Combined '+title+' artwork'}/><figcaption>{title}</figcaption></figure>{avatarRow()}<p className="reveal-byline">By {nameList}</p><footer className="round-flow-footer"><Btn secondary onClick={()=>setResults(true)}>See results</Btn><button type="button" className="round-text-button" onClick={onBack}>Back to chat</button></footer></section>;
 }
 function MemberPicker({circle,members,me,onReport,onBlock}){
  return <div className="member-list">{members.map(member=><div className="member-row" key={member.user_id}>
@@ -795,9 +837,9 @@ function Doodl() {
   await refreshGroup(true);setScreen('room');alert('Doodle submitted.');
  };
  const vote=async item=>{
-  if(mode!=='trio')return;
-  try{await castVote(board.round.id,item.id);await refreshGroup(true);alert('Your vote is saved.')}
-  catch(e){handleError(e)}
+  if(mode!=='trio'||phase!=='voting'||board.myVote||!item||item.user_id===user.id||blocked.includes(item.user_id))return false;
+  try{await castVote(board.round.id,item.id);await refreshGroup(true);return true}
+  catch(e){handleError(e);return false}
  };
  const send=async e=>{
   e.preventDefault();if(!message.trim()||sending||!group)return;
@@ -928,7 +970,7 @@ function Doodl() {
      <button type="button" className={'room-tile'+(st==='not_started'?' empty':'')} disabled={!sub} onClick={()=>sub&&viewDoodle(m.user_id)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' drawing space'}>{sub?.url?<img src={sub.url} alt=""/>:st==='done'?<LockKeyhole size={20}/>:st==='drawing'?<Pencil size={20}/>:null}</button>
      <strong>{m.user_id===user.id?'You':m.profile.display_name}</strong><small>{label[st]}</small></div>})}</div>
     {phase==='drawing'?(drawingExpired&&!mySubmission?<p className="room-note">Drawing time ended. Your next prompt opens with the next round.</p>:<Btn className="room-action" onClick={()=>switchTab(board.session?'draw':'prompt')} disabled={!roomReady||!mine||Boolean(mySubmission)}>{mySubmission?'Doodle submitted':board.session?'Continue doodling':'Start doodling'}</Btn>):
-     phase==='voting'||phase==='revealed'?<Btn className="room-action" onClick={()=>{setGalleryFromMenu(false);switchTab('galleryround')}}>{phase==='voting'?'Vote now':group.kind==='duo'?'See the doodles':'See the reveal'}</Btn>:null}
+     phase==='voting'||phase==='revealed'?<Btn className="room-action" onClick={()=>{setGalleryFromMenu(false);switchTab('galleryround')}}>{phase==='voting'?(board.myVote?'Voting progress':'Vote now'):group.kind==='duo'?'See the doodles':'See the reveal'}</Btn>:null}
    </div>
    
    </>}
@@ -981,7 +1023,8 @@ function Doodl() {
     <form className="message-compose doodle-compose" onSubmit={sendComment}><input value={comment} onChange={e=>setComment(e.target.value)} maxLength={350} placeholder="Add a comment on this doodle…" aria-label="Comment"/><button type="submit" disabled={!comment.trim()}>Send</button></form></>}
    </div>})()}
   {screen==='gallery'&&<GalleryMasonry key={galleryFromMenu?'all':groupId} chats={galleryFromMenu?chats:chats.filter(c=>c.circle_id===groupId)} groups={groups} blocked={blocked} me={user.id} hasChat={chats.length>0} onBack={()=>switchTab(galleryFromMenu?galleryReturn:'room')} onCreate={()=>{setFriendReturn('home');switchTab(chats.length?'home':'addfriend')}} onChat={c=>{setGroupId(c.circle_id);setGalleryFromMenu(false);switchTab('room')}}/>}
- {screen==='galleryround'&&<div className="screen gallery-screen">
+ {screen==='galleryround'&&group&&board&&mode==='trio'&&['voting','revealed'].includes(phase)&&<RoundExperience key={user.id+':'+board.round.id} board={board} group={group} theme={theme} me={user.id} members={members} people={people} blocked={blocked} scores={scores} votes={roundVotes} busy={busy} onVote={vote} onBack={()=>switchTab('room')} onShare={()=>setSharing({...board.round,consents:board.consents})} onExport={()=>exportArt({...board.round,submissions:board.submissions,consents:board.consents})} onRefresh={()=>refreshGroup(true)} onReport={id=>{setReportTarget(id);setReportReason('');setModal('report-art')}}/>}
+ {screen==='galleryround'&&!(group&&board&&mode==='trio'&&['voting','revealed'].includes(phase))&&<div className="screen gallery-screen">
   <div className="room-head"><button type="button" className="back-btn" aria-label="Back" onClick={()=>switchTab('gallery')}><ArrowLeft size={24}/></button><h1>Round details</h1></div>
  {!group?<EmptyGallery hasChat={chats.length>0} onCreate={()=>{setFriendReturn('home');switchTab(chats.length?'home':'addfriend')}}/>:loading?<Waiting message="Loading your gallery…"/>:!board?<div className="load-retry"><strong>Couldn't load the gallery.</strong><p>Try refreshing your room.</p><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
   <div className="gallery-period"><ThemeCover index={board.round.theme_index} className="gallery-cover"/><div><span className="phase-tag"><span/>{phase==='drawing'?'Drawing':phase==='voting'?'Voting':phase==='revealed'?'Revealed':'Upcoming'}</span><h3>{titleCase(theme.name)}</h3><p>{phase==='drawing'?'Your friends’ artwork stays hidden for now.':board.submissions.length+' drawing'+(board.submissions.length===1?'':'s')}</p></div></div>
@@ -991,9 +1034,8 @@ function Doodl() {
    <div className={'drawing-grid '+(phase==='revealed'?'revealed-grid':'')}>{board.submissions.map(s=><article className="drawing-card" key={s.id}>
     <button className="drawing-image" onClick={()=>openDrawing(s)}>{s.url?<img src={s.url} alt={'Drawing by '+(people[s.user_id]?.display_name||'Artist')}/>:<ImageIcon size={30}/>}</button>
     <div className="drawing-person"><Avatar profile={people[s.user_id]} size={31}/><span>{s.user_id===user.id?'You':people[s.user_id]?.display_name||'Artist'}</span>{phase!=='drawing'&&<button aria-label="View comments" onClick={()=>openDrawing(s)}><MessageCircle size={19}/></button>}</div>
-    {mode==='trio'&&phase==='voting'&&s.user_id!==user.id&&<button className={'vote-action '+(board.myVote===s.id?'voted':'')} onClick={()=>vote(s)}><Heart size={17} fill={board.myVote===s.id?'currentColor':'none'}/>{board.myVote===s.id?'Voted':'Vote'}</button>}
    </article>)}</div>}
-  {mode==='trio'&&phase==='revealed'&&<section className="gallery-results"><h2>Round results</h2><p>{roundVotes.length} {roundVotes.length===1?'vote':'votes'} cast in this round.</p><div className="round-results">{board.submissions.map(s=><div key={s.id}><Avatar profile={people[s.user_id]} size={30}/><span>{s.user_id===user.id?'You':people[s.user_id]?.display_name||'Artist'}</span><strong>{roundVotes.filter(v=>v.submission_id===s.id).length} votes</strong></div>)}</div><h3>Room scores</h3><p>10 points per vote across completed rounds.</p>{scores.length?<div className="leader-list">{scores.map((rank,i)=><div className="leader-row" key={rank.user_id}><span className="leader-position">{i+1}</span><Avatar profile={people[rank.user_id]} size={38}/><span className="leader-name">{people[rank.user_id]?.display_name||'Artist'}{rank.user_id===user.id?' (you)':''}</span><strong>{rank.points} pts</strong></div>)}</div>:<p className="helper-note">Scores will appear after voting closes.</p>}</section>}
+
   {phase==='revealed'&&board.submissions.length>0&&<section className="gallery-export"><Btn secondary icon={Images} onClick={()=>previewCombined({...board.round,submissions:board.submissions})}>View combined artwork</Btn>
    <h3>{mode==='solo'?'Save your drawing':'Share your artwork'}</h3>
    <p>{mode==='solo'?'Export what you made.':'Everyone who drew must agree before sharing. Permission can be withdrawn for future exports.'}</p>
@@ -1021,7 +1063,7 @@ function Doodl() {
     {phase!=='drawing'&&<><h3 className="detail-section">Comments</h3>
     <div className="comments-list">{comments.filter(c=>!blocked.includes(c.user_id)).length?comments.filter(c=>!blocked.includes(c.user_id)).map(c=><div className="comment-item" key={c.id}><Avatar profile={people[c.user_id]} size={31}/><div><strong>{people[c.user_id]?.display_name||'Artist'}</strong><p>{c.body}</p>{c.user_id!==user.id&&<button className="comment-report" type="button" aria-label="Report comment" onClick={()=>{setReportTarget(c.id);setReportReason('');setModal('report-comment')}}><Flag size={14}/></button>}</div></div>):<p className="sheet-help">No comments yet.</p>}</div>
     <form className="comment-compose" onSubmit={sendComment}><input value={comment} onChange={e=>setComment(e.target.value)} maxLength={350} placeholder="Leave a comment..." aria-label="Comment"/><button type="submit" disabled={!comment.trim()}><Send size={19}/></button></form>
-    {mode==='trio'&&phase==='voting'&&selectedDrawing.user_id!==user.id&&<Btn icon={Heart} onClick={()=>vote(selectedDrawing)}>{board.myVote===selectedDrawing.id?'Change vote':'Vote for this drawing'}</Btn>}</>}
+    {mode==='trio'&&phase==='voting'&&selectedDrawing.user_id!==user.id&&<Btn icon={Heart} onClick={()=>switchTab('galleryround')}>{board.myVote?'Voting progress':'Vote now'}</Btn>}</>}
    </Modal>}
   {modal==='combined'&&combinedArt&&<Modal title="Made together" subtitle="Your combined doodles" onClose={()=>{setModal('');setCombinedArt('')}}><img className="combined-art-preview" src={combinedArt} alt="Combined group artwork"/></Modal>}
  {composing&&<StirLoader label="Combining your doodles"/>}
