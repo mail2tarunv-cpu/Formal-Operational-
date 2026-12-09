@@ -1840,3 +1840,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .character-picker-footer{display:grid;gap:9px;padding:0 0 6px}.character-picker-footer>.button{width:100%}.character-picker-footer small{font-size:10px;color:#687487;text-align:center;line-height:1.5}.character-picker-footer a{color:inherit;text-decoration:underline}
 @media(max-height:700px){.character-picker-trigger{min-height:56px;padding-block:5px}.character-current{width:42px;height:42px}}
 @media(max-width:350px){.character-picker-grid{gap:7px}.character-option{border-radius:12px}}
+
+/* Activity: compact categories rather than one long notification feed. */
+.activity-screen{gap:12px}
+.activity-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:13px;background:#eef0f7;flex:none}
+.activity-tabs button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:5px 2px;min-width:0;border:0;border-radius:10px;background:transparent;color:#626c80;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+.activity-tabs button[aria-pressed=true]{color:#2843aa;background:#fff;box-shadow:0 1px 5px #192c6b12}
+.activity-tabs button span{font-size:10px;line-height:1;min-width:16px;height:16px;padding:0 3px;border-radius:9px;display:grid;place-items:center;background:#dfe5f5;color:#2843aa;font-variant-numeric:tabular-nums}
+.activity-tabs button[aria-pressed=true] span{background:#2843aa;color:white}
+.activity-tabs button:focus-visible{outline:2px solid #2843aa;outline-offset:2px}
+.activity-screen .activity-label{margin-top:5px}
+.paper-gallery-sentinel{height:1px;width:100%;pointer-events:none}
+.paper-direction-footer{justify-content:center;gap:18px;min-height:96px}
+.paper-direction-pad{display:grid;grid-template-columns:repeat(3,36px);grid-template-rows:repeat(2,34px);gap:2px}
+.paper-direction-pad .paper-control{width:36px;height:34px;min-width:36px;border-radius:10px;background:#ffffff18}
+.paper-direction-pad .paper-control:disabled{opacity:.22}
+.paper-arrow-up{grid-column:2;grid-row:1}.paper-arrow-up svg{transform:rotate(180deg)}
+.paper-arrow-left{grid-column:1;grid-row:2}.paper-arrow-left svg{transform:rotate(180deg)}
+.paper-arrow-down{grid-column:2;grid-row:2}.paper-arrow-right{grid-column:3;grid-row:2}
+.character-trigger-copy{display:block}
+@media(max-width:350px){.activity-tabs{gap:2px}.activity-tabs button{font-size:11px;gap:2px}.paper-direction-footer{gap:10px}}
