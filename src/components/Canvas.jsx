@@ -1,3 +1,4 @@
+import {appStorage} from '../lib/playtest.js';
 import StirLoader,{minimumLoaderTime} from './StirLoader.jsx';
 import React, {useCallback,useEffect,useRef,useState} from 'react';
 import {ChevronLeft,Check,Clock3,Eraser,Highlighter,Pencil,Pause,Play,RotateCcw,RotateCw,Trash2,X,SlidersHorizontal} from 'lucide-react';
@@ -11,7 +12,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const key='doodl-canvas-'+roundId+'-'+userId;
  const [state,setState]=useState(()=>{
   if(practice)return {...EMPTY(),paused:false,color:'#2843AA'};
-  try{const stored=JSON.parse(localStorage.getItem(key));return stored?{...EMPTY(),...stored,paused:true}:EMPTY();}
+  try{const stored=JSON.parse(appStorage.getItem(key));return stored?{...EMPTY(),...stored,paused:true}:EMPTY();}
   catch{return EMPTY();}
  });
  const [sessionInfo,setSessionInfo]=useState(session||null);
@@ -50,7 +51,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
   if(practice){ctx.save();ctx.strokeStyle='#2843AA';ctx.lineWidth=7;ctx.lineJoin='round';for(const [x,y,w,h,fill] of [[85,650,220,220,'#e7b58e'],[320,490,300,380,'#c8d0d6'],[635,700,245,170,'#f1d9aa']]){ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(x,870);ctx.lineTo(x,y+30);ctx.lineTo(x+w,y);ctx.lineTo(x+w,870);ctx.closePath();ctx.fill();ctx.stroke();for(let j=y+65;j<820;j+=76)for(let k=x+32;k<x+w-30;k+=78){ctx.fillStyle='#a9d0e3';ctx.fillRect(k,j,35,43);ctx.strokeRect(k,j,35,43)}}ctx.beginPath();ctx.moveTo(30,870);ctx.lineTo(970,870);ctx.stroke();ctx.restore()}
  },[state.strokes,transparent]);
  useEffect(()=>{drawAll()},[drawAll]);
- useEffect(()=>{if(practice)return;try{localStorage.setItem(key,JSON.stringify({...state,paused:true}))}catch{}},[state,key]);
+ useEffect(()=>{if(practice)return;try{appStorage.setItem(key,JSON.stringify({...state,paused:true}))}catch{}},[state,key]);
  useEffect(()=>{
   const hide=()=>{if(!practice&&document.hidden){setState(s=>({...s,paused:true}));pauseRef.current?.()}};
   document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',hide);

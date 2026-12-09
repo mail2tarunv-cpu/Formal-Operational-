@@ -1,3 +1,4 @@
+import {PLAYTEST_DEVICE,deviceAuthOptions} from './playtest.js';
 import { UNDERWATER_THEME } from './underwater.js';
 import { TEST_MODE, qaCall } from './qaData.js';
 import { createClient } from '@supabase/supabase-js';
@@ -7,7 +8,7 @@ export const backendConfigured = TEST_MODE || Boolean(import.meta.env.VITE_SUPAB
 export const supabase = !TEST_MODE && backendConfigured ? createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-  { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true } }
+  { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true, ...deviceAuthOptions(PLAYTEST_DEVICE) } }
 ) : null;
 
 export function requireClient() {

@@ -1,6 +1,12 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
+import {isPlaytestDashboard} from './lib/playtest.js';
 import './live.css';
 
-createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>);
+const root=createRoot(document.getElementById('root'));
+if(isPlaytestDashboard(window.location.search)){
+ document.documentElement.classList.add('playtest-desktop');
+ import('./components/PlaytestDesk.jsx').then(({default:PlaytestDesk})=>root.render(<PlaytestDesk/>));
+}else{
+ import('./App.jsx').then(({default:App})=>root.render(<React.StrictMode><App/></React.StrictMode>));
+}

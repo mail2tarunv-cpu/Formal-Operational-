@@ -1,8 +1,9 @@
+import {PLAYTEST_DEVICE} from './playtest.js';
 import { TEST_MODE, qaCall } from './qaData.js';
 import {supabase,check} from './client.js';
 
 let keyPromise,registrationPromise;
-const supported=()=>typeof window!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const supported=()=>!PLAYTEST_DEVICE&&typeof window!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 function decodeKey(base64) {
  const pad='='.repeat((4-base64.length%4)%4);
  const raw=atob((base64+pad).replace(/-/g,'+').replace(/_/g,'/'));
@@ -15,6 +16,7 @@ export function preparePush(){
 }
 export async function pushStatus(userId){
  if(TEST_MODE)return qaCall('pushState',[]);
+ if(PLAYTEST_DEVICE)return 'unavailable';
  if(!supported())return 'unavailable';
  if(Notification.permission==='denied')return 'blocked';
  preparePush();
@@ -46,6 +48,7 @@ export async function enablePush(userId,timezone) {
 }
 export async function disablePush(userId){
  if(TEST_MODE)return qaCall('disablePush',[]);
+ if(PLAYTEST_DEVICE)return;
  const reg=await navigator.serviceWorker.getRegistration('/');
  const sub=await reg?.pushManager.getSubscription();
  if(!sub)return;

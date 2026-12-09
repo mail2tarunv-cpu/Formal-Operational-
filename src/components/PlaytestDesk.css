@@ -1,0 +1,14 @@
+.playtest-desk{min-height:100dvh;width:100%;padding:20px 24px 12px;background:#eef0f4;color:#17233d;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-sizing:border-box}
+.pt-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;max-width:1290px;margin:0 auto 12px}
+.pt-eyebrow{display:flex;align-items:center;gap:7px;letter-spacing:.13em;font-weight:700;font-size:10px;color:#586b9b}
+.pt-header h1{font-size:clamp(22px,2.4vw,32px);line-height:1.1;letter-spacing:-.045em;margin:4px 0}.pt-header p{margin:0;color:#586274;font-size:12px}
+.pt-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.pt-link{display:inline-flex;align-items:center;gap:6px;border:1px solid #d5dbe6;background:white;padding:8px 11px;border-radius:9px;color:#233c8f;text-decoration:none;font-size:12px;white-space:nowrap;cursor:pointer}
+.pt-info{max-width:1290px;margin:0 auto 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:11px;color:#626e80}.pt-info strong{color:#27334b}.pt-dot{width:8px;height:8px;border-radius:50%;background:#c59b45}.pt-dot.ok{background:#379766}.pt-dot.bad{background:#b94a48}
+.pt-grid{display:grid;grid-template-columns:repeat(3,minmax(320px,410px));gap:16px;justify-content:center;max-width:1290px;margin:0 auto;overflow-x:auto;padding:0 2px 6px}
+.pt-device{min-width:0}.pt-device-head{display:flex;align-items:center;gap:9px;margin:0 4px 8px}.pt-letter{display:grid;place-items:center;width:27px;height:27px;background:#dce4fb;color:#2843aa;border-radius:50%;font-weight:700}.pt-device-head div{flex:1;min-width:0}.pt-device-head strong,.pt-device-head small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pt-device-head strong{font-size:12px}.pt-device-head small{color:#687487;font-size:10px}.pt-device-head button{width:32px;height:32px;display:grid;place-items:center;border:1px solid #d5dbe6;background:white;border-radius:9px;color:#2843aa;cursor:pointer}
+.pt-frame{height:clamp(550px,calc(100dvh - 174px),880px);border:6px solid #1f2531;border-radius:28px;overflow:hidden;background:#f6f5f2;box-shadow:0 6px 16px #202a3b15;isolation:isolate}.pt-frame iframe{display:block;width:100%;height:100%;border:0;background:#f6f5f2}
+.pt-foot{max-width:1290px;margin:9px auto 0;color:#6b7587;font-size:11px}
+@media(max-width:1050px){.pt-grid{justify-content:start}.playtest-desk{padding-inline:12px}}
+@media(max-width:600px){.pt-header{align-items:flex-start;flex-direction:column}.pt-grid{grid-template-columns:repeat(3,330px)}}
+
+html.playtest-desktop #root{display:block;min-height:100dvh;padding:0}html.playtest-desktop body{background:#eef0f4}
