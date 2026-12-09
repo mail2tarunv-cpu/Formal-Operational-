@@ -1811,3 +1811,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @keyframes paper-viewer-out{from{background:#2843AA}to{background:transparent}}
 @media(prefers-reduced-motion:reduce){.paper-load-action,.paper-create-action{transition:none}}
 .doodl-reduced-motion .paper-load-action,.doodl-reduced-motion .paper-create-action{transition:none}
+
+/* Account-wide activity notifications: non-blocking, accessible banners. */
+.activity-banner{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;z-index:90;display:flex;align-items:center;gap:2px;background:#fff;color:#242424;border:1px solid #e6e9f2;border-radius:20px;box-shadow:0 6px 26px #14225925;animation:activity-banner-in .36s cubic-bezier(.16,1,.3,1) both;padding:6px;max-width:480px;margin:auto}
+.activity-banner-main{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;background:transparent;color:inherit;padding:5px;border:0;min-height:54px}
+.activity-banner-main>.activity-symbol{flex:none;width:38px;height:38px;border-radius:50%;background:#eef1fa;color:#2843AA;display:grid;place-items:center}
+.activity-banner-main>span:nth-child(2){flex:1;min-width:0;display:grid;gap:3px}
+.activity-banner-main strong{font:600 14px/1.3 var(--font-interface);overflow-wrap:anywhere}
+.activity-banner-main small{font:400 12px/1.3 var(--font-interface);color:#666;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.activity-banner-main>svg{flex:none;color:#2843AA}
+.activity-banner-close{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:#777;background:transparent;border:0}
+.activity-banner-close:active{background:#eef1fa}
+.activity-banner button:focus-visible{outline:2px solid #2843AA;outline-offset:1px;border-radius:14px}
+@keyframes activity-banner-in{from{transform:translateY(-110%);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.activity-banner{animation:none}}
+.doodl-reduced-motion .activity-banner{animation:none}
