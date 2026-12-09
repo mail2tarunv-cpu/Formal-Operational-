@@ -1712,3 +1712,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .masonry-float-search{background:#fffffff0}
 .masonry-float-create{background:#18233aef;color:white;border-color:#fff8!important}
 @media(max-width:350px){.screen.gallery-masonry-screen{padding-inline:12px}.masonry-columns,.masonry-column{gap:12px}.masonry-card{border-radius:28px;padding:15px 9px 8px}.masonry-copy{padding-inline:3px}.masonry-copy h2{font-size:18px}.masonry-copy p{font-size:12px}.masonry-card .masonry-image{border-radius:18px}.masonry-cover .masonry-image{border-radius:0}}
+
+/* Friends: one shared card for heading, avatars and management actions. */
+.profile-studio .profile-friends{background:#fff;border:1px solid #e8e8ec;border-radius:20px;box-shadow:0 3px 8px #24242404;padding:12px 16px 16px;gap:12px;min-width:0}
+.profile-studio .profile-friends .profile-section-heading{margin:0;gap:8px}
+.profile-studio .profile-friends .profile-section-heading>button{padding:0;min-height:44px}
+.profile-studio .profile-friends-list{background:transparent;border:0;border-radius:0;padding:0 0 4px;box-shadow:none}
+.profile-studio .profile-friends>.button{margin:0;min-height:44px;box-shadow:none}
+.profile-studio .profile-friends-empty{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;min-height:64px}
+.profile-studio .profile-manage{background:transparent;border-radius:0;padding:0;border-top:1px solid #e8e8ec}
+.profile-studio .profile-manage>div:last-child{border-bottom:0}
+@media(max-width:350px){.profile-studio .profile-friends{padding:10px 12px 12px;gap:10px}}
