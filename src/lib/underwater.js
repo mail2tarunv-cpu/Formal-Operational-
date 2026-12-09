@@ -3,15 +3,16 @@ export const UNDERWATER_INDEX=12;
 export const UNDERWATER_THEME={name:'UNDERWATER',category:'Build a world',scene:'underwater',prompt:['Sea creature','Boat','Submarine','Sea creature'],description:['Invent a creature that lives beneath the ocean. It can be real or completely imaginary. Draw just the creature; we’ll add the ocean.','Design a boat sailing across the ocean. Give it your own personality. Draw just the boat; we’ll add the waves.','Imagine a submarine exploring the depths. What does it look like? Draw just the submarine; we’ll add the ocean.','Invent another creature that lives in the deep sea. Draw just your creature; we’ll add the ocean.']};
 export const SCENE_WIDTH=1200,SCENE_HEIGHT=900;
 export const underwaterSlot=index=>[
- {x:110,y:365,w:460,h:290},{x:370,y:25,w:460,h:245},{x:655,y:395,w:460,h:290},{x:435,y:650,w:280,h:130}
+ {x:225,y:395,w:230,h:230},{x:370,y:25,w:460,h:245},{x:655,y:395,w:460,h:290},{x:435,y:650,w:280,h:130}
 ][index]||null;
 export function alphaBounds(data,w,h){
  let left=w,top=h,right=-1,bottom=-1;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(data[(y*w+x)*4+3]>8){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y)}}
  return right<0?null:{x:left,y:top,w:right-left+1,h:bottom-top+1};
 }
-export function fitArtwork(bounds,slot,index){
- const scale=Math.min(slot.w/bounds.w,slot.h/bounds.h),w=bounds.w*scale,h=bounds.h*scale;
+export function fitArtwork(bounds,slot,index,submarineSize=460){
+ const limit=index===0?submarineSize/2:Infinity;
+ const scale=Math.min(slot.w/bounds.w,slot.h/bounds.h,limit/Math.max(bounds.w,bounds.h)),w=bounds.w*scale,h=bounds.h*scale;
  return {x:slot.x+(slot.w-w)/2,y:index===1?slot.y+slot.h-h:slot.y+(slot.h-h)/2,w,h};
 }
 // Intentional pencil-like shapes with generous empty space for the actual drawings.
@@ -32,7 +33,11 @@ export async function composeUnderwater(submissions){
  const canvas=document.createElement('canvas');canvas.width=SCENE_WIDTH;canvas.height=SCENE_HEIGHT;
  const ctx=canvas.getContext('2d');const bg=await loadImage(underwaterBackground);
  ctx.drawImage(bg,0,0,canvas.width,canvas.height);bg.close?.();
- for(const s of [...submissions].sort((a,b)=>a.prompt_index-b.prompt_index)){
+ // Fit the submarine first so the creature is exactly half its longest dimension,
+ // regardless of the aspect ratios of their submitted drawings.
+ let submarineSize=460;
+ const order=index=>index===2?-1:index;
+ for(const s of [...submissions].sort((a,b)=>order(a.prompt_index)-order(b.prompt_index))){
   const slot=underwaterSlot(s.prompt_index);if(!slot)throw Error('A drawing is missing its assigned ocean position.');
   const bitmap=await loadImage(s.url);
   try{
@@ -40,7 +45,8 @@ export async function composeUnderwater(submissions){
    const pixels=scratch.getContext('2d',{willReadFrequently:true});pixels.drawImage(bitmap,0,0);
    const bounds=alphaBounds(pixels.getImageData(0,0,scratch.width,scratch.height).data,scratch.width,scratch.height);
    if(!bounds)continue;
-   const dest=fitArtwork(bounds,slot,s.prompt_index);
+   const dest=fitArtwork(bounds,slot,s.prompt_index,submarineSize);
+   if(s.prompt_index===2)submarineSize=Math.max(dest.w,dest.h);
    ctx.drawImage(bitmap,bounds.x,bounds.y,bounds.w,bounds.h,dest.x,dest.y,dest.w,dest.h);
   }finally{bitmap.close?.()}
  }
