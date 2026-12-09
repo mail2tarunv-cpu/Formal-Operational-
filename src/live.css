@@ -1683,3 +1683,32 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .profile-studio .profile-friends-list{background:#fff;border:1px solid #e8e8ec;border-radius:20px;padding:16px 10px}
 .profile-studio .profile-manage{background:#fff;border-radius:16px;padding:6px 10px}
 @media(max-width:350px){.profile-studio .profile-body{padding-inline:14px;gap:18px}.profile-studio .profile-reference-card .profile-stats strong{font-size:20px}.profile-studio .profile-reference-card .profile-stats small{font-size:12px}.profile-cover{height:128px}}
+
+/* Reference gallery: equal portrait cards, offset columns, bottom-edge controls. */
+.live-scroll:has(.gallery-masonry-screen){background:#f1f0f4;position:static}
+.screen.gallery-masonry-screen{padding:5px 16px 98px;background:#f1f0f4;position:static}
+.gallery-masonry-screen .masonry-nav{background:#f1f0f4;min-height:44px;margin:0 0 4px;grid-template-columns:44px 1fr 44px}
+.gallery-masonry-screen .masonry-nav h1{font-size:17px}
+.masonry-columns{gap:16px;margin:0 0 20px}
+.masonry-column{gap:16px}
+.masonry-column:nth-child(2){padding-top:55px}
+.masonry-card{position:relative;aspect-ratio:0.735;min-height:0;gap:8px;padding:20px 13px 10px;border-radius:35px;background:#fff;border:1px solid #e3e1e6;box-shadow:0 2px 6px #28233308;justify-content:flex-start}
+.masonry-copy{position:relative;z-index:1;flex:none;gap:5px;padding:0 5px}
+.masonry-copy small{color:#77767e;font:500 12px/1.2 var(--font-interface)}
+.masonry-copy h2{color:#171719;font:700 clamp(18px,5.2vw,22px)/1.08 var(--font-interface);letter-spacing:-.05em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.masonry-copy p{color:#75747b;font:400 14px/1.36 var(--font-interface);letter-spacing:-.02em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.masonry-note .masonry-copy{gap:7px}
+.masonry-note .masonry-copy p{margin-top:3px}
+.masonry-card .masonry-image{flex:1;min-height:0;aspect-ratio:auto;width:100%;border-radius:23px;margin-top:3px}
+.masonry-card .masonry-image .month-artwork{width:100%;height:100%;background:#fffdf8}
+.masonry-cover{padding:20px 13px 10px;justify-content:flex-start;background:#fffdf8}
+.masonry-cover .masonry-image{position:absolute;inset:0;margin:0;width:100%;height:100%;border-radius:0}
+.masonry-cover .masonry-image .month-artwork{height:100%;padding-top:46px;box-sizing:border-box}
+.masonry-cover:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#17254bce 0%,#17254b76 24%,transparent 55%);pointer-events:none}
+.masonry-cover .masonry-copy{z-index:2}
+.masonry-cover .masonry-copy small,.masonry-cover .masonry-copy h2{color:#fff}
+.live-app:has(.gallery-masonry-screen) .masonry-float{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:18px;right:18px;margin:0;z-index:22}
+.masonry-float button{width:58px;height:58px;backdrop-filter:blur(16px);box-shadow:0 3px 12px #2424241c}
+.masonry-float-search{background:#fffffff0}
+.masonry-float-create{background:#18233aef;color:white;border-color:#fff8!important}
+@media(max-width:350px){.screen.gallery-masonry-screen{padding-inline:12px}.masonry-columns,.masonry-column{gap:12px}.masonry-card{border-radius:28px;padding:15px 9px 8px}.masonry-copy{padding-inline:3px}.masonry-copy h2{font-size:18px}.masonry-copy p{font-size:12px}.masonry-card .masonry-image{border-radius:18px}.masonry-cover .masonry-image{border-radius:0}}
