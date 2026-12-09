@@ -44,17 +44,20 @@ export async function joinCircle(code) {
   return check(await client().rpc('join_circle',{p_code:code}));
 }
 export async function leaveCircle(id,owner) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(id)))return qaCall('leaveCircle',[id,owner]);
+  if(TEST_MODE)return qaCall('leaveCircle',[id,owner]);
+  if(sampleReady()&&isSampleId(id))return qaCall('leaveCircle',[id,owner]);
   return check(await client().rpc(owner?'delete_circle':'leave_circle',{p_circle_id:id}));
 }
 export async function getMembers(circleId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('getMembers',[circleId]);
+  if(TEST_MODE)return qaCall('getMembers',[circleId]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('getMembers',[circleId]);
   const members=check(await client().from('circle_members').select('user_id,joined_at').eq('circle_id',circleId).order('joined_at'));
   const profiles=await allProfiles(members.map(m=>m.user_id));
   return members.map(m=>({...m,profile:profiles.find(p=>p.id===m.user_id)||{id:m.user_id,display_name:'Artist'}}));
 }
 export async function loadRound(circleId,uid) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('loadRound',[circleId,uid]);
+  if(TEST_MODE)return qaCall('loadRound',[circleId,uid]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('loadRound',[circleId,uid]);
   const id=check(await client().rpc('ensure_daily_round',{p_circle_id:circleId}));
   const round=check(await client().from('rounds').select('*').eq('id',id).single());
   const phase=check(await client().rpc('round_phase',{p_round_id:id}));
@@ -66,17 +69,20 @@ export async function loadRound(circleId,uid) {
   return {round,phase,parts,submissions,myVote:check(votes)[0]?.submission_id||null,consents:check(consents),session};
 }
 export async function listDrawings(roundId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(roundId)))return qaCall('listDrawings',[roundId]);
+  if(TEST_MODE)return qaCall('listDrawings',[roundId]);
+  if(sampleReady()&&isSampleId(roundId))return qaCall('listDrawings',[roundId]);
   const [rows,parts]=await Promise.all([client().from('submissions').select('*').eq('round_id',roundId).order('submitted_at').then(check),client().from('round_parts').select('user_id,prompt_index').eq('round_id',roundId).then(check)]);
   return Promise.all(rows.map(async row=>({...row,prompt_index:parts.find(p=>p.user_id===row.user_id)?.prompt_index,url:await signedArtUrl(row.storage_path).catch(()=> '')})));
 }
 export async function listRoundHistory(circleId,currentDay,offset=0) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('listRoundHistory',[circleId,currentDay,offset]);
+  if(TEST_MODE)return qaCall('listRoundHistory',[circleId,currentDay,offset]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('listRoundHistory',[circleId,currentDay,offset]);
  const rows=check(await client().from('rounds').select('id,day,theme_index,circle_id,quick_started_at').eq('circle_id',circleId).lt('day',currentDay).order('day',{ascending:false}).range(offset,offset+23));
  return rows;
 }
 export async function getRoundDetails(roundId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(roundId)))return qaCall('getRoundDetails',[roundId]);
+  if(TEST_MODE)return qaCall('getRoundDetails',[roundId]);
+  if(sampleReady()&&isSampleId(roundId))return qaCall('getRoundDetails',[roundId]);
  const round=check(await client().from('rounds').select('*').eq('id',roundId).single());
  const phase=check(await client().rpc('round_phase',{p_round_id:roundId}));
  if(phase!=='revealed')throw new Error('This round has not been revealed yet.');
@@ -84,11 +90,13 @@ export async function getRoundDetails(roundId) {
  return {...round,phase,submissions,consents:check(consents)};
 }
 export async function listRoundVotes(roundId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(roundId)))return qaCall('listRoundVotes',[roundId]);
+  if(TEST_MODE)return qaCall('listRoundVotes',[roundId]);
+  if(sampleReady()&&isSampleId(roundId))return qaCall('listRoundVotes',[roundId]);
  return check(await client().from('votes').select('submission_id').eq('round_id',roundId));
 }
 export async function getPreviousRound(circleId,currentDay) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('getPreviousRound',[circleId,currentDay]);
+  if(TEST_MODE)return qaCall('getPreviousRound',[circleId,currentDay]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('getPreviousRound',[circleId,currentDay]);
   const rows=check(await client().from('rounds').select('*').eq('circle_id',circleId).lt('day',currentDay).order('day',{ascending:false}).limit(1));
   if(!rows.length)return null;
   const phase=check(await client().rpc('round_phase',{p_round_id:rows[0].id}));
@@ -97,7 +105,8 @@ export async function getPreviousRound(circleId,currentDay) {
   return {...rows[0],phase,submissions,consents:check(consents)};
 }
 export async function submitDrawing(round,circleId,userId,blob,oldPath) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('submitDrawing',[round,circleId,userId,blob,oldPath]);
+  if(TEST_MODE)return qaCall('submitDrawing',[round,circleId,userId,blob,oldPath]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('submitDrawing',[round,circleId,userId,blob,oldPath]);
   if(blob.size>10*1024*1024)throw new Error('Drawing is too large to upload.');
   const path=circleId+'/'+round+'/'+userId+'/'+crypto.randomUUID()+'.png';
   check(await client().storage.from('doodl-art').upload(path,blob,{contentType:'image/png',upsert:false}));
@@ -110,58 +119,71 @@ export async function submitDrawing(round,circleId,userId,blob,oldPath) {
   }
 }
 export async function approveSharing(roundId,userId,approved) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(roundId)))return qaCall('approveSharing',[roundId,userId,approved]);
+  if(TEST_MODE)return qaCall('approveSharing',[roundId,userId,approved]);
+  if(sampleReady()&&isSampleId(roundId))return qaCall('approveSharing',[roundId,userId,approved]);
   return check(await client().from('share_consents').upsert({round_id:roundId,user_id:userId,approved,updated_at:new Date().toISOString()},{onConflict:'round_id,user_id'}));
 }
 export async function startDrawingSession(roundId,durationSeconds) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(roundId)))return qaCall('startDrawingSession',[roundId,durationSeconds]);
+  if(TEST_MODE)return qaCall('startDrawingSession',[roundId,durationSeconds]);
+  if(sampleReady()&&isSampleId(roundId))return qaCall('startDrawingSession',[roundId,durationSeconds]);
   const rows=check(await client().rpc('start_drawing_session',{p_round_id:roundId,p_duration_seconds:durationSeconds}));
   if(!rows?.[0]?.deadline)throw new Error('Unable to start the drawing session.');
   return rows[0];
 }
 export async function startQuickRound(circleId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('startQuickRound',[circleId]);
+  if(TEST_MODE)return qaCall('startQuickRound',[circleId]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('startQuickRound',[circleId]);
   return check(await client().rpc('activate_quick_round',{p_circle_id:circleId}));
 }
 export async function canExportRound(roundId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(roundId)))return qaCall('canExportRound',[roundId]);
+  if(TEST_MODE)return qaCall('canExportRound',[roundId]);
+  if(sampleReady()&&isSampleId(roundId))return qaCall('canExportRound',[roundId]);
   return check(await client().rpc('can_export_round',{p_round_id:roundId}));
 }
 export async function castVote(roundId,submissionId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(roundId)))return qaCall('castVote',[roundId,submissionId]);
+  if(TEST_MODE)return qaCall('castVote',[roundId,submissionId]);
+  if(sampleReady()&&isSampleId(roundId))return qaCall('castVote',[roundId,submissionId]);
   return check(await client().rpc('cast_vote',{p_round_id:roundId,p_submission_id:submissionId}));
 }
 export async function leaderboard(circleId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('leaderboard',[circleId]);
+  if(TEST_MODE)return qaCall('leaderboard',[circleId]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('leaderboard',[circleId]);
   return check(await client().rpc('get_leaderboard',{p_circle_id:circleId}));
 }
 export async function listMessages(circleId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('listMessages',[circleId]);
+  if(TEST_MODE)return qaCall('listMessages',[circleId]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('listMessages',[circleId]);
   const rows=check(await client().from('messages').select('*').eq('circle_id',circleId).order('created_at',{ascending:false}).limit(80));
   return rows.reverse();
 }
 export async function sendMessage(circleId,uid,body) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('sendMessage',[circleId,uid,body]);
+  if(TEST_MODE)return qaCall('sendMessage',[circleId,uid,body]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('sendMessage',[circleId,uid,body]);
   return check(await client().from('messages').insert({circle_id:circleId,user_id:uid,body:body.trim()}).select().single());
 }
 export async function deleteMessage(id,uid) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(id)))return qaCall('deleteMessage',[id,uid]);
+  if(TEST_MODE)return qaCall('deleteMessage',[id,uid]);
+  if(sampleReady()&&isSampleId(id))return qaCall('deleteMessage',[id,uid]);
   return check(await client().from('messages').delete().eq('id',id).eq('user_id',uid));
 }
 export async function listComments(submissionId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(submissionId)))return qaCall('listComments',[submissionId]);
+  if(TEST_MODE)return qaCall('listComments',[submissionId]);
+  if(sampleReady()&&isSampleId(submissionId))return qaCall('listComments',[submissionId]);
   return check(await client().from('comments').select('*').eq('submission_id',submissionId).order('created_at'));
 }
 export async function postComment(submissionId,uid,body) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(submissionId)))return qaCall('postComment',[submissionId,uid,body]);
+  if(TEST_MODE)return qaCall('postComment',[submissionId,uid,body]);
+  if(sampleReady()&&isSampleId(submissionId))return qaCall('postComment',[submissionId,uid,body]);
   return check(await client().from('comments').insert({submission_id:submissionId,user_id:uid,body:body.trim()}).select().single());
 }
 export async function reportContent(reporterId,targetId,category,reason) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(targetId)))return qaCall('reportContent',[reporterId,targetId,category,reason]);
+  if(TEST_MODE)return qaCall('reportContent',[reporterId,targetId,category,reason]);
+  if(sampleReady()&&isSampleId(targetId))return qaCall('reportContent',[reporterId,targetId,category,reason]);
   return check(await client().from('reports').insert({reporter_id:reporterId,target_id:targetId,category,reason}));
 }
 export async function blockUser(userId,blockedId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(blockedId)))return qaCall('blockUser',[userId,blockedId]);
+  if(TEST_MODE)return qaCall('blockUser',[userId,blockedId]);
+  if(sampleReady()&&isSampleId(blockedId))return qaCall('blockUser',[userId,blockedId]);
   return check(await client().from('user_blocks').upsert({blocker_id:userId,blocked_id:blockedId}));
 }
 export async function listBlocks(userId) {
@@ -169,7 +191,8 @@ export async function listBlocks(userId) {
   return withSamples(check(await client().from('user_blocks').select('blocked_id').eq('blocker_id',userId)),'listBlocks',[userId]);
 }
 export function watchCircle(circleId,callback,roundId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('watchCircle',[circleId,callback,roundId]);
+  if(TEST_MODE)return qaCall('watchCircle',[circleId,callback,roundId]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('watchCircle',[circleId,callback,roundId]);
   const channel=client().channel('circle-'+circleId+'-'+crypto.randomUUID());
   for(const table of ['messages','circle_members']){
     channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'circle_id=eq.'+circleId},callback);
@@ -196,7 +219,8 @@ export async function pendingFriendNotices() {
   return check(await client().rpc('pending_friend_notices'));
 }
 export async function markFriendNoticeSeen(friendId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(friendId)))return qaCall('markFriendNoticeSeen',[friendId]);
+  if(TEST_MODE)return qaCall('markFriendNoticeSeen',[friendId]);
+  if(sampleReady()&&isSampleId(friendId))return qaCall('markFriendNoticeSeen',[friendId]);
   return check(await client().rpc('mark_friend_notice_seen',{p_friend_id:friendId}));
 }
 export function watchFriendships(userId,callback) {
@@ -225,15 +249,18 @@ export async function createChat(name,friendIds,timezone) {
   return check(await client().rpc('create_chat',{p_name:name||null,p_friend_ids:friendIds,p_timezone:timezone}));
 }
 export async function respondChatInvite(circleId,accept) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('respondChatInvite',[circleId,accept]);
+  if(TEST_MODE)return qaCall('respondChatInvite',[circleId,accept]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('respondChatInvite',[circleId,accept]);
   return check(await client().rpc('respond_chat_invite',{p_circle_id:circleId,p_accept:accept}));
 }
 export async function markChatRead(circleId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('markChatRead',[circleId]);
+  if(TEST_MODE)return qaCall('markChatRead',[circleId]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('markChatRead',[circleId]);
   return check(await client().rpc('mark_chat_read',{p_circle_id:circleId}));
 }
 export async function chatRoundStatus(roundId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(roundId)))return qaCall('chatRoundStatus',[roundId]);
+  if(TEST_MODE)return qaCall('chatRoundStatus',[roundId]);
+  if(sampleReady()&&isSampleId(roundId))return qaCall('chatRoundStatus',[roundId]);
   return check(await client().rpc('chat_round_status',{p_round_id:roundId}));
 }
 export function watchChatInvites(userId,callback) {
@@ -248,33 +275,40 @@ export async function myPoints() {
   return Number(check(await client().rpc('my_points')))||0;
 }
 export async function pauseDrawingSession(roundId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(roundId)))return qaCall('pauseDrawingSession',[roundId]);
+  if(TEST_MODE)return qaCall('pauseDrawingSession',[roundId]);
+  if(sampleReady()&&isSampleId(roundId))return qaCall('pauseDrawingSession',[roundId]);
   return check(await client().rpc('pause_drawing_session',{p_round_id:roundId}));
 }
 export async function resumeDrawingSession(roundId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(roundId)))return qaCall('resumeDrawingSession',[roundId]);
+  if(TEST_MODE)return qaCall('resumeDrawingSession',[roundId]);
+  if(sampleReady()&&isSampleId(roundId))return qaCall('resumeDrawingSession',[roundId]);
   return check(await client().rpc('resume_drawing_session',{p_round_id:roundId}));
 }
 export async function toggleReaction(submissionId,emoji) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(submissionId)))return qaCall('toggleReaction',[submissionId,emoji]);
+  if(TEST_MODE)return qaCall('toggleReaction',[submissionId,emoji]);
+  if(sampleReady()&&isSampleId(submissionId))return qaCall('toggleReaction',[submissionId,emoji]);
   return check(await client().rpc('toggle_reaction',{p_submission_id:submissionId,p_emoji:emoji}));
 }
 export async function listReactions(submissionId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(submissionId)))return qaCall('listReactions',[submissionId]);
+  if(TEST_MODE)return qaCall('listReactions',[submissionId]);
+  if(sampleReady()&&isSampleId(submissionId))return qaCall('listReactions',[submissionId]);
   return check(await client().rpc('list_reactions',{p_submission_id:submissionId}));
 }
 export async function duoLeaderboard(circleId) {
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('duoLeaderboard',[circleId]);
+  if(TEST_MODE)return qaCall('duoLeaderboard',[circleId]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('duoLeaderboard',[circleId]);
   return check(await client().rpc('duo_leaderboard',{p_circle_id:circleId}));
 }
 
 export async function unblockUser(userId,blockedId){
-  if(TEST_MODE||(sampleReady()&&isSampleId(blockedId)))return qaCall('unblockUser',[userId,blockedId]);
+  if(TEST_MODE)return qaCall('unblockUser',[userId,blockedId]);
+  if(sampleReady()&&isSampleId(blockedId))return qaCall('unblockUser',[userId,blockedId]);
  return check(await client().from('user_blocks').delete().eq('blocker_id',userId).eq('blocked_id',blockedId).select('blocked_id').single());
 }
 
 /** Monthly archive uses the same member-scoped round and artwork policies as the gallery. */
 export async function listRoundMonth(circleId,start,end){
-  if(TEST_MODE||(sampleReady()&&isSampleId(circleId)))return qaCall('listRoundMonth',[circleId,start,end]);
+  if(TEST_MODE)return qaCall('listRoundMonth',[circleId,start,end]);
+  if(sampleReady()&&isSampleId(circleId))return qaCall('listRoundMonth',[circleId,start,end]);
  return check(await client().from('rounds').select('id,day,circle_id,theme_index').eq('circle_id',circleId).gte('day',start).lt('day',end).order('day',{ascending:true}));
 }
