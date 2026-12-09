@@ -1659,3 +1659,27 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(max-width:350px){.masonry-columns{gap:10px}.masonry-column{gap:10px}.masonry-card{border-radius:26px;padding:14px 8px 8px}.masonry-image{border-radius:18px}.masonry-copy h2{font-size:19px}}
 @media(prefers-reduced-motion:reduce){.masonry-card{transition:none}}
 .doodl-reduced-motion .masonry-card{transition:none}
+
+/* Profile — centered identity card, soft cover, overlapping character. */
+.profile-studio{background:#f5f5f7}
+.profile-studio .profile-topline{background:#f5f5f7;border-bottom:0}
+.profile-studio .profile-body{padding:10px var(--page-gutter) 32px;gap:22px}
+.profile-studio .profile-reference-card{position:relative;background:#fff;color:#242424;padding:8px 8px 14px;border:1px solid #e8e8ec;border-radius:28px;box-shadow:0 6px 22px #24242408;overflow:hidden}
+.profile-cover{height:clamp(128px,19vh,166px);border-radius:22px;position:relative;overflow:hidden;background:#bed4e5;isolation:isolate}
+.profile-cover-clouds{position:absolute;inset:0;background:radial-gradient(ellipse at 32% 67%,#f7f9fa 0 12%,transparent 33%),radial-gradient(ellipse at 47% 42%,#fff 0 12%,#f7f9fa 22%,transparent 42%),radial-gradient(ellipse at 65% 58%,#f5f8fa 0 13%,transparent 34%),radial-gradient(ellipse at 90% 91%,#e8f0f7 0 9%,transparent 32%),linear-gradient(155deg,#b3c9df,#d9e7ee);filter:blur(1.5px);pointer-events:none}
+.profile-studio .profile-cover-edit{position:absolute;top:10px;right:10px;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 15px;border-radius:24px;background:#fffffff5;border:1px solid #ffffff;box-shadow:0 2px 6px #24242414;color:#242424;font:500 14px/1.2 var(--font-interface)}
+.profile-studio .profile-cover-edit:focus-visible{outline:2px solid #2843AA;outline-offset:2px}
+.profile-studio .profile-hero-avatar{position:relative;z-index:1;display:grid;place-items:center;width:118px;height:118px;border-radius:50%;background:#fff;margin:-59px auto 13px;border:2px solid #2843AA;box-shadow:0 0 0 3px #fff}
+.profile-studio .profile-hero-avatar .real-avatar{outline:none;border:0;background:#eef1fa}
+.profile-identity{padding:0 12px}
+.profile-studio .profile-reference-card h2{color:#171719;font:600 clamp(25px,7vw,30px)/1.15 var(--font-display);letter-spacing:-.04em;margin:0 0 8px}
+.profile-identity p{font:400 14px/1.45 var(--font-interface);color:#666;margin:0}
+.profile-studio .profile-reference-card .profile-stats{margin:22px 4px 0;padding:16px 0;border:1px solid #ebebee;border-radius:19px;background:#f7f7f8;box-shadow:0 2px 5px #24242405}
+.profile-studio .profile-reference-card .profile-stats>div{border:0;gap:6px;min-width:0}
+.profile-studio .profile-reference-card .profile-stats strong{color:#171719;font-size:23px;font-weight:600;overflow-wrap:anywhere}
+.profile-studio .profile-reference-card .profile-stats small{color:#666;font-size:13px}
+.profile-studio .profile-invite,.profile-studio .profile-friends-empty,.profile-studio .profile-gallery-link{background:#fff;border:1px solid #e8e8ec;border-radius:20px;box-shadow:0 3px 8px #24242404}
+.profile-studio .profile-invite-code button{background:#f5f5f7;border:0}
+.profile-studio .profile-friends-list{background:#fff;border:1px solid #e8e8ec;border-radius:20px;padding:16px 10px}
+.profile-studio .profile-manage{background:#fff;border-radius:16px;padding:6px 10px}
+@media(max-width:350px){.profile-studio .profile-body{padding-inline:14px;gap:18px}.profile-studio .profile-reference-card .profile-stats strong{font-size:20px}.profile-studio .profile-reference-card .profile-stats small{font-size:12px}.profile-cover{height:128px}}
