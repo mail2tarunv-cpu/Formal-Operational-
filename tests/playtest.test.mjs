@@ -22,3 +22,5 @@ test('phone harness connects to real app, not fixture data, and does not claim b
  assert.ok(read('src/components/PlaytestDesk.jsx').includes('src={deviceUrl(slot)}'));
  assert.ok(!deviceUrl('a').includes('test=1'));
 });
+
+test('legacy sample links resolve to the real app without losing deep links',async()=>{const {retireSampleRoute}=await import('../src/lib/playtest.js');assert.equal(retireSampleRoute('https://formalop.vercel.app/?test=1&empty=1&joined=1'),'https://formalop.vercel.app/');assert.equal(retireSampleRoute('https://formalop.vercel.app/?test=1&playtest=1'),'https://formalop.vercel.app/?playtest=1');assert.equal(retireSampleRoute('https://formalop.vercel.app/?test=1&join=ABC#section'),'https://formalop.vercel.app/?join=ABC#section');assert.equal(retireSampleRoute('https://formalop.vercel.app/?device=b'),'https://formalop.vercel.app/?device=b')});

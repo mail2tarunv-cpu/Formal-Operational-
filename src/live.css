@@ -1518,7 +1518,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(max-height:700px){.activity-empty{padding-bottom:32px}.activity-empty-illustration{width:132px}.notebook-art-space:has(.notebook-vote-note){gap:6px}.notebook-vote-note{font-size:10px;line-height:1.35}}
 
 /* Test data stays explicitly labeled without changing any app screen layout. */
-.doodl-qa body::after{content:'TEST DATA';position:fixed;right:8px;top:8px;z-index:9999;pointer-events:none;background:#242424;color:#fff;border-radius:6px;padding:4px 7px;font:600 10px/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:.045em}
 
 /* Reading-only chapter: use the space formerly reserved for drawing practice.
    Explicit rows preserve the header and navigation positions on every chapter. */

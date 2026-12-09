@@ -102,7 +102,7 @@ The backend has an applied second migration, captured at [20261123204117](supaba
 - Duo: two separate prompts, drawings revealed together, no competitive vote.
 - Trio: each player gets a part; voting opens after drawing; results appear at reveal.
 - **Quick round:** appears to the room creator once every player has joined, and only before a submission has been made that day. One quick start per circle per day.
-- **No fake content:** all artwork, messages, and votes are loaded from Supabase.
+- **Starter examples:** the real app includes labelled, local sample chats and artwork. Sample interactions reset on reload. Real participants, group messages, artwork and votes use Supabase only.
 - **Consent:** saving/sharing a collage requires recorded approvals for every submitted artist, checked again against the server immediately before export.
 - **Drafts:** saved locally to the device; clearing browser storage loses guest identity and drafts.
 - **Tests:** run `npm test` for pure game-logic tests and `npm run build` for compile validation. These are not substitutes for device tests.
@@ -110,3 +110,10 @@ The backend has an applied second migration, captured at [20261123204117](supaba
 Before public release: review privileged RPC grants, anonymous signup abuse controls and rate limits, reports queue, deletion/retention, mobile accessibility and actual browser playback across devices. Background notifications remain deliberately disabled.
 
 **Leaving a room:** the server now revokes all of that guest's sharing approvals for the room before removing membership. Previously exported files cannot be recalled. Room owners must delete a room rather than leave it.
+
+## Current playtest entry points
+
+- Main app: https://formalop.vercel.app/ — real guest session with isolated starter examples.
+- Desktop three-phone lab: https://formalop.vercel.app/?playtest=1 — three independent real guest sessions, each with the same starter examples. Native phone push is disabled in the desktop lab.
+
+The standalone sample-only route has been retired. Old sample bookmarks open the main app. New real group chats use the fixed Underwater theme; the combined scene is revealed after every participant submits and votes.

@@ -1,6 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {supabase,check} from './client.js';
-import {TEST_MODE} from './qaData.js';
 
 export function notificationLabel(n,chats=[],friends=[],invites=[]){
  const chat=chats.find(c=>c.circle_id===n.circle_id);
@@ -19,7 +18,7 @@ export function useActivity({userId,screen,groupId,ready,modal,refresh}){
  const seen=useRef(new Set()),pending=useRef([]),initialized=useRef(false),timer=useRef(null),refreshRef=useRef(refresh),loadRef=useRef(null),seq=useRef(0),account=useRef(userId);
  refreshRef.current=refresh;account.current=userId;
  const load=useCallback(async(sync=false)=>{
-  if(!userId||TEST_MODE)return;
+  if(!userId)return;
   const request=++seq.current;
   try{
    if(sync)await supabase.rpc('sync_doodl_round_notices').then(check).catch(()=>{});
@@ -31,14 +30,14 @@ export function useActivity({userId,screen,groupId,ready,modal,refresh}){
  },[userId]);
  loadRef.current=load;
  const mark=useCallback(async(ids)=>{
-  if(!userId||!ids.length||TEST_MODE)return;
+  if(!userId||!ids.length)return;
   const readAt=new Date().toISOString();
   try{check(await supabase.from('doodl_notifications').update({read_at:readAt}).eq('recipient_id',userId).in('id',ids).is('read_at',null));if(account.current===userId)setEvents(old=>old.map(n=>ids.includes(n.id)?{...n,read_at:n.read_at||readAt}:n))}
   catch{loadRef.current?.()}
  },[userId]);
  useEffect(()=>{
   seen.current.clear();pending.current=[];initialized.current=false;setEvents([]);setBanner(null);setLoaded(false);setError(false);
-  if(!userId||TEST_MODE){setLoaded(true);return}
+  if(!userId){setLoaded(true);return}
   let active=true,debounce;const update=(payload)=>{clearTimeout(debounce);debounce=setTimeout(()=>{if(active){loadRef.current?.();if(payload?.eventType==='INSERT')refreshRef.current?.()}},120)};
   const channel=supabase.channel('activity:'+userId+':'+crypto.randomUUID()).on('postgres_changes',{event:'*',schema:'public',table:'doodl_notifications',filter:'recipient_id=eq.'+userId},update).subscribe(status=>{if(status==='SUBSCRIBED')loadRef.current?.(true)});
   loadRef.current?.(true);

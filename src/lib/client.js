@@ -1,11 +1,10 @@
 import {PLAYTEST_DEVICE,deviceAuthOptions} from './playtest.js';
 import { UNDERWATER_THEME } from './underwater.js';
-import { TEST_MODE, qaCall } from './qaData.js';
 import { createClient } from '@supabase/supabase-js';
 
-export const backendConfigured = TEST_MODE || Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+export const backendConfigured = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 
-export const supabase = !TEST_MODE && backendConfigured ? createClient(
+export const supabase = backendConfigured ? createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true, ...deviceAuthOptions(PLAYTEST_DEVICE) } }
@@ -33,7 +32,6 @@ export async function signedArtUrl(path, expiresIn = 3600) {
 }
 
 export async function signedAvatarUrl(path, expiresIn = 3600) {
-  if(TEST_MODE)return qaCall('signedAvatarUrl',[path]);
   if (!path) return '';
   const data = check(await requireClient().storage.from('doodl-avatars').createSignedUrl(path, expiresIn));
   return data.signedUrl;

@@ -8,6 +8,14 @@ export function isPlaytestDashboard(search=''){
  const p=new URLSearchParams(search);
  return p.get('playtest')==='1'&&!getPlaytestDevice(search);
 }
+// Old sample-mode bookmarks now open the same real app, preserving other parameters.
+export function retireSampleRoute(href){
+ const url=new URL(href);
+ if(url.searchParams.has('test')){
+  for(const key of ['test','empty','joined'])url.searchParams.delete(key);
+ }
+ return url.href;
+}
 export function deviceAuthOptions(slot){
  return PLAYTEST_DEVICES.includes(slot)?{storageKey:'doodl-playtest-auth-'+slot,detectSessionInUrl:false}:{};
 }

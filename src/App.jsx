@@ -1,7 +1,7 @@
 import {PLAYTEST_DEVICE,appStorage,appSessionStorage} from './lib/playtest.js';
 import {UNDERWATER_INDEX,composeUnderwater} from './lib/underwater.js';
 import { useActivity, notificationLabel } from './lib/activity.js';
-import { TEST_MODE, TEST_USER, qaCall, initSampleData, isSampleId } from './lib/qaData.js';
+import { initSampleData, isSampleId } from './lib/qaData.js';
 import StirLoader,{minimumLoaderTime} from './components/StirLoader.jsx';
 import React, {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -36,7 +36,7 @@ import emptyGalleryArt from '../Young Artist in an Empty Gallery.png';
 const avatarIndex=characterIndex;
 const characterStyle=(index)=>{const src=characterAsset(index);return src?{backgroundImage:'url('+src+')',backgroundSize:'100% 100%',backgroundPosition:'center',backgroundColor:'#f1ece4'}:{backgroundImage:'url('+avatarSheet+')',backgroundPosition:(index%2?'100%':'0%')+' '+(index>=2?'100%':'0%')}};
 const CharacterArt=({index,url})=><span aria-hidden="true" className="illustrated-avatar" style={url?{backgroundImage:'url('+url+')',backgroundSize:'cover',backgroundPosition:'center',backgroundColor:'#f1ece4'}:characterStyle(index)}/>;
-const IllustratedAvatar=({name='Artist',url})=>{let i=avatarIndex(name);try{const v=appStorage.getItem((TEST_MODE?'qa-doodl-avatar-':'doodl-avatar-')+name);if(validCharacter(v))i=Number(v)}catch{}return <CharacterArt index={i} url={url}/>};
+const IllustratedAvatar=({name='Artist',url})=>{let i=avatarIndex(name);try{const v=appStorage.getItem('doodl-avatar-'+name);if(validCharacter(v))i=Number(v)}catch{}return <CharacterArt index={i} url={url}/>};
 const Avatar=({profile,size=42})=><span className="real-avatar" style={{width:size,height:size}} title={profile?.display_name||'Artist'}>{profile?.avatar_url?<img src={profile.avatar_url} alt={profile.display_name+' character'}/>:<IllustratedAvatar name={profile?.display_name}/>}</span>;
 const GroupAvatars=({members,size=31})=><div className="avatar-stack">{members.slice(0,5).map(m=><Avatar key={m.user_id} profile={m.profile} size={size}/>)}</div>;
 const Btn=({children,onClick,icon:Icon,secondary=false,disabled=false,className='',type='button'})=><button type={type} className={'button '+(secondary?'button-alt':'')+' '+className} onClick={onClick} disabled={disabled}>{children}{Icon&&<Icon size={17}/>}</button>;
@@ -98,7 +98,7 @@ const tutorialPages=[
 ];
 function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
  const [page,setPage]=useState(0),[turn,setTurn]=useState(null);
- const [name,setName]=useState(isGuestName(profile?.display_name)?'':profile?.display_name||''),[avatar,setAvatar]=useState(()=>{try{const v=appStorage.getItem((TEST_MODE?'qa-doodl-avatar-':'doodl-avatar-')+profile?.display_name);if(validCharacter(v))return Number(v)}catch{}return avatarIndex(profile?.display_name)}),[avatarTouched,setAvatarTouched]=useState(false),[busy,setBusy]=useState(false),[problem,setProblem]=useState(''),[code,setCode]=useState(''),[friend,setFriend]=useState(''),[notice,setNotice]=useState(''),[closing,setClosing]=useState(false);
+ const [name,setName]=useState(isGuestName(profile?.display_name)?'':profile?.display_name||''),[avatar,setAvatar]=useState(()=>{try{const v=appStorage.getItem('doodl-avatar-'+profile?.display_name);if(validCharacter(v))return Number(v)}catch{}return avatarIndex(profile?.display_name)}),[avatarTouched,setAvatarTouched]=useState(false),[busy,setBusy]=useState(false),[problem,setProblem]=useState(''),[code,setCode]=useState(''),[friend,setFriend]=useState(''),[notice,setNotice]=useState(''),[closing,setClosing]=useState(false);
  useEffect(()=>{if(page===2)myFriendCode().then(setCode).catch(()=>setNotice('Your code didn’t load. You can add friends later.'))},[page,user.id]);
  const save=async()=>{if(busy||name.trim().length<2)return;setBusy(true);setProblem('');try{await onSave(name.trim(),avatar,avatarTouched);move(1)}catch(e){setProblem(explainError(e))}finally{setBusy(false)}};
  const add=async()=>{if(busy||friend.length!==4||'DOOD-'+friend===code)return;setBusy(true);try{const f=await addFriendByCode('DOOD-'+friend);setNotice((f.display_name||'Friend')+' added.');setFriend('');onAdded?.()}catch(e){setNotice(explainError(e))}finally{setBusy(false)}};
@@ -519,15 +519,15 @@ function MemberPicker({circle,members,me,onReport,onBlock}){
   {member.user_id!==me&&<button className="member-report" onClick={()=>onReport(member.user_id)} aria-label={'Report '+member.profile.display_name}><Flag size={16}/></button>}
  </div>)}</div>;
 }
-const readPreference=(key,fallback=false)=>{try{return appStorage.getItem((TEST_MODE?'qa-doodl-pref-':'doodl-pref-')+key)===null?fallback:appStorage.getItem((TEST_MODE?'qa-doodl-pref-':'doodl-pref-')+key)==='true'}catch{return fallback}};
+const readPreference=(key,fallback=false)=>{try{return appStorage.getItem('doodl-pref-'+key)===null?fallback:appStorage.getItem('doodl-pref-'+key)==='true'}catch{return fallback}};
 const reducedMotion=()=>readPreference('motion')||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function useDoodlPreferences(demo=false){
  const [motion,setMotion]=useState(()=>demo?false:readPreference('motion')),[large,setLarge]=useState(()=>demo?false:readPreference('large'));
- useEffect(()=>{document.documentElement.classList.toggle('doodl-reduced-motion',motion);document.documentElement.classList.toggle('doodl-large-text',large);if(!demo)try{appStorage.setItem((TEST_MODE?'qa-doodl-pref-motion':'doodl-pref-motion'),String(motion));appStorage.setItem((TEST_MODE?'qa-doodl-pref-large':'doodl-pref-large'),String(large))}catch{}return()=>{document.documentElement.classList.remove('doodl-reduced-motion','doodl-large-text')}},[motion,large]);
+ useEffect(()=>{document.documentElement.classList.toggle('doodl-reduced-motion',motion);document.documentElement.classList.toggle('doodl-large-text',large);if(!demo)try{appStorage.setItem('doodl-pref-motion',String(motion));appStorage.setItem('doodl-pref-large',String(large))}catch{}return()=>{document.documentElement.classList.remove('doodl-reduced-motion','doodl-large-text')}},[motion,large]);
  return {motion,large,setMotion,setLarge};
 }
 function ProfileStudio({profile,friends=[],points=0,chats=[],code,onSave,onAdd,onChat,onBlock,onReport,onGallery,onBack}){
- const initial=()=>{try{const v=appStorage.getItem((TEST_MODE?'qa-doodl-avatar-':'doodl-avatar-')+profile?.display_name);if(validCharacter(v))return Number(v)}catch{}return avatarIndex(profile?.display_name)};
+ const initial=()=>{try{const v=appStorage.getItem('doodl-avatar-'+profile?.display_name);if(validCharacter(v))return Number(v)}catch{}return avatarIndex(profile?.display_name)};
  const [editing,setEditing]=useState(false),[name,setName]=useState(profile?.display_name||''),[avatar,setAvatar]=useState(initial),[avatarTouched,setAvatarTouched]=useState(false),[saving,setSaving]=useState(false),[manage,setManage]=useState(false),[feedback,setFeedback]=useState('');
  const save=async()=>{if(saving||name.trim().length<2)return;setSaving(true);setFeedback('');try{await onSave(name.trim(),avatar,avatarTouched);setEditing(false)}catch(e){setFeedback(explainError(e))}finally{setSaving(false)}};
  const share=async()=>{try{if(navigator.share)await navigator.share({text:'Add me on Doodl Connect: '+code});else{await navigator.clipboard.writeText(code);setFeedback('Invite code copied.')}}catch(e){if(e.name!=='AbortError')setFeedback('Could not share. Try copying your code.')}};
@@ -567,7 +567,6 @@ async function saveCharacter(userId,index){
 }
 
 function Doodl() {
- useEffect(()=>{if(TEST_MODE){document.documentElement.classList.add('doodl-qa');return()=>document.documentElement.classList.remove('doodl-qa')}},[]);
  const[user,setUser]=useState(undefined),[profile,setProfile]=useState(null);
  const prefs=useDoodlPreferences(),[profileCode,setProfileCode]=useState(''),[pushState,setPushState]=useState('off'),[blockedRows,setBlockedRows]=useState([]),[replaying,setReplaying]=useState(false);
  const [pushPrefs,setPushPrefs]=useState(DEFAULT_PUSH_PREFS);
@@ -613,7 +612,7 @@ function Doodl() {
  useEffect(()=>{if(!user?.id)return;loadFriendNotices();loadFriends();return watchFriendships(user.id,()=>{loadFriendNotices();loadFriends()})},[user?.id,loadFriendNotices,loadFriends]);
  // A friend used my code: show the "New friend" screen once onboarding is done, but never interrupt drawing.
 
- const openNewChat=id=>{if(!TEST_MODE&&isSampleId(id)){const sample=chats.find(c=>c.sample&&c.kind==='duo'&&c.other_user_id===id);if(sample){setGroupId(sample.circle_id);setScreen('room')}else alert('This is a sample friend. Add a real friend to create a group.');return}setNewChatReturn(screen==='profile'?'profile':screen==='addfriend'?(friendReturn==='newchat'?newChatReturn:friendReturn):'home');if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
+ const openNewChat=id=>{if(isSampleId(id)){const sample=chats.find(c=>c.sample&&c.kind==='duo'&&c.other_user_id===id);if(sample){setGroupId(sample.circle_id);setScreen('room')}else alert('This is a sample friend. Add a real friend to create a group.');return}setNewChatReturn(screen==='profile'?'profile':screen==='addfriend'?(friendReturn==='newchat'?newChatReturn:friendReturn):'home');if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
  const dismissFriendNotice=async()=>{const n=friendNotices[0];if(n){try{await markFriendNoticeSeen(n.friend_id)}catch{}}setFriendNotices(l=>l.slice(1));setScreen('home')};
  const[duoRows,setDuoRows]=useState([]),[reacts,setReacts]=useState([]),[morePicker,setMorePicker]=useState(false),[myPts,setMyPts]=useState(0),[chats,setChats]=useState([]),[invites,setInvites]=useState([]),[chatsLoaded,setChatsLoaded]=useState(false),[respondBusy,setRespondBusy]=useState(false),[status,setStatus]=useState([]);
   const activeDrawingRef=useRef(null);
@@ -636,13 +635,11 @@ function Doodl() {
  const alert=(text)=>setToast(text);
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),3400);return()=>clearTimeout(t)},[toast]);
  const bootGuest=useCallback(async()=>{
-  if(TEST_MODE){setUser(TEST_USER);setGuestError('');return}
   setGuestError('');setUser(undefined);
   try{const guest=await startGuestSession();initSampleData(guest.id);setUser(guest)}
   catch(e){setGuestError(explainError(e));setUser(null)}
  },[]);
  useEffect(()=>{
-  if(TEST_MODE){bootGuest();return}
   if(!supabase)return;
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
    if(session?.user){initSampleData(session.user.id);setUser(session.user);setGuestError('')}
@@ -685,7 +682,7 @@ function Doodl() {
    const last=chat.filter(m=>m.circle_id===group.id).at(-1);if(!last?.id)return;
    const key=user.id+':'+group.id;if(receiptRef.current.get(key)===last.id)return;
    receiptRef.current.set(key,last.id);
-   try{if(TEST_MODE||group.sample)await markChatRead(group.id);else check(await supabase.rpc('mark_doodl_chat_seen',{p_circle_id:group.id,p_message_id:last.id}));
+   try{if(group.sample)await markChatRead(group.id);else check(await supabase.rpc('mark_doodl_chat_seen',{p_circle_id:group.id,p_message_id:last.id}));
     await Promise.all([loadChats(),activity.reload()]);
    }catch{if(receiptRef.current.get(key)===last.id)receiptRef.current.delete(key)}
   },[user?.id,group?.id,board?.round?.id,screen,loading,chat,loadChats,activity.reload]);
@@ -744,7 +741,7 @@ function Doodl() {
   };
   const respondInvite=async(invite,accept)=>{
    setRespondBusy(true);
-   try{const joined=await respondChatInvite(invite.circle_id,accept);await loadChats();if(joined){setGroupId(TEST_MODE||invite.sample?joined:invite.circle_id);setScreen('room')}else alert(accept?'That invite is no longer available.':'Invite declined.')}
+   try{const joined=await respondChatInvite(invite.circle_id,accept);await loadChats();if(joined){setGroupId(invite.sample?joined:invite.circle_id);setScreen('room')}else alert(accept?'That invite is no longer available.':'Invite declined.')}
    catch(e){handleError(e)}finally{setRespondBusy(false)}
   };
   const create=async()=>{
@@ -855,7 +852,7 @@ function Doodl() {
  };
  const submitReport=async()=>{
   if(!reportTarget||reportReason.trim().length<4)return alert('Explain why you are reporting this.');
-  try{const category=modal==='report-art'?'drawing':modal==='report-message'?'message':modal==='report-comment'?'comment':'profile';await reportContent(user.id,reportTarget,category,reportReason);setModal('');setReportReason('');alert(!TEST_MODE&&isSampleId(reportTarget)?'Sample report completed locally.':'Report submitted.')}
+  try{const category=modal==='report-art'?'drawing':modal==='report-message'?'message':modal==='report-comment'?'comment':'profile';await reportContent(user.id,reportTarget,category,reportReason);setModal('');setReportReason('');alert(isSampleId(reportTarget)?'Sample report completed locally.':'Report submitted.')}
   catch(e){handleError(e)}
  };
  const block=async userId=>{
@@ -872,7 +869,7 @@ function Doodl() {
  if(!backendConfigured)return <SetupRequired/>;
  if(user===undefined)return <Waiting message="Opening your studio…"/>;
  if(!user)return <GuestUnavailable error={guestError} onRetry={bootGuest}/>;
- if(!tutorialDone||replaying){if(!profile)return <Waiting message="Preparing your notebook…"/>;return <NotebookTutorial key={user.id} profile={profile} user={user} onFinish={finishTutorial} onSave={async(name,index,changed)=>{const rename=name!==profile.display_name;if(rename)await updateProfile(user.id,{display_name:name});if(changed||!profile.avatar_path){await saveCharacter(user.id,index);try{appStorage.setItem((TEST_MODE?'qa-doodl-avatar-':'doodl-avatar-')+name,String(index))}catch{}}else if(rename){try{const previous=appStorage.getItem((TEST_MODE?'qa-doodl-avatar-':'doodl-avatar-')+profile.display_name);if(previous!==null)appStorage.setItem((TEST_MODE?'qa-doodl-avatar-':'doodl-avatar-')+name,previous)}catch{}}if(rename||changed||!profile.avatar_path)await refreshProfile()}} onAdded={loadFriends} onNotify={()=>enablePush(user.id,group?.timezone)}/>;}
+ if(!tutorialDone||replaying){if(!profile)return <Waiting message="Preparing your notebook…"/>;return <NotebookTutorial key={user.id} profile={profile} user={user} onFinish={finishTutorial} onSave={async(name,index,changed)=>{const rename=name!==profile.display_name;if(rename)await updateProfile(user.id,{display_name:name});if(changed||!profile.avatar_path){await saveCharacter(user.id,index);try{appStorage.setItem('doodl-avatar-'+name,String(index))}catch{}}else if(rename){try{const previous=appStorage.getItem('doodl-avatar-'+profile.display_name);if(previous!==null)appStorage.setItem('doodl-avatar-'+name,previous)}catch{}}if(rename||changed||!profile.avatar_path)await refreshProfile()}} onAdded={loadFriends} onNotify={()=>enablePush(user.id,group?.timezone)}/>;}
  if(screen==='prompt'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <main className="live-app"><EditorialPrompt theme={theme} prompt={prompt} onBack={()=>switchTab('room')} onStart={()=>switchTab('draw')}/></main>;
  if(screen==='draw'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onPauseSession={()=>pauseDrawingSession(board.round.id)} onResumeSession={()=>resumeDrawingSession(board.round.id)} onClose={()=>{switchTab('room');refreshGroup(true)}} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">
@@ -981,7 +978,7 @@ function Doodl() {
   {history.length>0&&<section className="past-round"><h2>Past rounds</h2><div className="history-list">{history.map(r=><button key={r.id} className="history-row" onClick={()=>openHistory(r)} disabled={historyBusy}><ThemeCover index={r.theme_index}/><span><strong>{titleCase(THEMES[r.theme_index]?.name||'Earlier artwork')}</strong><small>{new Date(r.day+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</small></span><ChevronRight size={18}/></button>)}</div>{historyMore&&<Btn secondary onClick={moreHistory} disabled={historyBusy}>{historyBusy?'Loading…':'Load older rounds'}</Btn>}</section>}
  </>}
  </div>}
- {screen==='profile'&&<ProfileStudio profile={profile} friends={friends} points={myPts} chats={chats} code={profileCode} onBack={()=>switchTab('menu')} onAdd={()=>{setFriendReturn('profile');switchTab('addfriend')}} onChat={openNewChat} onBlock={async id=>{if(!window.confirm('Block this person?'))return;try{await blockUser(user.id,id);await loadFriends();await loadChats();await refreshBlocked();alert('Person blocked.')}catch(e){handleError(e)}}} onReport={id=>{setReportTarget(id);setReportReason('');setModal('report')}} onGallery={()=>{setGalleryReturn('profile');setGalleryFromMenu(true);switchTab('gallery')}} onSave={async(name,index,changed)=>{const key=(TEST_MODE?'qa-doodl-avatar-':'doodl-avatar-');if(changed||!profile.avatar_path){await saveCharacter(user.id,index);try{appStorage.setItem(key+name,String(index))}catch{}}else if(name!==profile.display_name){try{const previous=appStorage.getItem(key+profile.display_name);if(validCharacter(previous))appStorage.setItem(key+name,previous)}catch{}}await updateProfile(user.id,{display_name:name});await refreshProfile()}}/>}
+ {screen==='profile'&&<ProfileStudio profile={profile} friends={friends} points={myPts} chats={chats} code={profileCode} onBack={()=>switchTab('menu')} onAdd={()=>{setFriendReturn('profile');switchTab('addfriend')}} onChat={openNewChat} onBlock={async id=>{if(!window.confirm('Block this person?'))return;try{await blockUser(user.id,id);await loadFriends();await loadChats();await refreshBlocked();alert('Person blocked.')}catch(e){handleError(e)}}} onReport={id=>{setReportTarget(id);setReportReason('');setModal('report')}} onGallery={()=>{setGalleryReturn('profile');setGalleryFromMenu(true);switchTab('gallery')}} onSave={async(name,index,changed)=>{const key='doodl-avatar-';if(changed||!profile.avatar_path){await saveCharacter(user.id,index);try{appStorage.setItem(key+name,String(index))}catch{}}else if(name!==profile.display_name){try{const previous=appStorage.getItem(key+profile.display_name);if(validCharacter(previous))appStorage.setItem(key+name,previous)}catch{}}await updateProfile(user.id,{display_name:name});await refreshProfile()}}/>}
  {screen==='settings'&&<SettingsStudio prefs={prefs} pushState={pushState} onPush={setReminder} pushPrefs={pushPrefs} onPushPref={changePushPref} onBack={()=>switchTab('menu')} onReplay={()=>setReplaying(true)} onBlocked={()=>switchTab('blocked')} blockedCount={blockedRows.length}/>}
  {screen==='blocked'&&<BlockedStudio rows={blockedRows} onBack={()=>switchTab('settings')} onUnblock={async id=>{await unblockUser(user.id,id);await refreshBlocked();await loadFriends();await loadChats()}}/>}
   </main>

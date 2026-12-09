@@ -1,16 +1,13 @@
-// In-memory QA data. No network, authentication, or persistent production writes.
-export const TEST_MODE=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('test')==='1';
-const options=typeof window!=='undefined'?new URLSearchParams(window.location.search):new URLSearchParams();
-export const TEST_USER={id:'qa-me',is_anonymous:true};
-let me=TEST_USER.id;
+// Local starter examples attached to an authenticated guest. No network or production writes.
+let me=null;
 const now=()=>new Date().toISOString(), clone=x=>JSON.parse(JSON.stringify(x));
 const day=(offset=0)=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));const d=new Date(Date.UTC(+v.year,+v.month-1,+v.day+offset));return d.toISOString().slice(0,10)};
 const today=day(), profiles={}, circles={}, boards={}, messages={}, comments={}, reactions={}, votes={}, friendIds=new Set(), blocked=new Set(), invites=[], notices=[], unread={};
-let serial=0, push=false, points=options.get('empty')==='1'?0:310;
+let serial=0, points=310;
 const runId=Date.now().toString(36);const id=prefix=>'qa-'+runId+'-'+prefix+'-'+(++serial);
 const names=[['qa-me','Alex',310],['qa-maya','Maya',420],['qa-jordan','Jordan',270],['qa-sam','Sam',190],['qa-riley','Riley',140],['qa-taylor','Taylor',90],['qa-avery','Avery',60]];
 for(const [id,name,p] of names)profiles[id]={id,display_name:name,points:p,avatar_path:'',avatar_url:''};
-const friendRow=uid=>({friend_id:uid,display_name:profiles[uid].display_name,points:profiles[uid].points,...(!TEST_MODE?{sample:true}:{})});
+const friendRow=uid=>({friend_id:uid,display_name:profiles[uid].display_name,points:profiles[uid].points,sample:true});
 const artCache=new Map();
 function art(theme,index){
  const key=theme+':'+index;if(artCache.has(key))return artCache.get(key);
@@ -38,7 +35,7 @@ function makeBoard(circle,phase,theme,offset=0,artists){
  return board;
 }
 function makeCircle(name,people,phase='drawing',theme=0,history=true,kind=people.length===2?'duo':'group'){
- const circle={id:id('chat'),name,kind,...(!TEST_MODE?{sample:true}:{}),player_count:Math.max(people.length,kind==='group'?3:2),owner_id:me,timezone:'America/New_York',created_at:now(),people,invite_code:'QA-TEST'};
+ const circle={id:id('chat'),name,kind,sample:true,player_count:Math.max(people.length,kind==='group'?3:2),owner_id:me,timezone:'America/New_York',created_at:now(),people,invite_code:'QA-TEST'};
  circles[circle.id]=circle;const board=makeBoard(circle,phase,theme);
  circle.current=board.round.id;
  messages[circle.id]=people.length>1?[{id:id('message'),circle_id:circle.id,user_id:people[1],kind:'user',body:'Did you see today’s theme?',created_at:now()},{id:id('message'),circle_id:circle.id,user_id:me,kind:'user',body:'Yes! I have an idea for my part.',created_at:now()},{id:id('message'),circle_id:circle.id,user_id:people[1],kind:'user',body:'Can’t wait to see it 🎨',created_at:now()}]:[];
@@ -53,15 +50,14 @@ function seedExamples(){
  makeCircle('Weekend doodlers',[me,'qa-maya','qa-riley'],'revealed',4);
  makeCircle('Jordan',[me,'qa-jordan'],'revealed',5);
  makeCircle('New group',[me],'upcoming',3,false,'group');
- invites.push({circle_id:'qa-invite',name:'Sketch club',kind:'group',inviter_name:'Riley',inviter_id:'qa-riley',...(!TEST_MODE?{sample:true}:{})});
- if(options.get('joined')==='1'&&TEST_MODE)notices.push({friend_id:'qa-riley',display_name:'Riley',points:140});
- if(!TEST_MODE)makeCircle('Ocean explorers',[me,'qa-jordan','qa-riley'],'revealed',12,false,'group');
+ invites.push({circle_id:'qa-invite',name:'Sketch club',kind:'group',inviter_name:'Riley',inviter_id:'qa-riley',sample:true});
+ makeCircle('Ocean explorers',[me,'qa-jordan','qa-riley'],'revealed',12,false,'group');
 }
 let sampleOwner=null;
 export const isSampleId=id=>typeof id==='string'&&id.startsWith('qa-');
-export const sampleReady=()=>!TEST_MODE&&!!sampleOwner;
+export const sampleReady=()=>!!sampleOwner;
 export function initSampleData(uid){
- if(TEST_MODE||!uid||sampleOwner===uid)return;
+ if(!uid||sampleOwner===uid)return;
  for(const table of [circles,boards,messages,comments,reactions,votes,unread])for(const key of Object.keys(table))delete table[key];
  friendIds.clear();blocked.clear();invites.length=0;notices.length=0;
  if(sampleOwner)delete profiles[sampleOwner];
@@ -69,7 +65,6 @@ export function initSampleData(uid){
  points=310;seedExamples();blocked.delete('qa-taylor');
 }
 export function setSampleProfile(profile){if(sampleReady()&&profile?.id===sampleOwner)profiles[sampleOwner]={...profiles[sampleOwner],...profile};}
-if(TEST_MODE&&options.get('empty')!=='1')seedExamples();
 const findBoard=round=>{const b=boards[round];if(!b)throw Error('Round not found');return b};
 const findCircle=cid=>{const c=circles[cid];if(!c)throw Error('Chat not found');return c};
 const visible=b=>({...b,submissions:b.submissions.map(s=>({...s,url:b.phase==='drawing'&&s.user_id!==me?'':s.url})).filter(s=>!blocked.has(s.user_id))});
@@ -93,12 +88,12 @@ export const qa={
  getRoundDetails:rid=>{const b=findBoard(rid);if(b.phase!=='revealed')throw Error('This round has not been revealed yet.');return {...b.round,...visible(b),phase:b.phase}},
  listRoundVotes:rid=>votes[rid]||[],
  getPreviousRound:(cid,currentDay)=>{const b=histories(cid).filter(b=>b.round.day<currentDay).at(-1);return b?qa.getRoundDetails(b.round.id):null},
- submitDrawing:(rid,cid,uid,blob)=>{const b=findBoard(rid);if(b.submissions.some(s=>s.user_id===uid))throw Error('Already submitted');const s={id:id('art'),round_id:rid,user_id:uid,prompt_index:b.parts.find(p=>p.user_id===uid)?.prompt_index,url:URL.createObjectURL(blob),storage_path:'',submitted_at:now()};b.submissions.push(s);if(b.round.theme_index===12||!TEST_MODE){for(const p of b.parts.filter(p=>p.user_id!==uid&&!b.submissions.some(s=>s.user_id===p.user_id)))b.submissions.push({id:id('art'),round_id:rid,user_id:p.user_id,prompt_index:p.prompt_index,url:art(b.round.theme_index,p.prompt_index),storage_path:'',submitted_at:now()});}if(b.submissions.length>=findCircle(cid).people.length){b.phase=findCircle(cid).kind==='duo'?'revealed':'voting';points+=10}return s},
+ submitDrawing:(rid,cid,uid,blob)=>{const b=findBoard(rid);if(b.submissions.some(s=>s.user_id===uid))throw Error('Already submitted');const s={id:id('art'),round_id:rid,user_id:uid,prompt_index:b.parts.find(p=>p.user_id===uid)?.prompt_index,url:URL.createObjectURL(blob),storage_path:'',submitted_at:now()};b.submissions.push(s);{for(const p of b.parts.filter(p=>p.user_id!==uid&&!b.submissions.some(s=>s.user_id===p.user_id)))b.submissions.push({id:id('art'),round_id:rid,user_id:p.user_id,prompt_index:p.prompt_index,url:art(b.round.theme_index,p.prompt_index),storage_path:'',submitted_at:now()});}if(b.submissions.length>=findCircle(cid).people.length){b.phase=findCircle(cid).kind==='duo'?'revealed':'voting';points+=10}return s},
  approveSharing:(rid,uid,approved)=>{const b=findBoard(rid);b.consents=b.consents.filter(c=>c.user_id!==uid).concat({user_id:uid,approved});return true},
  startDrawingSession:(rid,duration)=>{const b=findBoard(rid);b.session={started_at:now(),duration_seconds:duration,deadline:new Date(Date.now()+duration*1000).toISOString()};return b.session},
  startQuickRound:cid=>{current(cid).phase='drawing';return true},
  canExportRound:rid=>{const b=findBoard(rid);return b.submissions.every(s=>b.consents.some(c=>c.user_id===s.user_id&&c.approved))},
- castVote:(rid,sid)=>{const b=findBoard(rid);b.myVote=sid;(votes[rid]??=[]).push({submission_id:sid});if(b.round.theme_index===12||!TEST_MODE){for(const p of b.parts.filter(p=>p.user_id!==me))votes[rid].push({submission_id:b.submissions.find(s=>s.user_id!==p.user_id).id})}b.phase='revealed';points+=10;return true},
+ castVote:(rid,sid)=>{const b=findBoard(rid);b.myVote=sid;(votes[rid]??=[]).push({submission_id:sid});{for(const p of b.parts.filter(p=>p.user_id!==me))votes[rid].push({submission_id:b.submissions.find(s=>s.user_id!==p.user_id).id})}b.phase='revealed';points+=10;return true},
  leaderboard:cid=>findCircle(cid).people.map((user_id,i)=>({user_id,points:90-i*20})),
  listMessages:cid=>(messages[cid]||[]).filter(m=>!blocked.has(m.user_id)),
  sendMessage:(cid,uid,body)=>{const m={id:id('message'),circle_id:cid,user_id:uid,body,kind:'user',created_at:now()};(messages[cid]??=[]).push(m);return m},
@@ -114,7 +109,7 @@ export const qa={
  pendingFriendNotices:()=>notices,
  markFriendNoticeSeen:uid=>{const i=notices.findIndex(n=>n.friend_id===uid);if(i>=0)notices.splice(i,1);return true},
  listFriends:()=>Array.from(friendIds).filter(uid=>!blocked.has(uid)).map(friendRow),
- listChats:()=>Object.values(circles).filter(c=>c.people.includes(me)&&!(c.kind==='duo'&&c.people.some(p=>blocked.has(p)))).map(c=>{const b=current(c.id),last=messages[c.id]?.at(-1),other=c.people.find(uid=>uid!==me);return {...c,...(!TEST_MODE?{sample:true}:{}),circle_id:c.id,round_id:b.round.id,theme_index:b.round.theme_index,member_count:c.people.length,other_user_id:other,other_name:profiles[other]?.display_name,phase:b.phase,has_part:true,has_drawn:b.submissions.some(s=>s.user_id===me),has_voted:!!b.myVote,unread_count:unread[c.id]||0,last_body:last?.body,last_kind:last?.kind,last_at:last?.created_at,last_sender_id:last?.user_id,last_sender_name:profiles[last?.user_id]?.display_name}}),
+ listChats:()=>Object.values(circles).filter(c=>c.people.includes(me)&&!(c.kind==='duo'&&c.people.some(p=>blocked.has(p)))).map(c=>{const b=current(c.id),last=messages[c.id]?.at(-1),other=c.people.find(uid=>uid!==me);return {...c,sample:true,circle_id:c.id,round_id:b.round.id,theme_index:b.round.theme_index,member_count:c.people.length,other_user_id:other,other_name:profiles[other]?.display_name,phase:b.phase,has_part:true,has_drawn:b.submissions.some(s=>s.user_id===me),has_voted:!!b.myVote,unread_count:unread[c.id]||0,last_body:last?.body,last_kind:last?.kind,last_at:last?.created_at,last_sender_id:last?.user_id,last_sender_name:profiles[last?.user_id]?.display_name}}),
  listChatInvites:()=>invites,
  createChat:(name,ids)=>{const existing=!name&&Object.values(circles).find(c=>c.kind==='duo'&&c.people.includes(ids[0]));return existing?.id||makeCircle(name||profiles[ids[0]].display_name,[me,...ids],'drawing',name?12:2,false,name?'group':'duo').id},
  respondChatInvite:(cid,accept)=>{const i=invites.findIndex(x=>x.circle_id===cid);if(i<0)return null;invites.splice(i,1);return accept?makeCircle('Sketch club',[me,'qa-riley','qa-sam'],'drawing',12,false).id:null},
@@ -127,7 +122,6 @@ export const qa={
  listReactions:sid=>reactions[sid]||[],
  duoLeaderboard:cid=>findCircle(cid).people.map((user_id,i)=>({user_id,chat_points:80-i*10,total_points:user_id===me?points:profiles[user_id].points})),
  unblockUser:(uid,bid)=>blocked.delete(bid),
- listRoundMonth:(cid,start,end)=>histories(cid).filter(b=>b.round.day>=start&&b.round.day<end).map(b=>b.round),
- enablePush:()=>{push=true;return true},disablePush:()=>{push=false;return true},pushState:()=>push?'on':'off'
+ listRoundMonth:(cid,start,end)=>histories(cid).filter(b=>b.round.day>=start&&b.round.day<end).map(b=>b.round)
 };
 export const qaCall=(name,args)=>{if(!Object.hasOwn(qa,name))throw Error('No isolated QA implementation for '+name);const result=qa[name](...args);return typeof result==='function'?result:result===undefined?undefined:clone(result)};

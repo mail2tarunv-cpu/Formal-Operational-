@@ -25,7 +25,7 @@ test('notification records and read watermarks are recipient-scoped',()=>{
 test('push is registered from server-generated public key and uses generic lock-screen copy',()=>{
  const push=read('src/lib/push.js'),worker=read('supabase/functions/doodl-notifications/index.ts'),sw=read('public/sw.js');
  assert.ok(push.includes("rpc('doodl_push_public_key')"));
- assert.ok(push.includes("if(TEST_MODE)return qaCall('enablePush',[])"));
+ assert.ok(push.includes('!PLAYTEST_DEVICE&&'));
  assert.ok(push.includes('foreground:!document.hidden'));
  assert.ok(worker.includes('x-doodl-scheduler'));
  assert.ok(worker.includes('safeEndpoint(job.endpoint)'));
