@@ -1771,3 +1771,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(prefers-reduced-motion:reduce){.paper-viewer,.paper-viewer-closing{animation:none}.paper-viewer-slot,.paper-thumbnail,.paper-grid-view,.paper-control{transition:none}}
 .doodl-reduced-motion .paper-viewer,.doodl-reduced-motion .paper-viewer-closing{animation:none}
 .doodl-reduced-motion .paper-viewer-slot,.doodl-reduced-motion .paper-thumbnail,.doodl-reduced-motion .paper-grid-view,.doodl-reduced-motion .paper-control{transition:none}
+
+/* Let the original grid reappear underneath the returning paper. */
+.gallery-paper-screen:has(.paper-viewer-closing) .paper-grid-view[aria-hidden=true]{opacity:1}
+.paper-viewer-closing .paper-viewer-nav,.paper-viewer-closing .paper-viewer-footer{opacity:0;transition:opacity 180ms ease}
+.paper-thumbnail .gallery-paper-meta span{font-size:clamp(5px,5.4cqw,7px)}
+.paper-enlarged .gallery-paper-meta strong{font-size:clamp(16px,8cqw,26px)}
+.paper-enlarged .gallery-paper-meta span,.paper-enlarged .gallery-paper-chat{font-size:clamp(11px,5.2cqw,15px)}
