@@ -2065,3 +2065,94 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  .onboarding-book .notebook-leaf,.onboarding-book .notebook-face::after,.onboarding-book .notebook-cast-shadow,.book-opening .notebook-stage,.book-opening .notebook-opening-cover,.book-opening .notebook-back,.book-opening .notebook-spine,.book-closing .notebook-stage,.book-closing .notebook-closing-cover,.book-closing .notebook-back{animation:none}
 }
 .doodl-reduced-motion .onboarding-book>.notebook-stage{transition:none!important}
+
+/* Navigation motion — short, coordinated entrances. Animate content, not the
+   scroll container: sticky headers, gallery geometry and pointer gestures stay intact. */
+.live-app{
+ --nav-ease:cubic-bezier(.22,1,.36,1);
+ --nav-duration:340ms;
+ --nav-step:48ms;
+ --nav-press:130ms;
+}
+@keyframes doodl-nav-rise{
+ from{opacity:0;translate:0 12px}
+ to{opacity:1;translate:0 0}
+}
+@keyframes doodl-nav-fade{from{opacity:0}to{opacity:1}}
+@keyframes doodl-nav-deck{
+ from{opacity:0;translate:0 26px;scale:.98}
+ to{opacity:1;translate:0 0;scale:1}
+}
+@keyframes doodl-nav-paper{
+ from{opacity:0;translate:0 14px;scale:.95}
+ to{opacity:1;translate:0 0;scale:1}
+}
+@keyframes doodl-nav-avatar{
+ from{opacity:0;scale:.92}
+ to{opacity:1;scale:1}
+}
+/* Main menu: the same entrance rhythm on return, with tactile row feedback. */
+.live-scroll[data-screen="menu"] .personal-home-header{animation:doodl-nav-fade 220ms ease-out backwards}
+.live-scroll[data-screen="menu"] .personal-greeting{animation:doodl-nav-rise var(--nav-duration) var(--nav-ease) backwards}
+.live-scroll[data-screen="menu"] .home-activity-summary{animation:doodl-nav-rise var(--nav-duration) var(--nav-ease) 45ms backwards}
+.personal-home nav button{animation:doodl-nav-rise var(--nav-duration) var(--nav-ease) backwards;transition:opacity var(--nav-press) ease,translate 180ms var(--nav-ease)}
+.personal-home nav button:nth-child(1){animation-delay:80ms}
+.personal-home nav button:nth-child(2){animation-delay:115ms}
+.personal-home nav button:nth-child(3){animation-delay:150ms}
+.personal-home nav button:nth-child(4){animation-delay:185ms}
+.personal-home nav button svg{transition:translate 180ms var(--nav-ease),opacity 180ms ease}
+.personal-home nav button:active{translate:3px 0;opacity:.72}
+.personal-home nav button:active svg{translate:4px 0}
+.personal-home .menu-artist{animation:doodl-nav-rise 400ms var(--nav-ease) 100ms backwards}
+/* Chats — bring the deck in as a single object, leaving its spring physics untouched. */
+.live-scroll[data-screen="home"] .deck-topbar,
+.live-scroll[data-screen="home"] .menu-back-wrap{animation:doodl-nav-fade 220ms ease-out backwards}
+.live-scroll[data-screen="home"] .deck-prompt{animation:doodl-nav-rise var(--nav-duration) var(--nav-ease) 25ms backwards}
+.live-scroll[data-screen="home"] .deck-stage{animation:doodl-nav-deck 420ms var(--nav-ease) 65ms backwards}
+.live-scroll[data-screen="home"] .deck-scroll-control{animation:doodl-nav-fade 280ms ease-out 160ms backwards}
+.live-scroll[data-screen="home"] .new-player-home{animation:doodl-nav-rise var(--nav-duration) var(--nav-ease) backwards}
+.live-scroll[data-screen="room"] .room-head{animation:doodl-nav-fade 220ms ease-out backwards}
+.live-scroll[data-screen="room"] .pinned-challenge{animation:doodl-nav-rise var(--nav-duration) var(--nav-ease) 20ms backwards}
+.live-scroll[data-screen="room"] .messages-scroll{animation:doodl-nav-fade 280ms ease-out 70ms backwards}
+.live-scroll[data-screen="room"] .message-compose{animation:doodl-nav-rise 260ms var(--nav-ease) backwards}
+/* Gallery — preserve each paper's original tilt and existing spatial viewer.
+   Independent translate/scale properties do not overwrite its transform. */
+.live-scroll[data-screen="gallery"] .paper-gallery-nav{animation:doodl-nav-fade 220ms ease-out backwards}
+.live-scroll[data-screen="gallery"] .paper-thumbnail{animation:doodl-nav-paper 360ms var(--nav-ease) var(--paper-arrival,0ms) backwards}
+.live-scroll[data-screen="gallery"] .gallery-empty-state,
+.live-scroll[data-screen="gallery"] .masonry-search,
+.live-scroll[data-screen="gallery"] .masonry-sort{animation:doodl-nav-rise 250ms var(--nav-ease) backwards}
+/* Profile — unfold the content in reading order, with a quiet avatar entrance. */
+.live-scroll[data-screen="profile"] .profile-topline{animation:doodl-nav-fade 220ms ease-out backwards}
+.live-scroll[data-screen="profile"] .profile-reference-card{animation:doodl-nav-rise var(--nav-duration) var(--nav-ease) backwards}
+.live-scroll[data-screen="profile"] .profile-hero-avatar{animation:doodl-nav-avatar 360ms var(--nav-ease) 60ms backwards}
+.live-scroll[data-screen="profile"] .profile-invite{animation:doodl-nav-rise var(--nav-duration) var(--nav-ease) 65ms backwards}
+.live-scroll[data-screen="profile"] .profile-friends{animation:doodl-nav-rise var(--nav-duration) var(--nav-ease) 115ms backwards}
+.profile-edit-panel,.profile-manage{animation:doodl-nav-rise 250ms var(--nav-ease) backwards}
+/* Settings — groups arrive in sequence, and switches move instead of jumping. */
+.live-scroll[data-screen="settings"] .settings-studio>.room-head{animation:doodl-nav-fade 220ms ease-out backwards}
+.live-scroll[data-screen="settings"] .settings-studio>section,
+.live-scroll[data-screen="settings"] .settings-detail-copy{animation:doodl-nav-rise var(--nav-duration) var(--nav-ease) backwards}
+.live-scroll[data-screen="settings"] .settings-studio>section:nth-of-type(2){animation-delay:var(--nav-step)}
+.live-scroll[data-screen="settings"] .settings-studio>section:nth-of-type(3){animation-delay:calc(2 * var(--nav-step))}
+.live-scroll[data-screen="settings"] .settings-studio>section:nth-of-type(4){animation-delay:calc(3 * var(--nav-step))}
+.settings-switch,.settings-switch.on{justify-content:flex-start}
+.settings-switch i{transform:translateX(0);transition:transform 240ms var(--nav-ease)}
+.settings-switch.on i{transform:translateX(18px)}
+/* All four destinations share the same brief press response, with no route delay. */
+.deck-icon,.deck-back,.paper-control,.profile-cover-edit,.profile-invite-code button,.profile-section-heading button,.settings-row,.round-flow-nav .back-btn,.room-head .back-btn,.profile-topline .back-btn,.home-activity-button,.home-activity-summary{
+ transition:background-color var(--nav-press) ease,scale var(--nav-press) var(--nav-ease),opacity var(--nav-press) ease
+}
+.deck-icon:active,.deck-back:active,.paper-control:active,.profile-cover-edit:active,.profile-invite-code button:active,.profile-section-heading button:active,.round-flow-nav .back-btn:active,.room-head .back-btn:active,.profile-topline .back-btn:active,.home-activity-button:active{scale:.95}
+.settings-row:not(:disabled):active,.home-activity-summary:active{scale:.985;opacity:.8}
+@media(prefers-reduced-motion:reduce){
+ .live-scroll[data-screen] .personal-home-header,.live-scroll[data-screen] .personal-greeting,.live-scroll[data-screen] .home-activity-summary,.live-scroll[data-screen] .personal-home nav button,.live-scroll[data-screen] .menu-artist,
+ .live-scroll[data-screen] .deck-topbar,.live-scroll[data-screen] .deck-prompt,.live-scroll[data-screen] .deck-stage,.live-scroll[data-screen] .deck-scroll-control,.live-scroll[data-screen] .new-player-home,.live-scroll[data-screen] .menu-back-wrap,
+ .live-scroll[data-screen] .room-head,.live-scroll[data-screen] .pinned-challenge,.live-scroll[data-screen] .messages-scroll,.live-scroll[data-screen] .message-compose,
+ .live-scroll[data-screen] .paper-gallery-nav,.live-scroll[data-screen] .paper-thumbnail,.live-scroll[data-screen] .gallery-empty-state,.live-scroll[data-screen] .masonry-search,.live-scroll[data-screen] .masonry-sort,
+ .live-scroll[data-screen] .profile-topline,.live-scroll[data-screen] .profile-reference-card,.live-scroll[data-screen] .profile-hero-avatar,.live-scroll[data-screen] .profile-invite,.live-scroll[data-screen] .profile-friends,.profile-edit-panel,.profile-manage,
+ .live-scroll[data-screen] .settings-studio>section,.live-scroll[data-screen] .settings-detail-copy{animation:none}
+ .live-scroll button:active{scale:1;translate:none}
+ .settings-switch i{transition:none}
+}
+.doodl-reduced-motion .live-scroll button:active{scale:1;translate:none}
