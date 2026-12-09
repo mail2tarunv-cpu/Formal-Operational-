@@ -1,0 +1,5 @@
+Additional Doodl character illustrations from Avatarly: https://github.com/MUZEEBURRAHAMAN/ui-faces-avatars
+Licensed CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Source: collections/doodle-avatars/thumbnails/ (asset IDs 001, 002, 003, 004, 005, 007, 008, 009, 010, 011, 012, 013, 016, 017, 019, 021).
+Source artwork files are unchanged, renamed for stable catalog indices. The app supplies a neutral background when saving a chosen avatar.
+The original four Doodl avatars are retained separately in avatars.png.
