@@ -1574,3 +1574,48 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(max-height:700px){.deck-prompt{min-height:116px;padding-block:6px 12px}.deck-stage{height:270px}.deck-card{padding:14px;gap:8px}.deck-card-message{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.deck-card{transition:none}}
 .doodl-reduced-motion .deck-card{transition:none!important}
+
+/* Reference-led inbox: continuous editorial text, visible card headers, bottom wheel. */
+.live-scroll:has(.chats-deck-home){background:#fff}
+.screen.home-screen:has(.chats-deck-home){box-sizing:border-box;min-height:100%;padding:12px 20px max(16px,env(safe-area-inset-bottom))}
+.chats-deck-home{min-height:calc(100dvh - 45px);display:flex;gap:0}
+.deck-topbar{min-height:52px;gap:8px;align-items:center!important}
+.deck-back,.deck-icon{position:relative;width:44px;height:44px;min-width:44px;display:grid;place-items:center;color:#2843AA;border:0;background:transparent;border-radius:22px;flex:none}
+.deck-back{margin-left:-10px}
+.deck-icon:active,.deck-back:active{background:#eef1fa}
+.deck-logo{display:block;width:76px;height:42px;flex:none;margin-left:-7px}
+.deck-topbar .chats-actions{margin-left:auto;gap:0}
+.deck-topbar .bell-count{top:3px;right:2px}
+.chat-deck{flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
+.deck-prompt{display:flex;flex:1;min-height:200px;justify-content:center;padding:24px 12px 28px}
+.deck-prompt .deck-narrative{font:400 clamp(24px,6.6vw,29px)/1.38 var(--font-interface);letter-spacing:-.04em;color:#767678;margin:0;max-width:100%;overflow-wrap:anywhere;animation:deck-text-in .28s ease-out both}
+.deck-narrative strong{font-weight:600;color:#171719}
+.deck-inline-avatar{display:inline-block;width:1.04em;height:1.04em;vertical-align:-.19em;margin-inline:1px}
+.deck-inline-avatar .illustrated-avatar{width:100%;height:100%;border:1px solid #e4e6ed}
+.deck-stage{height:clamp(340px,46dvh,410px);flex:none;overflow:hidden;isolation:isolate;margin:0 -1px}
+.deck-card{inset:150px 0 auto;height:calc(100% - 154px);padding:22px 24px;border-radius:23px;gap:18px;box-shadow:0 -5px 25px #24242412;transition:none;will-change:transform,opacity}
+.deck-card:focus-visible{outline:2px solid #2843AA;outline-offset:-3px}
+.deck-tone-0{background:#2843AA;color:white}
+.deck-tone-1{background:#D77E86;color:#251719}
+.deck-tone-2{background:#75628B;color:white}
+.deck-tone-3{background:#E0DFE2;color:#29292b}
+.deck-card-head{gap:12px}
+.deck-card-head>.illustrated-avatar{width:38px!important;height:38px!important;border:0}
+.deck-card-identity strong{font:600 19px/1.12 var(--font-interface);letter-spacing:-.025em}
+.deck-card-identity small{font-size:13px;opacity:.8}
+.deck-card-message{font:400 clamp(20px,5.6vw,25px)/1.35 var(--font-interface);letter-spacing:-.025em;opacity:.9}
+.deck-card-foot{font-size:12px}
+.deck-card-badge{border:none;background:#ffffff25;padding:5px 9px}
+.deck-scroll-control{padding:10px 24px 0;gap:2px;flex:none}
+.deck-scroll-control p{font-size:11px;color:#777;font-variant-numeric:tabular-nums}
+.deck-wheel{height:44px;overflow:hidden}
+.deck-wheel-ticks{inset:7px -40px;background:repeating-linear-gradient(90deg,#2843AA55 0 1px,transparent 1px 9px);transform:translateX(var(--wheel-shift,0px));mask-image:linear-gradient(90deg,transparent 8%,#000 26%,#000 74%,transparent 92%);height:30px}
+.deck-wheel input::-webkit-slider-runnable-track{background:transparent}
+.deck-wheel input::-webkit-slider-thumb{width:24px;height:30px;border-radius:8px;background:#2843AA;margin-top:-14px}
+.deck-wheel input::-moz-range-track{background:transparent}
+@keyframes deck-text-in{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(min-width:650px){.chats-deck-home{min-height:calc(min(880px,100dvh - 24px) - 48px)}}
+@media(max-height:700px){.deck-prompt{min-height:142px;padding:12px 10px 16px}.deck-prompt .deck-narrative{font-size:23px;line-height:1.3}.deck-stage{height:310px}.deck-card{padding:16px;gap:12px}.deck-card-message{font-size:19px}}
+@media(max-width:350px){.deck-logo{width:62px}.deck-icon{width:44px;min-width:44px}.deck-topbar{gap:4px}.deck-prompt .deck-narrative{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.deck-prompt .deck-narrative{animation:none}}
+.doodl-reduced-motion .deck-prompt .deck-narrative{animation:none}
