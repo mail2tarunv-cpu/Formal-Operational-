@@ -144,3 +144,7 @@ test('activity empty state has a working chats action and settings retain safety
  assert.ok(settings.includes("'How to play',onReplay"));
  assert.ok(!settings.includes("'Replay tutorial'"));
 });
+test('a person can leave only one reaction per doodle; a new emoji replaces the old one',()=>{
+ const m=read('supabase/migrations/20261208010000_doodl_one_reaction.sql');
+ assert.ok(m.includes('reactions_one_per_user')&&m.includes('where submission_id = p_submission_id and user_id = me;'));
+});
