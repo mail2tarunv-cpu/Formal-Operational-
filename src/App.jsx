@@ -1,5 +1,6 @@
 import {PLAYTEST_DEVICE,appStorage,appSessionStorage} from './lib/playtest.js';
 import {UNDERWATER_INDEX,composeUnderwater} from './lib/underwater.js';
+import {challengeTitle,challengeStatus} from './lib/challengeCard.js';
 import {GALLERY_COLUMNS,galleryNeighbor,gridOffset,activityTab} from './lib/galleryNavigation.js';
 import { useActivity, notificationLabel } from './lib/activity.js';
 import { initSampleData, isSampleId } from './lib/qaData.js';
@@ -73,6 +74,17 @@ function CharacterPicker({value,currentUrl,onChange}){
  const show=()=>{setDraft(value);setOpen(true)};
  const target=typeof document!=='undefined'?document.querySelector('.live-app'):null;
  return <><button type="button" className="character-picker-trigger" onClick={show} aria-haspopup="dialog"><span className="character-current"><CharacterArt index={value} url={currentUrl}/></span><span className="character-trigger-copy"><strong>Choose your character</strong></span><ChevronRight size={20}/></button>{open&&target&&createPortal(<Modal title="Choose your character" subtitle="Pick the doodl that feels like you." onClose={()=>setOpen(false)}><div className="character-picker-grid" role="group" aria-label="Characters">{CHARACTER_INDICES.map(i=><button type="button" key={i} className="character-option" aria-label={'Character '+(i+1)} aria-pressed={draft===i} onClick={()=>setDraft(i)}><CharacterArt index={i}/>{draft===i&&<span className="character-selected" aria-hidden="true"><Check size={14} strokeWidth={3}/></span>}</button>)}</div><div className="character-picker-footer"><Btn onClick={()=>{onChange(draft);setOpen(false)}}>Use this character</Btn><small>Additional illustrations by <a href="https://github.com/MUZEEBURRAHAMAN/ui-faces-avatars" target="_blank" rel="noreferrer">Avatarly</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small></div></Modal>,target)}</>;
+}
+function PinnedChallenge({index,summary,children}){
+ const [expanded,setExpanded]=useState(false),panelId=React.useId();
+ return <section className={'pinned-challenge '+(expanded?'is-expanded':'')} aria-label="Today's doodle">
+  <button type="button" className="pinned-challenge-toggle" aria-expanded={expanded} aria-controls={panelId} onClick={()=>setExpanded(v=>!v)}>
+   <span className="pinned-challenge-picture" aria-hidden="true"><ThemeCover index={index} alt=""/></span>
+   <span className="pinned-challenge-copy"><span className="pinned-challenge-kicker">TODAY’S DOODLE</span><strong>{challengeTitle(index)}</strong><small>{summary}</small></span>
+   <span className="pinned-challenge-chevron" aria-hidden="true"><ChevronDown size={20}/></span>
+  </button>
+  <div id={panelId} className="pinned-challenge-body" aria-hidden={!expanded} inert={!expanded?true:undefined}><div className="pinned-challenge-clip"><div className="pinned-challenge-detail">{children}</div></div></div>
+ </section>
 }
 function AppLoad(){return <main className="live-app app-load" aria-label="Doodl Connect" aria-busy="true">
  <div className="app-load-lockup">
@@ -900,15 +912,14 @@ function Doodl() {
    const stateOf=id=>status.find(s=>s.user_id===id)?.state||'not_started';
    const label={done:'Done',drawing:'Drawing',not_started:'Not started'};
    const waitingFriends=members.length<2||(isUnderwater&&members.length<group.player_count);
-   return <div className="screen room-screen">
+   return <div className="screen room-screen compact-chat-room">
    <div className="room-head"><button type="button" className="back-btn" aria-label="Back to chats" onClick={()=>switchTab('home')}><ArrowLeft size={24}/></button>{group.kind==='duo'&&other&&<Avatar profile={other.profile} size={40}/>}<h1>{title}</h1>{group.sample&&<span className="sample-tag">Sample</span>}{group.kind==='duo'&&other&&friendPts[other.user_id]!=null&&<em className="pts-outline">{friendPts[other.user_id]} pts</em>}<button type="button" className="ring-btn room-more" aria-label="Chat options" onClick={()=>setModal('members')}><Ellipsis size={20}/></button></div>
-   <button type="button" className="chat-month-link" onClick={()=>switchTab('month')} aria-label="Open monthly doodle calendar"><CalendarDays size={17}/><span>{monthLabel(new Date(Date.UTC(Number(groupDate(group.timezone,now).year),Number(groupDate(group.timezone,now).month)-1,1)))}</span><ChevronRight size={16}/></button>
-   <div className="room-pills"><button type="button" onClick={()=>{if(group.kind==='duo'){setDuoRows([]);duoLeaderboard(group.id).then(setDuoRows).catch(handleError);setScreen('duoboard')}else switchTab('grouprank')}}><Trophy size={16}/>Leaderboard</button><button type="button" onClick={()=>{setGalleryFromMenu(false);switchTab('gallery')}}><Images size={16}/>Gallery</button>{group.kind==='group'&&<button type="button" onClick={()=>setModal('members')}><UsersRound size={16}/>Members</button>}</div>
+   <PinnedChallenge key={group.id+':'+(board?.round?.id||'pending')} index={board?.round?.theme_index??(group.playtest_underwater?UNDERWATER_INDEX:undefined)} summary={challengeStatus({waiting:waitingFriends,loading:loading&&!board,available:!!board,phase,submitted:!!mySubmission,voted:!!board?.myVote,done:board?.submissions.length||0,total:group.player_count})}>
    {waitingFriends?<div className="room-card"><h2>Waiting for friends</h2><p>{group.kind==='duo'?'Your friend has not accepted yet.':'Your friends have not accepted yet.'} {isUnderwater?'The round starts when everyone joins.':'Today’s doodle starts as soon as someone joins.'}</p></div>:
    loading&&!board?<Waiting message="Loading today’s doodle…"/>:!board?<div className="room-card"><h2>Couldn’t load today’s doodle</h2><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
    <div className="room-card">
     <p className="room-theme">Today’s theme: <strong>{titleCase(theme.name)}</strong></p>
-    <small>Your part to draw</small><h2>{prompt.label}</h2>
+    <small>Your part to draw</small><h2>{prompt.label}</h2>{phase==='drawing'&&prompt.description&&<p className="pinned-prompt-description">{prompt.description}</p>}
     <div className="room-chips">{phase==='drawing'?<><span>10 min · pause any time</span><span>{isUnderwater?'Reveal after everyone votes':board.round.quick_started_at?'Quick round':'Open until 7 PM'}</span></>:phase==='voting'?<><span>All doodles submitted</span><span>{isUnderwater?'Reveal after everyone votes':'Voting until 7 AM'}</span></>:phase==='revealed'?(group.kind==='duo'?<><span>All doodles submitted</span><span>+10 pts each</span></>:<span>Results are in</span>):<span>Opens at 7 AM</span>}</div>
     <small className="room-space">Everyone’s drawing space · tap to view</small>
     <div className="room-tiles">{members.map(m=>{const sub=board.submissions.find(s=>s.user_id===m.user_id),st=sub?'done':stateOf(m.user_id);return <div key={m.user_id}>
@@ -919,10 +930,10 @@ function Doodl() {
    </div>
    
    </>}
+   </PinnedChallenge>
    <section className="room-chat">
-    <header><strong>Chat</strong><span>{title}</span></header>
     <div className="messages-scroll" ref={chatScroll}>{chat.length===0?<p className="room-note">No messages yet. Say hi!</p>:chat.map(m=>m.kind==='system'?<div className="message system" key={m.id}><p><b>Doodl Connect</b>{m.body}</p></div>:<div className={'message '+(m.user_id===user.id?'mine':'')} key={m.id}>{m.user_id!==user.id&&<Avatar profile={people[m.user_id]} size={28}/>}<div><p>{m.body}</p><div className="message-meta"><time>{new Date(m.created_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>{m.user_id!==user.id&&<button type="button" aria-label="Report message" onClick={()=>{setReportTarget(m.id);setReportReason('');setModal('report-message')}}><Flag size={14}/></button>}</div></div></div>)}<div ref={chatEnd}/></div>
-    <form className="message-compose" onSubmit={send}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={800} placeholder={'Message '+title+'…'} aria-label="Message"/><button type="submit" disabled={!message.trim()||sending}>Send</button></form>
+    <form className="message-compose" onSubmit={send}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={800} placeholder={'Message '+title+'…'} aria-label="Message"/><button type="submit" aria-label="Send message" disabled={!message.trim()||sending}><Send size={19}/></button></form>
    </section>
   </div>})()}
   {screen==='month'&&group&&<ChatMonth key={group.id} group={group} today={(()=>{const d=groupDate(group.timezone,now);return d.year+'-'+d.month+'-'+d.day})()} blocked={blocked} onBack={()=>switchTab('room')}/>}
@@ -999,7 +1010,7 @@ function Doodl() {
   {modal==='created'&&group&&<Modal title="Invite your friends" subtitle="Share a link or room code." onClose={()=>setModal('')}><h3>{group.name}</h3><RoomSlots members={members} count={group.player_count}/><div className="field-label">PRIVATE INVITE CODE</div><div className="created-code" role="status">{formatInvite(group.invite_code)}</div><button className="copy-invite" onClick={copyCode}><Copy size={16}/> Copy code</button><p className="sheet-help">{group.player_count===1?'Start your drawing whenever the round opens.':'Send the code or link to friends. They can join without signing in.'}</p>{group.player_count>1&&<Btn icon={Share2} onClick={shareCode}>Share invite code</Btn>}<Btn secondary onClick={()=>{setModal('');setScreen('home')}}>Open room <ArrowRight size={16}/></Btn></Modal>}
    {modal==='join'&&<Modal title="Join a room" subtitle="Enter the invitation code from your friend." onClose={()=>setModal('')}><label className="field-label" htmlFor="invite">INVITATION CODE</label><input className="field-input invite-code-input" id="invite" value={joinCode} onChange={e=>setJoinCode(normalizeInvite(e.target.value))} maxLength={23} placeholder="ENTER CODE" autoCapitalize="characters"/><Btn icon={ArrowRight} disabled={busy||joinCode.trim().length!==16} onClick={join}>Join room</Btn></Modal>}
   {modal==='switch'&&<Modal title="Your rooms" subtitle="Choose where to draw." onClose={()=>setModal('')}><div className="circle-list">{groups.map(g=><button key={g.id} className={'circle-row '+(g.id===group?.id?'selected':'')} onClick={()=>{setGroupId(g.id);setModal('');setScreen('home')}}><span className="circle-icon"><UsersRound size={22}/></span><span><strong>{g.name}</strong><small>{g.player_count} players</small></span>{g.id===group?.id?<CheckCircle2 size={18}/>:<ChevronRight size={18}/>}</button>)}</div><div className="room-menu-actions"><Btn icon={Plus} onClick={()=>setModal('create')}>Create room</Btn><Btn secondary onClick={()=>setModal('join')}>Join with code</Btn>{group&&<button className="sheet-link" onClick={()=>setModal('members')}>Room details <ChevronRight size={15}/></button>}</div></Modal>}
- {modal==='members'&&group&&<Modal title={group.kind==='duo'?'Chat options':group.name} subtitle={members.length+' of '+group.player_count+' people'} onClose={()=>setModal('')}><div className="list-section-label">PLAYERS</div><MemberPicker circle={group} members={members} me={user.id} onReport={id=>{setReportTarget(id);setModal('report')}}/><button className="danger-link" onClick={exitCircle}><Trash2 size={16}/>{group.owner_id===user.id?'Delete chat':'Leave chat'}</button></Modal>}
+ {modal==='members'&&group&&<Modal title={group.kind==='duo'?'Chat options':group.name} subtitle={members.length+' of '+group.player_count+' people'} onClose={()=>setModal('')}><div className="room-shortcuts"><button type="button" onClick={()=>{setModal('');if(group.kind==='duo'){setDuoRows([]);duoLeaderboard(group.id).then(setDuoRows).catch(handleError);setScreen('duoboard')}else switchTab('grouprank')}}><Trophy size={20}/><span>Leaderboard</span></button><button type="button" onClick={()=>{setModal('');setGalleryFromMenu(false);switchTab('gallery')}}><Images size={20}/><span>Gallery</span></button><button type="button" onClick={()=>{setModal('');switchTab('month')}}><CalendarDays size={20}/><span>Calendar</span></button></div><div className="list-section-label">PLAYERS</div><MemberPicker circle={group} members={members} me={user.id} onReport={id=>{setReportTarget(id);setModal('report')}}/><button className="danger-link" onClick={exitCircle}><Trash2 size={16}/>{group.owner_id===user.id?'Delete chat':'Leave chat'}</button></Modal>}
  {modal==='drawing'&&selectedDrawing&&<Modal title={people[selectedDrawing.user_id]?.display_name||'Doodle'} subtitle="Submitted artwork" onClose={()=>setModal('')}>
     <div className="detail-art">{selectedDrawing.url?<img src={selectedDrawing.url} alt="Selected friend's drawing"/>:<ImageIcon size={38}/>}</div>
     <div className="detail-caption"><Avatar profile={people[selectedDrawing.user_id]} size={35}/><strong>{people[selectedDrawing.user_id]?.display_name||'Artist'}</strong>
