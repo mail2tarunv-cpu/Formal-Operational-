@@ -236,27 +236,48 @@ function chatPreview(c,me){
  return who+': '+c.last_body;
 }
 const REACTIONS=['\u2764\uFE0F','\u{1F602}','\u{1F62E}','\u{1F44F}','\u{1F525}','\u{1F60D}','\u{1F3A8}','\u{1F44D}'];
-function ChatsHome({me,points,pointsByFriend,chats,invites,onOpen,onNewChat,onNotice,onRespond,respondBusy,onActivity,onRanks}){
- return <div className="chats-home">
+function ChatDeck({chats,groups,me,pointsByFriend,onOpen}){
+ const [position,setPosition]=useState(0),[moving,setMoving]=useState(false),[details,setDetails]=useState(null);
+ const posRef=useRef(0),deckRef=useRef(null),drag=useRef(null),snapTimer=useRef(null),ignoreClick=useRef(false);
+ const max=Math.max(0,chats.length-1),active=Math.max(0,Math.min(max,Math.round(position))),chat=chats[active];
+ const setPos=useCallback(v=>{const n=Math.max(0,Math.min(max,v));posRef.current=n;setPosition(n)},[max]);
+ const snap=useCallback(()=>{setPos(Math.round(posRef.current));setMoving(false)},[setPos]);
+ useEffect(()=>{setPos(posRef.current)},[setPos]);
+ useEffect(()=>()=>clearTimeout(snapTimer.current),[]);
+ useEffect(()=>{const el=deckRef.current;if(!el)return;const wheel=e=>{if(max===0)return;e.preventDefault();clearTimeout(snapTimer.current);setMoving(true);const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;setPos(posRef.current+delta*(e.deltaMode===1?16:e.deltaMode===2?180:1)/180);snapTimer.current=setTimeout(snap,150)};el.addEventListener('wheel',wheel,{passive:false});return()=>{el.removeEventListener('wheel',wheel);clearTimeout(snapTimer.current)}},[max,setPos,snap]);
+ const cid=chat?.circle_id,zone=groups.find(g=>g.id===cid)?.timezone||chat?.timezone;
+ const date=groupDate(zone||'America/New_York',new Date()),today=date.year+'-'+date.month+'-'+date.day;
+ useEffect(()=>{let canceled=false;if(!cid)return;setDetails(null);const start=today.slice(0,7)+'-01';const end=new Date(Date.UTC(+today.slice(0,4),+today.slice(5,7),1)).toISOString().slice(0,10);
+ listRoundMonth(cid,start,end).then(rows=>{if(!canceled){const round=rows.find(r=>r.day===today);setDetails({cid,round:round||null})}}).catch(()=>{if(!canceled)setDetails({cid,round:null})});return()=>{canceled=true}},[cid,today]);
+ const round=details?.cid===cid?details.round:null,theme=round?THEMES[round.theme_index]:null;
+ const status=chat?.member_count<2?'Waiting for friends':needsDrawing(chat||{})?'Your turn to draw':needsVote(chat||{})?'Time to vote':chat?.phase==='revealed'?'Your doodle is ready':chat?.has_drawn?'Waiting for the others':'Open the chat to see what’s next';
+ const title=chat?chatTitle(chat):'';
+ const finishDrag=e=>{if(!drag.current)return;const d=drag.current;drag.current=null;if(d.moved){ignoreClick.current=true;if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);snap();setTimeout(()=>{ignoreClick.current=false},0)}};
+ const startDrag=e=>{if(max===0||e.button!==0)return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:posRef.current,moved:false};};
+ const moveDrag=e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const dx=d.x-e.clientX,dy=d.y-e.clientY,delta=Math.abs(dx)>Math.abs(dy)?dx:dy;if(!d.moved&&Math.abs(delta)<7)return;if(!d.moved){d.moved=true;e.currentTarget.setPointerCapture(e.pointerId);setMoving(true);clearTimeout(snapTimer.current)}setPos(d.start+delta/130)};
+ const keyNav=e=>{if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();clearTimeout(snapTimer.current);setMoving(false);setPos(e.key==='Home'?0:e.key==='End'?max:Math.round(posRef.current)+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1))}};
+ return <section className="chat-deck" aria-label="Browse chats">
+  <div className="deck-prompt" aria-live="polite"><small>{title?('TODAY IN '+title.toUpperCase()):'TODAY'}</small><h2 key={cid}>{theme?titleCase(theme.name):status}<span>.</span></h2>{theme&&<p>{status}</p>}</div>
+  <div ref={deckRef} className={'deck-stage '+(moving?'is-moving':'')} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={finishDrag} onPointerCancel={finishDrag} onKeyDown={keyNav} aria-label="Swipe to browse chat cards">
+   {chats.map((c,i)=>{const d=i-position,back=Math.max(0,d),past=Math.max(0,-d),name=chatTitle(c),badge=chatBadge(c);const visible=d<4.2&&d>-1.2;return <button key={c.circle_id} type="button" className={'deck-card deck-tone-'+(i%4)} style={{'--deck-y':(past*250-Math.min(back,4)*24)+'px','--deck-scale':1-Math.min(back,4)*.045,'--deck-opacity':visible?Math.max(0,1-past*.9):0,zIndex:1000-i,pointerEvents:visible?'auto':'none'}} tabIndex={i===active?0:-1} aria-hidden={!visible} onClick={()=>{if(!ignoreClick.current)onOpen(c)}} aria-label={'Open '+name}>
+    <span className="deck-card-head"><IllustratedAvatar name={name}/><span className="deck-card-identity"><strong>{name}</strong><small>{c.kind==='duo'?(pointsByFriend[c.other_user_id]!=null?pointsByFriend[c.other_user_id]+' pts':'1-on-1 chat'):c.member_count+' members'}</small></span><ChevronRight size={20}/></span>
+    <span className="deck-card-message">{chatPreview(c,me)}</span><span className="deck-card-foot"><span>{clock(c.last_at||c.created_at)}</span>{badge&&<span className="deck-card-badge">{badge.label}{badge.label==='New'?' · '+badge.n:''}</span>}</span>
+   </button>})}
+  </div>
+  {chats.length>1&&<div className="deck-scroll-control"><div className="deck-wheel-label"><span>Chats</span><span>{active+1} / {chats.length}</span></div><div className="deck-wheel" style={{'--deck-progress':(position/max*100)+'%'}}><span className="deck-wheel-ticks" aria-hidden="true"/><input type="range" min="0" max={max} step="0.01" value={position} aria-label="Select chat" aria-valuetext={(active+1)+' of '+chats.length+', '+title} onPointerDown={()=>{clearTimeout(snapTimer.current);setMoving(true)}} onChange={e=>{setPos(Number(e.target.value));clearTimeout(snapTimer.current);snapTimer.current=setTimeout(snap,180)}} onPointerUp={snap} onPointerCancel={snap} onBlur={snap} onKeyDown={keyNav}/></div><p>Slide to browse · tap a card to open</p></div>}
+ </section>
+}
+function ChatsHome({me,points,pointsByFriend,chats,groups=[],invites,onOpen,onNewChat,onActivity,onRanks}){
+ return <div className="chats-home chats-deck-home">
   <div className="chats-head">
    <div className="chats-title"><h1>Chats</h1><span className="points-pill">{points} pts</span></div>
    <div className="chats-actions">
-    <button type="button" className="ring-btn bell-btn" aria-label="Chat invites" onClick={onActivity}><Bell size={18} fill="currentColor"/>{invites.length>0&&<span className="bell-count">{invites.length}</span>}</button>
+    <button type="button" className="ring-btn bell-btn" aria-label="Activity" onClick={onActivity}><Bell size={18}/>{invites.length>0&&<span className="bell-count">{invites.length}</span>}</button>
     <button type="button" className="ring-btn" aria-label="All friends leaderboard" onClick={onRanks}><Trophy size={18}/></button><button type="button" className="plus-btn" aria-label="New chat" onClick={onNewChat}><Plus size={22}/></button>
    </div>
   </div>
-  
-  {invites.length>0&&<section id="chat-invites" className="chat-invites"><small>Chat invites</small>{invites.map(i=><div className="invite-row" key={i.circle_id}>
-   <span className="chat-avatar" aria-hidden="true"><IllustratedAvatar name={i.inviter_name}/></span>
-   <div><strong>{i.inviter_name}</strong><p>{i.kind==='duo'?'wants to start a 1-on-1 chat':'invited you to “'+i.name+'”'}</p></div>
-   <div className="invite-actions"><button type="button" className="decline" disabled={respondBusy} onClick={()=>onRespond(i,false)}>Decline</button><button type="button" className="accept" disabled={respondBusy} onClick={()=>onRespond(i,true)}>Accept</button></div>
-  </div>)}</section>}
-  <small className="your-chats">Your chats</small>
-  {chats.length===0?<p className="chats-none">No chats yet. Tap + to start one with a friend.</p>:<div className="chat-list">{chats.map(c=>{const b=chatBadge(c),title=chatTitle(c);return <button type="button" key={c.circle_id} className="chat-row" onClick={()=>onOpen(c)}>
-   <span className="chat-avatar" aria-hidden="true"><IllustratedAvatar name={title}/></span>
-   <span className="chat-main"><span className="chat-line"><span className="chat-title"><strong>{title}</strong>{c.kind==='duo'&&pointsByFriend[c.other_user_id]!=null&&<em className="pts-outline">{pointsByFriend[c.other_user_id]} pts</em>}</span><time>{clock(c.last_at||c.created_at)}</time></span>
-    <span className="chat-line"><span className="chat-preview">{chatPreview(c,me)}</span>{b&&<span className="chat-badge"><i>{b.label}</i><b>{b.n}</b></span>}</span></span>
-  </button>})}</div>}
+  {invites.length>0&&<button type="button" className="deck-invites" onClick={onActivity}><span>{invites.length} new chat invitation{invites.length===1?'':'s'}</span><ChevronRight size={16}/></button>}
+  {chats.length===0?<p className="chats-none">No chats yet. Tap + to start one with a friend.</p>:<ChatDeck chats={chats} groups={groups} me={me} pointsByFriend={pointsByFriend} onOpen={onOpen}/>}
  </div>;
 }
 function FriendsLeaderboard({friends,me,profile,points,onBack,title='Leaderboard',description='Everyone you’ve added, with points from every chat.'}){
@@ -754,7 +775,7 @@ function Doodl() {
    {screen==='newchat'&&<NewChat key={chatWith} friends={friends} startWith={chatWith} onBack={()=>switchTab(newChatReturn)} onAddFriend={()=>{setFriendReturn('newchat');switchTab('addfriend')}} busy={busy} onStart={startChat}/>}
    {screen==='friendjoined'&&friendNotices[0]&&<FriendJoined friend={friendNotices[0]} onBack={dismissFriendNotice} onChat={f=>openNewChat(f.id)}/>}
    {screen==='addfriend'&&<AddFriend onBack={()=>switchTab(friendReturn)} onAdded={loadFriends} onChat={f=>openNewChat(f.id)} onNotice={alert}/>}
-   {screen==='home'&&(!chatsLoaded?<Waiting message="Opening your chats…"/>:(!chats.length&&!invites.length)?<div className="screen home-screen"><NewPlayerHome onActivity={()=>{setActivityReturn('home');switchTab('activity')}} onRanks={()=>switchTab('friendsrank')} onNewChat={()=>openNewChat('')} onJoin={()=>{setFriendReturn('home');switchTab('addfriend')}} onNotice={alert}/></div>:<div className="screen home-screen"><ChatsHome onActivity={()=>{setActivityReturn('home');switchTab('activity')}} onRanks={()=>{loadFriends();switchTab('friendsrank')}} me={user.id} points={myPts} pointsByFriend={friendPts} chats={chats} invites={invites} respondBusy={respondBusy} onOpen={c=>{setGroupId(c.circle_id);setScreen('room')}} onNewChat={()=>openNewChat('')} onNotice={alert} onRespond={respondInvite}/></div>)}
+   {screen==='home'&&(!chatsLoaded?<Waiting message="Opening your chats…"/>:(!chats.length&&!invites.length)?<div className="screen home-screen"><NewPlayerHome onActivity={()=>{setActivityReturn('home');switchTab('activity')}} onRanks={()=>switchTab('friendsrank')} onNewChat={()=>openNewChat('')} onJoin={()=>{setFriendReturn('home');switchTab('addfriend')}} onNotice={alert}/></div>:<div className="screen home-screen"><ChatsHome onActivity={()=>{setActivityReturn('home');switchTab('activity')}} onRanks={()=>{loadFriends();switchTab('friendsrank')}} me={user.id} points={myPts} pointsByFriend={friendPts} chats={chats} groups={groups} invites={invites} respondBusy={respondBusy} onOpen={c=>{setGroupId(c.circle_id);setScreen('room')}} onNewChat={()=>openNewChat('')} onNotice={alert} onRespond={respondInvite}/></div>)}
   {screen==='room'&&group&&(()=>{
    const other=members.find(m=>m.user_id!==user.id),title=group.kind==='duo'?(other?.profile?.display_name||group.name):group.name;
    const stateOf=id=>status.find(s=>s.user_id===id)?.state||'not_started';
