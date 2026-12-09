@@ -108,56 +108,54 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
 const tutorialPages=[
  {title:'Make it yours',body:'Pick a name and a character your friends will recognize.',note:'01 / Your profile'},
  {title:'Draw together',body:'Draw your part of the theme in 10 minutes. At the end, see what everyone made.',note:'02 / How to draw'},
- {title:'Add a friend',body:'Share your code with a friend or enter theirs below.',note:'03 / Friends'},
- {title:'New doodles',body:'Each chat gets a new theme every day. Want a reminder when it’s ready?',note:'04 / Notifications'}
+ {title:'Add a friend',body:'Add friends using their invite code in Chats or your profile.',note:'03 / Friends'},
+ {title:'New doodles',body:'Each chat gets a new theme every day. Turn on reminders anytime in Settings.',note:'04 / Notifications'}
 ];
-function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
+function NotebookTutorial({onFinish,profile,onSave}){
  const [page,setPage]=useState(0),[turn,setTurn]=useState(null);
- const [name,setName]=useState(isGuestName(profile?.display_name)?'':profile?.display_name||''),[avatar,setAvatar]=useState(()=>{try{const v=appStorage.getItem('doodl-avatar-'+profile?.display_name);if(validCharacter(v))return Number(v)}catch{}return avatarIndex(profile?.display_name)}),[avatarTouched,setAvatarTouched]=useState(false),[busy,setBusy]=useState(false),[problem,setProblem]=useState(''),[code,setCode]=useState(''),[friend,setFriend]=useState(''),[notice,setNotice]=useState(''),[closing,setClosing]=useState(false);
- useEffect(()=>{if(page===2)myFriendCode().then(setCode).catch(()=>setNotice('Your code didn’t load. You can add friends later.'))},[page,user.id]);
- const save=async()=>{if(busy||name.trim().length<2)return;setBusy(true);setProblem('');try{await onSave(name.trim(),avatar,avatarTouched);move(1)}catch(e){setProblem(explainError(e))}finally{setBusy(false)}};
- const add=async()=>{if(busy||friend.length!==4||'DOOD-'+friend===code)return;setBusy(true);try{const f=await addFriendByCode('DOOD-'+friend);setNotice((f.display_name||'Friend')+' added.');setFriend('');onAdded?.()}catch(e){setNotice(explainError(e))}finally{setBusy(false)}};
- const complete=async(allow)=>{if(busy||closing)return;setBusy(true);try{if(allow)await onNotify()}catch{}finally{setBusy(false);setClosing(true)}};
+ const [name,setName]=useState(isGuestName(profile?.display_name)?'':profile?.display_name||''),[avatar,setAvatar]=useState(()=>{try{const v=appStorage.getItem('doodl-avatar-'+profile?.display_name);if(validCharacter(v))return Number(v)}catch{}return avatarIndex(profile?.display_name)}),[avatarTouched,setAvatarTouched]=useState(false),[busy,setBusy]=useState(false),[problem,setProblem]=useState(''),[opening,setOpening]=useState(()=>!reducedMotion()),[closing,setClosing]=useState(false);
+ const lock=useRef(false),saveLock=useRef(false),timer=useRef(null),target=useRef(0);
  const finishRef=useRef(onFinish),finishedRef=useRef(false);finishRef.current=onFinish;
+ const finishOpening=()=>setOpening(false);
  const finishClosing=()=>{if(finishedRef.current)return;finishedRef.current=true;finishRef.current()};
- useEffect(()=>{if(!closing)return;const t=setTimeout(finishClosing,reducedMotion()?0:1650);return()=>clearTimeout(t)},[closing]);
- const next=()=>{if(page===0)save();else if(page<3)move(1);else complete(false)};
-
- const lock=useRef(false),timer=useRef(null),target=useRef(0);
+ useEffect(()=>{if(!opening)return;const t=setTimeout(finishOpening,1250);return()=>clearTimeout(t)},[opening]);
+ useEffect(()=>{if(!closing)return;const t=setTimeout(finishClosing,reducedMotion()?0:1480);return()=>clearTimeout(t)},[closing]);
  useEffect(()=>()=>clearTimeout(timer.current),[]);
  const finishTurn=()=>{if(!lock.current)return;clearTimeout(timer.current);setTurn(null);setPage(target.current);lock.current=false};
  const move=delta=>{
-  const to=page+delta;if(lock.current||to<0||to>=tutorialPages.length)return;
+  const to=page+delta;if(opening||closing||lock.current||to<0||to>=tutorialPages.length)return;
   if(reducedMotion()){setPage(to);return}
-  lock.current=true;target.current=to;setTurn({from:page,to,delta});timer.current=setTimeout(finishTurn,1050);
+  lock.current=true;target.current=to;setTurn({from:page,to,delta});timer.current=setTimeout(finishTurn,960);
  };
+ const save=async()=>{if(opening||closing||busy||lock.current||saveLock.current||name.trim().length<2)return;saveLock.current=true;setBusy(true);setProblem('');if(document.activeElement?.id==='onboard-name')document.activeElement.blur();try{await onSave(name.trim(),avatar,avatarTouched);move(1)}catch(e){setProblem(explainError(e))}finally{saveLock.current=false;setBusy(false)}};
+ const complete=()=>{if(opening||busy||closing||lock.current)return;setClosing(true)};
+ const next=()=>{if(page===0)save();else if(page<3)move(1);else complete()};
+ const reading=(turn?turn.to:page)>0;
  const sheet=(index,side,extra='')=>{
   const item=tutorialPages[index];
   return <section className={'notebook-page notebook-'+side+' '+extra}>{side==='left'?<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===1&&<><img src={emptyChatArt} alt="Two friends drawing together"/><p className="notebook-vote-note">In group chats, you can vote for a drawing.</p></>}</div></>:<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p></>}</section>
  };
  const forward=turn?.delta===1;
- return <main className={"live-app tutorial-book onboarding-book "+(closing?"book-closing":"")+(page===1?" notebook-reading":"")} aria-label="Doodl Connect tutorial">
+ return <main className={"live-app tutorial-book onboarding-book"+(opening?" book-opening":"")+(closing?" book-closing":"")+(reading?" notebook-reading":"")+(turn?" notebook-turning":"")} aria-label="Doodl Connect tutorial">
   <header className="tutorial-heading"><svg viewBox="0 0 451 244" className="tutorial-wordmark" role="img" aria-label="Doodl Connect"><defs><filter id="notebook-white-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1.19 0 0 0 1.19"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><image href={brandLogo} width="451" height="244" filter="url(#notebook-white-ink)"/></svg><h1>Your doodl notebook</h1><p aria-live="polite">{page+1} of 4 chapters</p></header>
-  <div className="notebook-stage" onAnimationEnd={e=>{if(closing&&e.target===e.currentTarget&&e.animationName==='notebook-exit-frame')finishClosing()}}>
+  <div className="notebook-stage" onAnimationEnd={e=>{if(e.target!==e.currentTarget)return;if(opening&&e.animationName==='notebook-enter-frame')finishOpening();if(closing&&e.animationName==='notebook-exit-frame')finishClosing()}}>
    <div className="notebook-back" aria-hidden="true"/>
    <div className="notebook-spread notebook-fixed">
     {sheet(turn&&!forward?turn.to:page,'left')}
     {sheet(turn&&forward?turn.to:page,'right')}
     <div className="notebook-spine" aria-hidden="true"/>
-    {closing&&<div className="notebook-closing-cover" aria-hidden="true"><div className="notebook-close-inside">{sheet(page,'left')}</div><div className="notebook-close-outside"><span className="notebook-cover-binding"/><svg viewBox="0 0 451 244" className="notebook-cover-logo"><image href={brandLogo} width="451" height="244" filter="url(#notebook-white-ink)"/></svg><span className="notebook-cover-rule"/></div></div>}
+    {(opening||closing)&&<div className={'notebook-closing-cover'+(opening?' notebook-opening-cover':'')} aria-hidden="true"><div className="notebook-close-inside">{sheet(page,'left')}</div><div className="notebook-close-outside"><span className="notebook-cover-binding"/><svg viewBox="0 0 451 244" className="notebook-cover-logo"><image href={brandLogo} width="451" height="244" filter="url(#notebook-white-ink)"/></svg><span className="notebook-cover-rule"/></div></div>}
     {turn&&<><div className={'notebook-cast-shadow '+(forward?'forward':'backward')} aria-hidden="true"/><div className={'notebook-leaf '+(forward?'forward':'backward')} onAnimationEnd={e=>{if(e.target===e.currentTarget)finishTurn()}} aria-hidden="true">
      <div className="notebook-face front">{sheet(turn.from,forward?'right':'left')}</div>
      <div className="notebook-face reverse">{sheet(turn.to,forward?'left':'right')}</div>
     </div></>}
    </div>
   </div>
-  <div className="onboarding-actions" aria-label="Chapter actions">
- {page===0&&<><label htmlFor="onboard-name">What should we call you?</label><input id="onboard-name" enterKeyHint="next" onKeyDown={e=>{if(e.key==='Enter'&&!busy&&!turn){e.preventDefault();save()}}} className="field-input" maxLength={32} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/><CharacterPicker value={avatar} currentUrl={!avatarTouched?profile?.avatar_url:undefined} onChange={i=>{setAvatar(i);setAvatarTouched(true)}}/></>}
+  <div className="onboarding-actions" aria-label="Chapter actions" inert={opening||reading||closing||undefined}>
+ {page===0&&<><label htmlFor="onboard-name">What should we call you?</label><input id="onboard-name" enterKeyHint="next" onKeyDown={e=>{if(e.key==='Enter'&&!opening&&!busy&&!turn){e.preventDefault();save()}}} className="field-input" maxLength={32} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/><CharacterPicker value={avatar} currentUrl={!avatarTouched?profile?.avatar_url:undefined} onChange={i=>{setAvatar(i);setAvatarTouched(true)}}/></>}
 
- {page===2&&<><div className="onboard-code"><strong>{code||'Loading code…'}</strong><button disabled={!code} aria-label="Copy invite code" onClick={()=>navigator.clipboard.writeText(code).then(()=>setNotice('Copied!')).catch(()=>setNotice('Couldn’t copy the code'))}><Copy size={18}/></button><button disabled={!code} aria-label="Share invite code" onClick={async()=>{try{if(navigator.share)await navigator.share({text:'Add me on Doodl Connect: '+code});else{await navigator.clipboard.writeText(code);setNotice('Copied!')}}catch{}}}><Share2 size={18}/></button></div><div className="onboard-code"><input className="field-input" aria-label="Friend code digits" inputMode="numeric" placeholder="Friend’s 4-digit code" value={friend} onChange={e=>setFriend(e.target.value.replace(/\D/g,'').slice(0,4))}/><button disabled={busy||friend.length!==4||'DOOD-'+friend===code} onClick={add}>Add</button></div>{notice&&<p role="status">{notice}</p>}</>}
- {page===3&&<><Btn disabled={busy||closing} onClick={()=>complete(true)}>Allow notifications</Btn><button className="onboard-skip" onClick={()=>complete(false)} disabled={busy||closing}>Not now</button></>}
  {problem&&<p role="alert">{problem}</p>}
- </div><footer className="tutorial-controls"><button className="tutorial-arrow" onClick={()=>move(-1)} disabled={page===0||!!turn||busy||closing} aria-label="Previous page"><ArrowLeft size={22}/></button><div className="tutorial-dots" aria-label={'Page '+(page+1)+' of 4'}>{tutorialPages.map((_,i)=><span key={i} className={i===page?'active':''}/>)}</div><button className="tutorial-arrow" disabled={!!turn||busy||closing||(page===0&&name.trim().length<2)} onClick={next} aria-label={page===3?'Finish tutorial':'Next page'}>{page===3?<Check size={23}/>:<ArrowRight size={22}/>}</button></footer>
+ </div><footer className="tutorial-controls"><button className="tutorial-arrow" onClick={()=>move(-1)} disabled={page===0||opening||!!turn||busy||closing} aria-label="Previous page"><ArrowLeft size={22}/></button><div className="tutorial-dots" aria-label={'Page '+(page+1)+' of 4'}>{tutorialPages.map((_,i)=><span key={i} className={i===page?'active':''}/>)}</div><button className="tutorial-arrow" disabled={opening||!!turn||busy||closing||(page===0&&name.trim().length<2)} onClick={next} aria-label={page===3?'Finish tutorial':'Next page'}>{page===3?<Check size={23}/>:<ArrowRight size={22}/>}</button></footer>
   <span className="tutorial-next-label">{page===3?'Finish setup':page===2?'Next chapter':'Turn the page'}</span>
  </main>
 }
@@ -953,7 +951,7 @@ function Doodl() {
  if(!backendConfigured)return <SetupRequired/>;
  if(user===undefined)return <Waiting message="Opening your studio…"/>;
  if(!user)return <GuestUnavailable error={guestError} onRetry={bootGuest}/>;
- if(!tutorialDone||replaying){if(!profile)return <Waiting message="Preparing your notebook…"/>;return <NotebookTutorial key={user.id} profile={profile} user={user} onFinish={finishTutorial} onSave={async(name,index,changed)=>{const rename=name!==profile.display_name;if(rename)await updateProfile(user.id,{display_name:name});if(changed||!profile.avatar_path){await saveCharacter(user.id,index);try{appStorage.setItem('doodl-avatar-'+name,String(index))}catch{}}else if(rename){try{const previous=appStorage.getItem('doodl-avatar-'+profile.display_name);if(previous!==null)appStorage.setItem('doodl-avatar-'+name,previous)}catch{}}if(rename||changed||!profile.avatar_path)await refreshProfile()}} onAdded={loadFriends} onNotify={()=>enablePush(user.id,group?.timezone)}/>;}
+ if(!tutorialDone||replaying){if(!profile)return <Waiting message="Preparing your notebook…"/>;return <NotebookTutorial key={user.id} profile={profile} onFinish={finishTutorial} onSave={async(name,index,changed)=>{const rename=name!==profile.display_name;if(rename)await updateProfile(user.id,{display_name:name});if(changed||!profile.avatar_path){await saveCharacter(user.id,index);try{appStorage.setItem('doodl-avatar-'+name,String(index))}catch{}}else if(rename){try{const previous=appStorage.getItem('doodl-avatar-'+profile.display_name);if(previous!==null)appStorage.setItem('doodl-avatar-'+name,previous)}catch{}}if(rename||changed||!profile.avatar_path)await refreshProfile()}}/>;}
  if(screen==='prompt'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <main className="live-app"><EditorialPrompt theme={theme} prompt={prompt} onBack={()=>switchTab('room')} onStart={()=>switchTab('draw')}/></main>;
  if(screen==='draw'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onPauseSession={()=>pauseDrawingSession(board.round.id)} onResumeSession={()=>resumeDrawingSession(board.round.id)} onClose={()=>{switchTab('room');refreshGroup(true)}} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">

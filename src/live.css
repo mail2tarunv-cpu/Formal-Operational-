@@ -1526,13 +1526,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .onboarding-book>.onboarding-actions{grid-column:1;grid-row:3}
 .onboarding-book>.tutorial-controls{grid-column:1;grid-row:4}
 .onboarding-book>.tutorial-next-label{grid-column:1;grid-row:5}
-.onboarding-book.notebook-reading>.notebook-stage{grid-row:2/4;align-self:center}
-.onboarding-book.notebook-reading>.onboarding-actions:empty{display:none}
-.onboarding-book.notebook-reading .notebook-spread{height:clamp(240px,44dvh,370px)}
-.onboarding-book.notebook-reading .notebook-right{padding-block:22px}
-.onboarding-book.notebook-reading .notebook-art-space:has(.notebook-vote-note){gap:16px}
-.onboarding-book.notebook-reading .notebook-vote-note{font-size:12px;line-height:1.5}
-@media(max-height:700px){.onboarding-book.notebook-reading .notebook-spread{height:clamp(210px,40dvh,275px)}.onboarding-book.notebook-reading .notebook-right{padding-block:14px}.onboarding-book.notebook-reading .notebook-art-space:has(.notebook-vote-note){gap:8px}.onboarding-book.notebook-reading .notebook-vote-note{font-size:11px}}
+
 
 /* Chats: a card browser, not a second dense inbox. */
 .chats-deck-home{gap:12px;min-height:0}
@@ -2014,3 +2008,60 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .reveal-sharing p{font-size:13px}
 .round-blue .reveal-sharing .button:disabled{opacity:.5}
 @media(max-width:350px){.score-player-row{padding:8px;gap:6px}.score-player-name strong{font-size:14px}.score-earned{font-size:17px}.score-total-pill{font-size:10px}}
+
+/* Notebook motion: the same grid track and dimensions are used for every chapter.
+   Only composited transforms move the book; its pages never resize during a turn. */
+.live-app.onboarding-book{
+ --notebook-header:110px;--notebook-form:178px;--notebook-gap:14px;
+ --notebook-page-height:clamp(190px,34dvh,300px);
+ --notebook-y:calc((var(--notebook-form) + var(--notebook-gap)) * -.5);
+ grid-template-rows:var(--notebook-header) minmax(calc(var(--notebook-page-height) + 24px),1fr) var(--notebook-form) 44px 18px;
+ row-gap:var(--notebook-gap)
+}
+.live-app.onboarding-book.notebook-reading{--notebook-y:0px}
+.onboarding-book>.notebook-stage{
+ grid-row:2/4;align-self:center;transform:translate3d(0,var(--notebook-y),0);
+ transition:transform 680ms cubic-bezier(.22,1,.36,1);will-change:transform;
+}
+.onboarding-book .notebook-spread{height:var(--notebook-page-height);min-height:0}
+.onboarding-book>.onboarding-actions{height:var(--notebook-form);opacity:1;transition:opacity 220ms ease}
+.onboarding-book.notebook-reading>.onboarding-actions,.onboarding-book.book-opening>.onboarding-actions{opacity:0;pointer-events:none}
+.onboarding-book.notebook-reading>.onboarding-actions:empty{visibility:hidden}
+.onboarding-book.book-opening .tutorial-controls,.onboarding-book.book-opening .tutorial-next-label{opacity:0}
+.onboarding-book .tutorial-controls,.onboarding-book .tutorial-next-label{transition:opacity 220ms ease}
+.onboarding-book .notebook-leaf.forward{animation:leaf-forward 820ms cubic-bezier(.42,0,.2,1) both}
+.onboarding-book .notebook-leaf.backward{animation:leaf-backward 820ms cubic-bezier(.42,0,.2,1) both}
+@keyframes leaf-forward{from{transform:rotateY(0deg)}to{transform:rotateY(-180deg)}}
+@keyframes leaf-backward{from{transform:rotateY(0deg)}to{transform:rotateY(180deg)}}
+.onboarding-book .notebook-face::after{animation:leaf-light 820ms ease-in-out both;will-change:opacity}
+.onboarding-book .notebook-cast-shadow{animation:leaf-shadow 820ms ease-in-out both;will-change:transform,opacity}
+.onboarding-book .notebook-face>.notebook-page,.onboarding-book .notebook-close-inside>.notebook-page{transform:none;height:100%;min-height:0;width:100%;box-sizing:border-box}
+.onboarding-book .notebook-face>.notebook-left,.onboarding-book .notebook-close-inside>.notebook-left{background-image:linear-gradient(to left,#3a30231c,transparent 15%),linear-gradient(#697e9512 1px,transparent 1px),linear-gradient(90deg,#697e9512 1px,transparent 1px);background-size:100% 100%,13px 13px,13px 13px}
+.onboarding-book .notebook-face>.notebook-right{background-image:linear-gradient(to right,#3a30231c,transparent 15%),linear-gradient(#697e9512 1px,transparent 1px),linear-gradient(90deg,#697e9512 1px,transparent 1px);background-size:100% 100%,13px 13px,13px 13px}
+.onboarding-book .notebook-art-space:has(.notebook-vote-note){gap:10px}
+.book-opening .notebook-fixed>.notebook-left{visibility:hidden}
+.book-opening .notebook-stage{animation:notebook-enter-frame 1080ms cubic-bezier(.42,0,.2,1) both;z-index:5}
+.book-opening .notebook-opening-cover{animation:notebook-cover-open 1080ms cubic-bezier(.42,0,.2,1) both}
+.book-opening .notebook-back{transform-origin:right center;animation:notebook-back-open 1080ms cubic-bezier(.42,0,.2,1) both}
+.book-opening .notebook-spine{animation:notebook-spine-in 1080ms ease both}
+@keyframes notebook-enter-frame{from{transform:translate3d(-25%,var(--notebook-y),0)}to{transform:translate3d(0,var(--notebook-y),0)}}
+@keyframes notebook-cover-open{from{transform:rotateY(180deg)}to{transform:rotateY(0deg)}}
+@keyframes notebook-back-open{from{transform:rotate(-.4deg) scaleX(.5)}to{transform:rotate(-.4deg) scaleX(1)}}
+@keyframes notebook-spine-in{0%,30%{opacity:0}100%{opacity:1}}
+.book-closing .notebook-stage{animation:notebook-exit-frame 1360ms cubic-bezier(.42,0,.2,1) both;transition:none}
+.book-closing .notebook-closing-cover{animation:notebook-cover-fold 780ms cubic-bezier(.42,0,.2,1) both}
+.book-closing .notebook-back{transform-origin:right center;animation:notebook-back-shrink 780ms cubic-bezier(.42,0,.2,1) both}
+@keyframes notebook-back-shrink{from{transform:rotate(-.4deg) scaleX(1)}to{transform:rotate(-.4deg) scaleX(.5)}}
+@keyframes notebook-exit-frame{
+ 0%{transform:translate3d(0,0,0);animation-timing-function:cubic-bezier(.42,0,.2,1)}
+ 57.35%{transform:translate3d(-25%,0,0);animation-timing-function:cubic-bezier(.42,0,.72,.72)}
+ 100%{transform:translate3d(-25%,110dvh,0)}
+}
+@media(max-height:700px){
+ .live-app.onboarding-book{--notebook-header:92px;--notebook-form:156px;--notebook-gap:8px;--notebook-page-height:clamp(174px,30dvh,220px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .onboarding-book>.notebook-stage,.onboarding-book>.onboarding-actions,.onboarding-book .tutorial-controls,.onboarding-book .tutorial-next-label{transition:none}
+ .onboarding-book .notebook-leaf,.onboarding-book .notebook-face::after,.onboarding-book .notebook-cast-shadow,.book-opening .notebook-stage,.book-opening .notebook-opening-cover,.book-opening .notebook-back,.book-opening .notebook-spine,.book-closing .notebook-stage,.book-closing .notebook-closing-cover,.book-closing .notebook-back{animation:none}
+}
+.doodl-reduced-motion .onboarding-book>.notebook-stage{transition:none!important}
