@@ -22,10 +22,10 @@ export function useActivity({userId,screen,groupId,ready,modal,refresh}){
   if(!userId||TEST_MODE)return;
   const request=++seq.current;
   try{
-   if(sync)await supabase.rpc('sync_doodl_round_notices').then(check);
+   if(sync)await supabase.rpc('sync_doodl_round_notices').then(check).catch(()=>{});
    const rows=check(await supabase.from('doodl_notifications').select('*').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(150));
    if(account.current!==userId||request!==seq.current)return;
-   if(initialized.current){for(const row of [...rows].reverse())if(!seen.current.has(row.id)&&!row.read_at)pending.current.push(row)}
+   if(initialized.current){for(const row of [...rows].reverse())if(!seen.current.has(row.id)&&!row.read_at){if(row.kind==='message')pending.current=pending.current.filter(n=>n.kind!=='message'||n.circle_id!==row.circle_id);pending.current.push(row)}}
    rows.forEach(row=>seen.current.add(row.id));initialized.current=true;setEvents(rows);setLoaded(true);setError(false);
   }catch{if(account.current===userId&&request===seq.current){setError(true);setLoaded(true)}}
  },[userId]);
@@ -49,10 +49,10 @@ export function useActivity({userId,screen,groupId,ready,modal,refresh}){
  const dismiss=useCallback(()=>{clearTimeout(timer.current);setBanner(null)},[]);
  useEffect(()=>{
   if(!ready||modal||screen==='draw'||screen==='prompt'||document.hidden)return;
-  if(banner&&suppressBanner(banner,screen,groupId)){dismiss();return}
+  if(banner&&(suppressBanner(banner,screen,groupId)||!events.some(e=>e.id===banner.id&&!e.read_at))){dismiss();return}
   if(banner)return;
   while(pending.current.length){const next=pending.current.shift();if(suppressBanner(next,screen,groupId)||!events.some(e=>e.id===next.id&&!e.read_at))continue;
-   if(['reaction','prompt','submitted'].includes(next.kind))continue;
+   if(['reaction','submitted'].includes(next.kind))continue;
    setBanner(next);timer.current=setTimeout(()=>setBanner(null),4500);break;
   }
  },[events,banner,screen,groupId,ready,modal,dismiss]);
