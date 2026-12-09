@@ -108,7 +108,7 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
   return <section className={'notebook-page notebook-'+side+' '+extra}>{side==='left'?<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===1&&<><img src={emptyChatArt} alt="Two friends drawing together"/><p className="notebook-vote-note">In group chats, you can vote for a drawing too.</p></>}</div></>:<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p></>}</section>
  };
  const forward=turn?.delta===1;
- return <main className={"live-app tutorial-book onboarding-book "+(closing?"book-closing":"")} aria-label="Doodl Connect tutorial">
+ return <main className={"live-app tutorial-book onboarding-book "+(closing?"book-closing":"")+(page===1?" notebook-reading":"")} aria-label="Doodl Connect tutorial">
   <header className="tutorial-heading"><svg viewBox="0 0 451 244" className="tutorial-wordmark" role="img" aria-label="Doodl Connect"><defs><filter id="notebook-white-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1.19 0 0 0 1.19"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><image href={brandLogo} width="451" height="244" filter="url(#notebook-white-ink)"/></svg><h1>Your doodl notebook</h1><p aria-live="polite">{page+1} of 4 chapters</p></header>
   <div className="notebook-stage" onAnimationEnd={e=>{if(closing&&e.target===e.currentTarget&&e.animationName==='notebook-exit-frame')finishClosing()}}>
    <div className="notebook-back" aria-hidden="true"/>
