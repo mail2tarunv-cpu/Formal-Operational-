@@ -1,3 +1,4 @@
+import {UNDERWATER_INDEX,underwaterBackground} from './underwater.js';
 // Original, locally bundled scene illustrations, one per prompt.
 // No remote requests, decorative icon substitutions, or text embedded in the covers.
 const R=(x,y,w,h,f,r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'"/>';
@@ -27,7 +28,7 @@ const themes=[
 ['#182238','#6f6c78',()=>P('0,0 960,0 685,127 275,127','#252c40')+P('0,0 275,127 275,365 0,540','#404352')+P('960,0 685,127 685,365 960,540','#50505a')+R(275,127,410,238,'#545661')+arch(407,136,146,229,'#232c3b')+arch(422,151,116,214,'#101b2b')+P('0,540 960,540 685,365 275,365','#605b61')+q(9,i=>L(i*120,540,480,365,'#a18e86',1.5))+painting(55,151,152,171)+painting(754,140,151,180)+painting(293,165,88,113)+painting(579,165,88,113)+P('330,390 402,390 423,409 311,409','#a49a8d')+R(311,409,112,66,'#8a817e')+D('M352 390Q344 364 354 348Q365 335 360 311Q363 287 385 298Q402 305 395 329Q385 349 395 390Z','#d4c5b0')+P('570,390 635,390 658,409 553,409','#a79c8d')+R(553,409,105,66,'#847c7a')+E(606,353,24,35,'#cbbdaa')+E(606,320,17,17,'#dfceb4')+q(5,i=>E(90+i*195,70+i%2*22,24,6,'#ffdeb0'))]
 ];
 export const themeAssets=themes.map(([a,b,scene])=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540"><defs><linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient><radialGradient id="v"><stop offset=".52" stop-color="#10121b" stop-opacity="0"/><stop offset="1" stop-color="#10121b" stop-opacity=".48"/></radialGradient></defs><rect width="960" height="540" fill="url(#sky)"/>'+scene()+'<rect width="960" height="540" fill="url(#v)"/></svg>'));
-export const themeImage=index=>themeAssets[index]||themeAssets[0];
+export const themeImage=index=>index===UNDERWATER_INDEX?underwaterBackground:(themeAssets[index]||themeAssets[0]);
 export const titleCase=value=>value?value.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()):'';
 export const formatInvite=code=>String(code||'').match(/.{1,4}/g)?.join(' ')||'';
 export const normalizeInvite=code=>String(code||'').toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,16);

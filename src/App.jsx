@@ -1,3 +1,4 @@
+import {UNDERWATER_INDEX,composeUnderwater} from './lib/underwater.js';
 import { useActivity, notificationLabel } from './lib/activity.js';
 import { TEST_MODE, TEST_USER, qaCall } from './lib/qaData.js';
 import StirLoader,{minimumLoaderTime} from './components/StirLoader.jsx';
@@ -148,7 +149,7 @@ function IllustratedMenu({onNavigate,profile,chats=[],loaded=true,invites=[],act
  <nav aria-label="Main navigation">{['Chats','Gallery','Profile','Settings'].map(name=><button key={name} onClick={()=>onNavigate(name)}>{name}<ChevronRight size={20} aria-hidden="true"/></button>)}</nav><img src={drawingArtist} alt="" className="menu-artist"/>
  </div>
 }
-function EditorialPrompt({theme,prompt,onBack,onStart}){return <section className="editorial-prompt"><button className="back-btn" aria-label="Back to chat" onClick={onBack}><ChevronRight className="nav-back-chevron" size={24}/></button><span className="prompt-creature" aria-hidden="true"><Sparkles size={42} strokeWidth={1.2}/></span><small>PROMPT</small><p>Imagine {titleCase(theme?.name||'today’s world')}. Your part is {String(prompt.label||'your drawing').toLowerCase()}. {prompt.description||'What would it look like in your own imagination?'}</p><img src={drawingArtist} alt="" className="prompt-artist"/><Btn onClick={onStart}>Start doodle</Btn></section>}
+function EditorialPrompt({theme,prompt,onBack,onStart}){return <section className="editorial-prompt"><button className="back-btn" aria-label="Back to chat" onClick={onBack}><ChevronRight className="nav-back-chevron" size={24}/></button><span className="prompt-creature" aria-hidden="true"><Sparkles size={42} strokeWidth={1.2}/></span><small>PROMPT</small><p>{theme?.scene==='underwater'?<>Imagine a world beneath the waves. Your part is {String(prompt.label).toLowerCase()}. {prompt.description}</>:<>Imagine {titleCase(theme?.name||'today’s world')}. Your part is {String(prompt.label||'your drawing').toLowerCase()}. {prompt.description||'What would it look like in your own imagination?'}</>}</p><img src={drawingArtist} alt="" className="prompt-artist"/><Btn onClick={onStart}>Start doodle</Btn></section>}
 function NotificationPrompt({busy,onAllow,onSkip}){
  const items=[[Pencil,'Your doodle prompt is ready','7:00 AM'],[Heart,'Voting opens','7:00 PM'],[Eye,'Results are revealed','7:00 AM the next day']];
  return <main className="live-app notify-prompt" aria-labelledby="notify-title">
@@ -167,8 +168,15 @@ function NotificationPrompt({busy,onAllow,onSkip}){
 }
 const monthStart=(year,month)=>new Date(Date.UTC(year,month,1)).toISOString().slice(0,10);
 const monthLabel=date=>date.toLocaleDateString(undefined,{month:'long',year:'numeric',timeZone:'UTC'});
+function OceanArtwork({submissions,interactive=false}){
+ const [url,setUrl]=useState(''),[error,setError]=useState(false),[retry,setRetry]=useState(0);
+ const key=submissions.map(s=>s.id+':'+s.prompt_index+':'+!!s.url).join('|');
+ useEffect(()=>{let alive=true,objectUrl='';setUrl('');setError(false);if(submissions.length)composeUnderwater(submissions).then(blob=>{if(alive){objectUrl=URL.createObjectURL(blob);setUrl(objectUrl)}}).catch(()=>{if(alive)setError(true)});return()=>{alive=false;if(objectUrl)URL.revokeObjectURL(objectUrl)}},[key,retry]);
+ return url?<img src={url} alt="Combined underwater artwork" style={{display:'block',width:'100%',height:'auto',aspectRatio:'4 / 3',objectFit:'contain',borderRadius:12}}/>:error?(interactive?<button type="button" onClick={()=>setRetry(v=>v+1)}>Retry combined artwork</button>:<span>Artwork unavailable</span>):<div role="status" style={{aspectRatio:'4 / 3',display:'grid',placeItems:'center',background:'#e7f6fb',color:'#235d80'}}>Combining doodles…</div>;
+}
 function MonthArtwork({round,large=false}){
  const items=round.submissions;
+ if(round.theme_index===UNDERWATER_INDEX)return <OceanArtwork submissions={items}/>;
  return <div className={'month-artwork '+(large?'month-artwork-large ':'')+'month-artwork-count-'+Math.min(items.length,5)} aria-label={'Combined artwork by '+items.length+' artists'}>{items.map(s=><img key={s.id} src={s.url} alt={large?'Contributing drawing':''} loading={large?'eager':'lazy'}/>)}</div>
 }
 function ChatMonth({group,today,onBack,blocked=[]}){
@@ -469,6 +477,7 @@ function GuestUnavailable({error,onRetry}){
  </main>;
 }
 function composeArtwork(theme,members,submissions){
+ if(theme?.scene==='underwater')return composeUnderwater(submissions);
  return new Promise(async(resolve,reject)=>{
   try{
    const available=submissions;
@@ -599,8 +608,9 @@ function Doodl() {
  const board=loadedBoard?.round?.circle_id===groupId?loadedBoard:null;
  activeGroupRef.current=group?.id||'';
  const mode=gameMode(group?.player_count);
- const roomReady=Boolean(group&&board&&members.length>=Math.min(2,group.player_count));
- const canQuickStart=Boolean(group&&board&&group.owner_id===user?.id&&roomReady&&members.length===group.player_count&&!board.round.quick_started_at&&!board.submissions.length);
+ const isUnderwater=board?.round?.theme_index===UNDERWATER_INDEX;
+ const roomReady=Boolean(group&&board&&members.length>=(isUnderwater?group.player_count:Math.min(2,group.player_count)));
+ const canQuickStart=Boolean(!isUnderwater&&group&&board&&group.owner_id===user?.id&&roomReady&&members.length===group.player_count&&!board.round.quick_started_at&&!board.submissions.length);
  const theme=THEMES[board?.round?.theme_index]||THEMES[0];
  const mine=board?.parts.find(p=>p.user_id===user?.id);
  const prompt={label:theme.prompt[mine?.prompt_index||0]||'Your prompt',description:theme.description[mine?.prompt_index||0]||''};
@@ -816,7 +826,7 @@ function Doodl() {
   }catch(e){if(e.name!=='AbortError')handleError(e)}
   finally{setBusy(false);setComposing(false)}
  };
- const previewCombined=async(round)=>{if(composing||!round?.submissions?.length)return;setComposing(true);try{const [blob]=await Promise.all([composeArtwork(THEMES[round.theme_index],members,round.submissions),minimumLoaderTime(1200)]);setCombinedArt(URL.createObjectURL(blob));setModal('combined')}catch(e){handleError(e)}finally{setComposing(false)}};
+ const previewCombined=async(round)=>{if(composing||!round?.submissions?.length)return;setComposing(true);try{const [blob]=await Promise.all([composeArtwork(THEMES[round.theme_index],members,round.submissions.filter(s=>!blocked.includes(s.user_id))),minimumLoaderTime(1200)]);setCombinedArt(URL.createObjectURL(blob));setModal('combined')}catch(e){handleError(e)}finally{setComposing(false)}};
  const setSharing=async(round)=>{
   const accepted=round.consents?.some(c=>c.user_id===user.id&&c.approved);
   try{await approveSharing(round.id,user.id,!accepted);if(previous?.id===round.id)setPrevious(await getRoundDetails(round.id));await refreshGroup(true);alert(accepted?'Sharing permission withdrawn.':'You approved group sharing.')}
@@ -876,7 +886,7 @@ function Doodl() {
    <div className="room-card">
     <p className="room-theme">Today’s theme: <strong>{titleCase(theme.name)}</strong></p>
     <small>Your part to draw</small><h2>{prompt.label}</h2>
-    <div className="room-chips">{phase==='drawing'?<><span>10 min · pause any time</span><span>{board.round.quick_started_at?'Quick round':'Open until 7 PM'}</span></>:phase==='voting'?<><span>All doodles submitted</span><span>Voting until 7 AM</span></>:phase==='revealed'?(group.kind==='duo'?<><span>All doodles submitted</span><span>+10 pts each</span></>:<span>Results are in</span>):<span>Opens at 7 AM</span>}</div>
+    <div className="room-chips">{phase==='drawing'?<><span>10 min · pause any time</span><span>{isUnderwater?'Reveal after everyone votes':board.round.quick_started_at?'Quick round':'Open until 7 PM'}</span></>:phase==='voting'?<><span>All doodles submitted</span><span>{isUnderwater?'Reveal after everyone votes':'Voting until 7 AM'}</span></>:phase==='revealed'?(group.kind==='duo'?<><span>All doodles submitted</span><span>+10 pts each</span></>:<span>Results are in</span>):<span>Opens at 7 AM</span>}</div>
     <small className="room-space">Everyone’s drawing space · tap to view</small>
     <div className="room-tiles">{members.map(m=>{const sub=board.submissions.find(s=>s.user_id===m.user_id),st=sub?'done':stateOf(m.user_id);return <div key={m.user_id}>
      <button type="button" className={'room-tile'+(st==='not_started'?' empty':'')} disabled={!sub} onClick={()=>sub&&viewDoodle(m.user_id)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' drawing space'}>{sub?.url?<img src={sub.url} alt=""/>:st==='done'?<LockKeyhole size={20}/>:st==='drawing'?<Pencil size={20}/>:null}</button>
@@ -939,7 +949,8 @@ function Doodl() {
   <div className="room-head"><button type="button" className="back-btn" aria-label="Back" onClick={()=>switchTab('gallery')}><ArrowLeft size={24}/></button><h1>Round details</h1></div>
  {!group?<EmptyGallery hasChat={chats.length>0} onCreate={()=>{setFriendReturn('home');switchTab(chats.length?'home':'addfriend')}}/>:loading?<Waiting message="Loading your gallery…"/>:!board?<div className="load-retry"><strong>Couldn't load the gallery.</strong><p>Try refreshing your room.</p><Btn secondary icon={RotateCw} onClick={()=>refreshGroup()}>Retry</Btn></div>:<>
   <div className="gallery-period"><ThemeCover index={board.round.theme_index} className="gallery-cover"/><div><span className="phase-tag"><span/>{phase==='drawing'?'Drawing':phase==='voting'?'Voting':phase==='revealed'?'Revealed':'Upcoming'}</span><h3>{titleCase(theme.name)}</h3><p>{phase==='drawing'?'Your friends’ artwork stays hidden for now.':board.submissions.length+' drawing'+(board.submissions.length===1?'':'s')}</p></div></div>
-  {phase==='drawing'&&<p className="helper-note"><LockKeyhole size={16}/> Only your drawing is visible until the reveal.</p>}
+  {isUnderwater&&phase==='revealed'&&<section style={{margin:'16px 0'}}><h2>Our underwater world</h2><p className="helper-note">Made together, one doodle at a time.</p><OceanArtwork interactive submissions={board.submissions.filter(s=>!blocked.includes(s.user_id))}/></section>}
+  {phase==='drawing'&&<p className="helper-note"><LockKeyhole size={16}/> Only your drawing is visible until voting opens.</p>}
   {board.submissions.length===0?<EmptyGallery hasChat ready={phase==='drawing'&&roomReady&&!!mine&&!drawingExpired} waiting={phase==='drawing'&&(!roomReady||!mine||drawingExpired)} past={phase==='revealed'} onCreate={()=>switchTab(phase==='drawing'&&roomReady&&mine&&!drawingExpired?'prompt':'home')}/>:
    <div className={'drawing-grid '+(phase==='revealed'?'revealed-grid':'')}>{board.submissions.map(s=><article className="drawing-card" key={s.id}>
     <button className="drawing-image" onClick={()=>openDrawing(s)}>{s.url?<img src={s.url} alt={'Drawing by '+(people[s.user_id]?.display_name||'Artist')}/>:<ImageIcon size={30}/>}</button>

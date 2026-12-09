@@ -7,6 +7,7 @@ const colors=['#242424','#2843AA','#ffffff','#ec706c','#ecab52','#ece26b','#6bbf
 const EMPTY=()=>({strokes:[],redo:[],paused:true,size:6,color:colors[0],tool:'pen'});
 const remaining=deadline=>deadline?Math.max(0,Math.ceil((new Date(deadline).getTime()-Date.now())/1000)):0;
 export default function Canvas({roundId,userId,prompt,theme,existing,session,onStartSession,onPauseSession,onResumeSession,onClose,onSubmit,onMessage,practice=false}) {
+ const transparent=!practice&&theme?.scene==='underwater';
  const key='doodl-canvas-'+roundId+'-'+userId;
  const [state,setState]=useState(()=>{
   if(practice)return {...EMPTY(),paused:false,color:'#2843AA'};
@@ -33,10 +34,11 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const drawAll=useCallback(()=>{
   const c=node.current;if(!c)return;
   const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
-  ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,c.width,c.height);ctx.save();
+  if(!transparent){ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,c.width,c.height)}ctx.save();
   for(const stroke of [...state.strokes,...(active.current?[active.current]:[])]){
    if(!stroke.points.length)continue;
-   ctx.globalAlpha=stroke.tool==='marker'?.45:1;
+   ctx.globalCompositeOperation=transparent&&stroke.tool==='eraser'?'destination-out':'source-over';
+    ctx.globalAlpha=stroke.tool==='marker'?.45:1;
    ctx.strokeStyle=stroke.tool==='eraser'?'#fffdf8':stroke.color;
    ctx.lineWidth=stroke.tool==='eraser'?28:stroke.tool==='marker'?stroke.size*3:stroke.size;
    ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
@@ -46,7 +48,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
    ctx.stroke();
   }ctx.restore();
   if(practice){ctx.save();ctx.strokeStyle='#2843AA';ctx.lineWidth=7;ctx.lineJoin='round';for(const [x,y,w,h,fill] of [[85,650,220,220,'#e7b58e'],[320,490,300,380,'#c8d0d6'],[635,700,245,170,'#f1d9aa']]){ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(x,870);ctx.lineTo(x,y+30);ctx.lineTo(x+w,y);ctx.lineTo(x+w,870);ctx.closePath();ctx.fill();ctx.stroke();for(let j=y+65;j<820;j+=76)for(let k=x+32;k<x+w-30;k+=78){ctx.fillStyle='#a9d0e3';ctx.fillRect(k,j,35,43);ctx.strokeRect(k,j,35,43)}}ctx.beginPath();ctx.moveTo(30,870);ctx.lineTo(970,870);ctx.stroke();ctx.restore()}
- },[state.strokes]);
+ },[state.strokes,transparent]);
  useEffect(()=>{drawAll()},[drawAll]);
  useEffect(()=>{if(practice)return;try{localStorage.setItem(key,JSON.stringify({...state,paused:true}))}catch{}},[state,key]);
  useEffect(()=>{
@@ -121,7 +123,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
   <div className="draw-main">
    <div className="draw-prompt-card studio-brief"><div><small>{practice?'A little city':titleCase(theme?.name||'')}</small><h1>{practice?'Finish the sky':prompt.label}</h1>{practice&&<p>Add a cloud, a sun, or anything you like.</p>}</div>{!practice&&<button type="button" className="studio-pause-control" onClick={state.paused?start:pauseDrawing} disabled={busy||ended} aria-label={state.paused?'Resume drawing':'Pause drawing'}>{state.paused?<Play size={19}/>:<Pause size={19}/>}</button>}</div>
    <div className="draw-stage"><div className="draw-canvas">
-    <canvas ref={node} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="Drawing canvas" style={{touchAction:'none'}} />
+    <canvas ref={node} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="Drawing canvas" style={{touchAction:'none',background:transparent?'#fffdf8':undefined}} />
     {!practice&&(!sessionInfo||state.paused||ended)&&<div className="draw-screen-cover">
       <div className="draw-cover-icon">{ended?<Clock3 size={28}/>:state.paused&&sessionInfo?<Pause size={28}/>:<Pencil size={28}/>}</div>
       <h2>{ended?"Time's up":sessionInfo?'Resume doodling':'Ready to draw?'}</h2>

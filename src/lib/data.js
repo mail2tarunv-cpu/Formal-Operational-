@@ -65,8 +65,8 @@ export async function loadRound(circleId,uid) {
 }
 export async function listDrawings(roundId) {
   if(TEST_MODE)return qaCall('listDrawings',[roundId]);
-  const rows=check(await client().from('submissions').select('*').eq('round_id',roundId).order('submitted_at'));
-  return Promise.all(rows.map(async row=>({...row,url:await signedArtUrl(row.storage_path).catch(()=> '')})));
+  const [rows,parts]=await Promise.all([client().from('submissions').select('*').eq('round_id',roundId).order('submitted_at').then(check),client().from('round_parts').select('user_id,prompt_index').eq('round_id',roundId).then(check)]);
+  return Promise.all(rows.map(async row=>({...row,prompt_index:parts.find(p=>p.user_id===row.user_id)?.prompt_index,url:await signedArtUrl(row.storage_path).catch(()=> '')})));
 }
 export async function listRoundHistory(circleId,currentDay,offset=0) {
   if(TEST_MODE)return qaCall('listRoundHistory',[circleId,currentDay,offset]);

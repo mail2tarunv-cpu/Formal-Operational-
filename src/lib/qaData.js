@@ -14,7 +14,7 @@ const artCache=new Map();
 function art(theme,index){
  const key=theme+':'+index;if(artCache.has(key))return artCache.get(key);
  const cv=document.createElement('canvas');cv.width=cv.height=300;const ctx=cv.getContext('2d');
- ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,300,300);ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=4;
+ if(theme===12){ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#2843AA';ctx.lineWidth=5;ctx.fillStyle=['#ec706c','#ecab52','#6bbfa7','#a58bd6'][index%4];ctx.beginPath();if(index===1){ctx.moveTo(35,180);ctx.lineTo(265,180);ctx.lineTo(220,225);ctx.lineTo(80,225);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(150,180);ctx.lineTo(150,55);ctx.lineTo(240,155);ctx.lineTo(150,155);ctx.fill();ctx.stroke()}else if(index===2){ctx.ellipse(150,160,103,54,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.strokeRect(130,75,38,33);for(const x of [100,150,200]){ctx.beginPath();ctx.arc(x,160,15,0,Math.PI*2);ctx.stroke()}}else{ctx.ellipse(134,150,82,52,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(210,150);ctx.lineTo(264,104);ctx.lineTo(264,196);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(93,143,6,0,Math.PI*2);ctx.stroke()}const url=cv.toDataURL('image/png');artCache.set(key,url);return url;}ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,300,300);ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=4;
  const colors=['#2843AA','#DE785C','#67A793','#E3A23B','#8E79BD'];
  const color=colors[(theme+index)%colors.length];ctx.strokeStyle=color;ctx.fillStyle=color;
  const path=(pts,fill=false)=>{ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(fill){ctx.closePath();ctx.fill()}else ctx.stroke()};
@@ -28,8 +28,8 @@ function art(theme,index){
 function makeBoard(circle,phase,theme,offset=0,artists){
  const round={id:id('round'),circle_id:circle.id,day:day(offset),theme_index:theme,quick_started_at:null};
  const parts=circle.people.map((user_id,prompt_index)=>({user_id,prompt_index}));
- const participants=artists??(phase==='drawing'?circle.people.slice(1,2):circle.people);
- const submissions=participants.map((user_id,i)=>({id:id('art'),round_id:round.id,user_id,storage_path:'',url:art(theme,i),submitted_at:now()}));
+ const participants=artists??(theme===12&&phase==='drawing'?[]:phase==='drawing'?circle.people.slice(1,2):circle.people);
+ const submissions=participants.map((user_id,i)=>({id:id('art'),round_id:round.id,user_id,prompt_index:parts.find(p=>p.user_id===user_id)?.prompt_index,storage_path:'',url:art(theme,i),submitted_at:now()}));
  const consents=submissions.map(s=>({user_id:s.user_id,approved:s.user_id!==me}));
  const board={round,phase,parts,submissions,myVote:null,consents,session:null};boards[round.id]=board;
  if(phase==='revealed')votes[round.id]=submissions.map(s=>({submission_id:s.id}));
@@ -78,12 +78,12 @@ export const qa={
  getRoundDetails:rid=>{const b=findBoard(rid);if(b.phase!=='revealed')throw Error('This round has not been revealed yet.');return {...b.round,...visible(b),phase:b.phase}},
  listRoundVotes:rid=>votes[rid]||[],
  getPreviousRound:(cid,currentDay)=>{const b=histories(cid).filter(b=>b.round.day<currentDay).at(-1);return b?qa.getRoundDetails(b.round.id):null},
- submitDrawing:(rid,cid,uid,blob)=>{const b=findBoard(rid);if(b.submissions.some(s=>s.user_id===uid))throw Error('Already submitted');const s={id:id('art'),round_id:rid,user_id:uid,url:URL.createObjectURL(blob),storage_path:'',submitted_at:now()};b.submissions.push(s);if(b.submissions.length>=findCircle(cid).people.length){b.phase=findCircle(cid).kind==='duo'?'revealed':'voting';points+=10}return s},
+ submitDrawing:(rid,cid,uid,blob)=>{const b=findBoard(rid);if(b.submissions.some(s=>s.user_id===uid))throw Error('Already submitted');const s={id:id('art'),round_id:rid,user_id:uid,prompt_index:b.parts.find(p=>p.user_id===uid)?.prompt_index,url:URL.createObjectURL(blob),storage_path:'',submitted_at:now()};b.submissions.push(s);if(b.round.theme_index===12){for(const p of b.parts.filter(p=>p.user_id!==uid&&!b.submissions.some(s=>s.user_id===p.user_id)))b.submissions.push({id:id('art'),round_id:rid,user_id:p.user_id,prompt_index:p.prompt_index,url:art(12,p.prompt_index),storage_path:'',submitted_at:now()});}if(b.submissions.length>=findCircle(cid).people.length){b.phase=findCircle(cid).kind==='duo'?'revealed':'voting';points+=10}return s},
  approveSharing:(rid,uid,approved)=>{const b=findBoard(rid);b.consents=b.consents.filter(c=>c.user_id!==uid).concat({user_id:uid,approved});return true},
  startDrawingSession:(rid,duration)=>{const b=findBoard(rid);b.session={started_at:now(),duration_seconds:duration,deadline:new Date(Date.now()+duration*1000).toISOString()};return b.session},
  startQuickRound:cid=>{current(cid).phase='drawing';return true},
  canExportRound:rid=>{const b=findBoard(rid);return b.submissions.every(s=>b.consents.some(c=>c.user_id===s.user_id&&c.approved))},
- castVote:(rid,sid)=>{const b=findBoard(rid);b.myVote=sid;(votes[rid]??=[]).push({submission_id:sid});b.phase='revealed';points+=10;return true},
+ castVote:(rid,sid)=>{const b=findBoard(rid);b.myVote=sid;(votes[rid]??=[]).push({submission_id:sid});if(b.round.theme_index===12){for(const p of b.parts.filter(p=>p.user_id!==me))votes[rid].push({submission_id:b.submissions.find(s=>s.user_id!==p.user_id).id})}b.phase='revealed';points+=10;return true},
  leaderboard:cid=>findCircle(cid).people.map((user_id,i)=>({user_id,points:90-i*20})),
  listMessages:cid=>(messages[cid]||[]).filter(m=>!blocked.has(m.user_id)),
  sendMessage:(cid,uid,body)=>{const m={id:id('message'),circle_id:cid,user_id:uid,body,kind:'user',created_at:now()};(messages[cid]??=[]).push(m);return m},
@@ -101,7 +101,7 @@ export const qa={
  listFriends:()=>Array.from(friendIds).filter(uid=>!blocked.has(uid)).map(friendRow),
  listChats:()=>Object.values(circles).filter(c=>c.people.includes(me)&&!(c.kind==='duo'&&c.people.some(p=>blocked.has(p)))).map(c=>{const b=current(c.id),last=messages[c.id]?.at(-1),other=c.people.find(uid=>uid!==me);return {...c,circle_id:c.id,member_count:c.people.length,other_user_id:other,other_name:profiles[other]?.display_name,phase:b.phase,has_part:true,has_drawn:b.submissions.some(s=>s.user_id===me),has_voted:!!b.myVote,unread_count:unread[c.id]||0,last_body:last?.body,last_kind:last?.kind,last_at:last?.created_at,last_sender_id:last?.user_id,last_sender_name:profiles[last?.user_id]?.display_name}}),
  listChatInvites:()=>invites,
- createChat:(name,ids)=>{const existing=!name&&Object.values(circles).find(c=>c.kind==='duo'&&c.people.includes(ids[0]));return existing?.id||makeCircle(name||profiles[ids[0]].display_name,name?[me]:[me,...ids],name?'upcoming':'drawing',2,false,name?'group':'duo').id},
+ createChat:(name,ids)=>{const existing=!name&&Object.values(circles).find(c=>c.kind==='duo'&&c.people.includes(ids[0]));return existing?.id||makeCircle(name||profiles[ids[0]].display_name,[me,...ids],'drawing',name?12:2,false,name?'group':'duo').id},
  respondChatInvite:(cid,accept)=>{const i=invites.findIndex(x=>x.circle_id===cid);if(i<0)return null;invites.splice(i,1);return accept?makeCircle('Sketch club',[me,'qa-riley','qa-sam'],'drawing',2,false).id:null},
  markChatRead:cid=>{unread[cid]=0;return true},
  chatRoundStatus:rid=>{const b=findBoard(rid);return b.parts.map(p=>({user_id:p.user_id,state:b.submissions.some(s=>s.user_id===p.user_id)?'done':p.user_id===me&&b.session?'drawing':'not_started'}))},

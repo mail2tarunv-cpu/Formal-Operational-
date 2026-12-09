@@ -1,3 +1,4 @@
+import { UNDERWATER_THEME } from './underwater.js';
 import { TEST_MODE, qaCall } from './qaData.js';
 import { createClient } from '@supabase/supabase-js';
 
@@ -59,5 +60,6 @@ export const THEMES = [
   {name:'A FUTURE TRAIN',category:'Create a place',prompt:['The engine','A carriage','A passenger','The station','The landscape'],description:['Invent a train engine.','Design a passenger carriage.','Sketch someone on board.','Make an unusual station.','Draw what the train passes.']},
   {name:'A MONSTER CAFE',category:'Create a place',prompt:['The storefront','The menu','A customer','The kitchen','The furniture'],description:['Draw the cafe from outside.','Illustrate a strange menu item.','Sketch a friendly monster customer.','Invent the kitchen equipment.','Design a chair for a monster.']},
   {name:'THE CLOUD CITY',category:'World building',prompt:['The buildings','The bridges','A resident','Transportation','The sky'],description:['Imagine buildings on clouds.','Connect floating neighborhoods.','Draw somebody who lives there.','Invent travel above the ground.','Paint the surrounding sky.']},
-  {name:'THE MIDNIGHT MUSEUM',category:'Create a place',prompt:['The entrance','An exhibit','The guard','A corridor','The gift shop'],description:['Draw the museum after dark.','Create an exhibit that comes alive.','Design the night guard.','Sketch a mysterious hallway.','Invent a very strange souvenir.']}
+  {name:'THE MIDNIGHT MUSEUM',category:'Create a place',prompt:['The entrance','An exhibit','The guard','A corridor','The gift shop'],description:['Draw the museum after dark.','Create an exhibit that comes alive.','Design the night guard.','Sketch a mysterious hallway.','Invent a very strange souvenir.']},
+  UNDERWATER_THEME
 ];
