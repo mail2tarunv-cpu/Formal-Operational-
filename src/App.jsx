@@ -1,3 +1,4 @@
+import { useActivity, notificationLabel } from './lib/activity.js';
 import { TEST_MODE, TEST_USER, qaCall } from './lib/qaData.js';
 import StirLoader,{minimumLoaderTime} from './components/StirLoader.jsx';
 import React, {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
@@ -133,12 +134,12 @@ function NotebookTutorial({onFinish,profile,user,onSave,onAdded,onNotify}){
   <span className="tutorial-next-label">{page===3?'Finish setup':page===2?'Next chapter':'Turn the page'}</span>
  </main>
 }
-function IllustratedMenu({onNavigate,profile,chats=[],loaded=true,invites=[],onActivity}){
+function IllustratedMenu({onNavigate,profile,chats=[],loaded=true,invites=[],activityCount,onActivity}){
  const now=new Date(),date=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const first=profile?.display_name&&!isGuestName(profile.display_name)?profile.display_name.trim().split(/\s+/)[0]:'Artist';
  const draws=chats.filter(needsDrawing).length,votes=chats.filter(needsVote).length;
  const unread=chats.filter(c=>Number(c.unread_count)>0).length;
- const count=invites.length+chats.filter(c=>Number(c.unread_count)>0||needsDrawing(c)||needsVote(c)).length;
+ const count=activityCount??(invites.length+chats.filter(c=>Number(c.unread_count)>0||needsDrawing(c)||needsVote(c)).length);
  const activityParts=[unread?unread+' unread chat'+(unread===1?'':'s'):'',draws?draws+' doodle'+(draws===1?'':'s')+' to draw':'',votes?votes+' vote'+(votes===1?'':'s')+' to cast':'',invites.length?invites.length+' invitation'+(invites.length===1?'':'s'):''].filter(Boolean);
  const summary=!loaded?'Checking for updates…':activityParts.length?activityParts.join(' · '):chats.length?'You’re all caught up.':'No activity yet.';
  return <div className="editorial-menu personal-home">
@@ -259,13 +260,13 @@ function EmptyGallery({onCreate,hasChat=false,ready=false,waiting=false,past=fal
  const message=waiting?'Your shared artwork will appear here when the round is revealed.':past?'There are no drawings in this round. Find your next doodle in Chats.':hasChat?'Make something with your friends. Your finished drawings will find a home here.':'Start a chat with a friend and make something together. Your finished doodles will appear here.';
  return <section className="gallery-empty-state"><div className="gallery-empty-art"><img src={emptyGalleryArt} alt="An artist hanging their first drawing in an empty gallery"/></div><h2>{title}</h2><p>{message}</p><Btn onClick={onCreate} icon={ArrowRight}>{ready?'Start doodling':hasChat?'Go to chats':'Find a friend'}</Btn></section>
 }
-function NewPlayerHome({onNewChat,onJoin,onNotice,onActivity,onRanks}){
+function NewPlayerHome({onNewChat,onJoin,onNotice,onActivity,onRanks,activityCount=0}){
  const steps=['Add friends with an invite code','Start a 1-on-1 or group chat (up to 4)','Draw each day\u2019s prompt together'];
  return <div className="chats-empty">
   <div className="chats-head">
    <div className="chats-title"><h1>Chats</h1><span className="points-pill">0 pts</span></div>
    <div className="chats-actions">
-    <button type="button" className="ring-btn" aria-label="Activity" onClick={onActivity}><Bell size={18} fill="currentColor"/></button>
+    <button type="button" className="ring-btn bell-btn" aria-label="Activity" onClick={onActivity}><Bell size={18} fill="currentColor"/>{activityCount>0&&<span className="bell-count">{activityCount>9?"9+":activityCount}</span>}</button>
     <button type="button" className="ring-btn" aria-label="Leaderboard" onClick={onRanks}><span className="bars" aria-hidden="true"><i/><i/><i/></span></button>
     <button type="button" className="plus-btn" aria-label="New chat" onClick={onNewChat}><Plus size={22}/></button>
    </div>
@@ -324,12 +325,12 @@ function ChatDeck({chats,groups,me,displayName,pointsByFriend,onOpen}){
   {chats.length>1&&<div className="deck-scroll-control"><div className="deck-wheel"><span className="deck-wheel-ticks" style={{'--wheel-shift':(-position*27)+'px'}} aria-hidden="true"/><input type="range" min="0" max={max} step="0.01" value={position} aria-label="Select chat" aria-valuetext={(active+1)+' of '+chats.length+', '+title} onPointerDown={()=>{stop();setMoving(true)}} onChange={e=>{stop();setMoving(true);setPos(Number(e.target.value));snapTimer.current=setTimeout(()=>snap(),220)}} onPointerUp={()=>snap()} onPointerCancel={()=>snap()} onBlur={()=>snap()} onKeyDown={keyNav}/></div><p>{active+1} of {chats.length}</p></div>}
  </section>
 }
-function ChatsHome({me,displayName,points,pointsByFriend,chats,groups=[],invites,onOpen,onNewChat,onActivity,onRanks,onBack}){
+function ChatsHome({me,displayName,points,pointsByFriend,chats,groups=[],invites,activityCount=0,onOpen,onNewChat,onActivity,onRanks,onBack}){
  return <div className="chats-home chats-deck-home">
   <div className="chats-head deck-topbar">
    <button type="button" className="deck-back" aria-label="Back to main menu" onClick={onBack}><ChevronRight className="nav-back-chevron" size={23}/></button><svg className="deck-logo" viewBox="0 0 451 244" role="img" aria-label="Doodl Connect"><defs><filter id="deck-blue-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .157 0 0 0 0 .263 0 0 0 0 .667 -1.19 0 0 0 1.19"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><image href={brandLogo} width="451" height="244" filter="url(#deck-blue-ink)"/></svg>
    <div className="chats-actions">
-    <button type="button" className="deck-icon bell-btn" aria-label="Activity" onClick={onActivity}><Bell size={20}/>{invites.length>0&&<span className="bell-count">{invites.length}</span>}</button>
+    <button type="button" className="deck-icon bell-btn" aria-label="Activity" onClick={onActivity}><Bell size={20}/>{activityCount>0&&<span className="bell-count">{activityCount>9?"9+":activityCount}</span>}</button>
     <button type="button" className="deck-icon" aria-label={'Leaderboard, '+points+' points'} onClick={onRanks}><Trophy size={20}/></button><button type="button" className="deck-icon" aria-label="New chat" onClick={onNewChat}><Plus size={23}/></button>
    </div>
   </div>
@@ -341,14 +342,19 @@ function FriendsLeaderboard({friends,me,profile,points,onBack,title='Leaderboard
  const rank=1+rows.filter(r=>r.points>(Number(points)||0)).length;
  return <div className="screen supplemental-screen"><div className="room-head"><button className="back-btn" aria-label="Back" onClick={onBack}><ChevronRight className="nav-back-chevron" size={24}/></button><h1>{title}</h1></div><p className="screen-subtitle">{description}</p><div className="rank-summary"><small>YOUR RANK</small><h2>You’re #{rank}</h2><p>{Number(points)||0} pts total</p></div><div className="rank-rows">{rows.map(r=><div key={r.id} className={'rank-row '+(r.id===me?'rank-self':'')}><b>{1+rows.filter(x=>x.points>r.points).length}</b><Avatar profile={r.profile} size={40}/><strong>{r.id===me?'You':r.name}</strong><span>{r.points} pts</span></div>)}</div></div>
 }
-function ActivityScreen({chats,invites,busy,onBack,onOpen,onRespond,onMark,onChats,loaded=true}){
+function ActivityScreen({chats,invites,busy,onBack,onOpen,onRespond,onMark,onChats,loaded=true,events=[],friends=[],friendNotices=[],onEvent,onFriend,activityError,onRetry}){
  const unread=chats.filter(c=>Number(c.unread_count)>0);
- const ready=chats.filter(c=>!unread.includes(c)&&(needsDrawing(c)||needsVote(c)));
- return <div className="screen supplemental-screen activity-screen"><div className="room-head"><button className="back-btn" aria-label="Back" onClick={onBack}><ChevronRight className="nav-back-chevron" size={24}/></button><h1>Activity</h1>{unread.length>0&&<button className="activity-mark" onClick={onMark}>Mark chats read</button>}</div>
+ const ready=chats.filter(c=>needsDrawing(c)||needsVote(c));
+ const timeline=events.filter(n=>n.kind!=='invite'&&!((n.kind==='message'&&!n.read_at)&&unread.some(c=>c.circle_id===n.circle_id)));
+ const legacyFriends=friendNotices.filter(f=>!events.some(n=>n.kind==='friend'&&n.actor_id===f.friend_id));
+ return <div className="screen supplemental-screen activity-screen"><div className="room-head"><button className="back-btn" aria-label="Back" onClick={onBack}><ChevronRight className="nav-back-chevron" size={24}/></button><h1>Activity</h1>{(unread.length>0||events.some(n=>!n.read_at)||legacyFriends.length>0)&&<button className="activity-mark" onClick={onMark}>Mark all read</button>}</div>
  {invites.length>0&&<><small className="activity-label">INVITATIONS</small>{invites.map(i=><div className="activity-row unread" key={i.circle_id}><Avatar profile={{display_name:i.inviter_name}}/><div><strong>{i.inviter_name} invited you</strong><p>{i.name}</p><div className="invite-actions"><button disabled={busy} className="decline" onClick={()=>onRespond(i,false)}>Decline</button><button disabled={busy} className="accept" onClick={()=>onRespond(i,true)}>Accept</button></div></div></div>)}</>}
  {unread.length>0&&<><small className="activity-label">UNREAD CHATS</small>{unread.map(c=><button className="activity-row unread" key={c.circle_id} onClick={()=>onOpen(c)}><Avatar profile={{display_name:chatTitle(c)}}/><div><strong>{chatTitle(c)}</strong><p>{c.last_body||'New activity'} · {clock(c.last_at)}</p></div><i/></button>)}</>}
  {ready.length>0&&<><small className="activity-label">READY FOR YOU</small>{ready.map(c=><button className="activity-row" key={c.circle_id} onClick={()=>onOpen(c)}><span className="activity-symbol">{needsVote(c)?<Heart size={20}/>:<Pencil size={20}/>}</span><div><strong>{needsVote(c)?'Voting is open':'Your doodle is ready'}</strong><p>{chatTitle(c)}</p></div><ChevronRight size={17}/></button>)}</>}
- {!invites.length&&!unread.length&&!ready.length&&(loaded?<section className="activity-empty"><div className="activity-empty-illustration" aria-hidden="true"><svg viewBox="0 0 180 150" fill="none" stroke="#2843AA" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M37 99q-9-15 1-27l9-10V47q0-24 23-30q26-7 39 15q5 8 5 17v13l10 12q8 11 1 25z" fill="#EEF1FA"/><path d="M70 101q1 14 12 14t13-14M79 15v-5M60 42q4-12 15-15"/><path d="M129 24l3 9 10 3-10 3-3 10-3-10-10-3 10-3z" fill="#FFD9CA"/><path d="M24 37v15m-7-7h14M139 82v12m-6-6h12M21 112l9 5M145 116l8-6"/><path d="M55 132q30 6 59 0" strokeDasharray="1 7"/></svg></div><h2>You’re all caught up</h2><p>New invites, messages and doodles will show up here.</p><Btn secondary onClick={onChats}>Go to chats</Btn></section>:<Waiting message="Checking for updates…"/>)}</div>
+ {legacyFriends.length>0&&<><small className="activity-label">NEW FRIENDS</small>{legacyFriends.map(f=><button type="button" className="activity-row unread" key={f.friend_id} onClick={()=>onFriend(f)}><Avatar profile={{display_name:f.display_name}}/><div><strong>{f.display_name} added you</strong><p>Start a chat together.</p></div><i/></button>)}</>}
+ {timeline.length>0&&<><small className="activity-label">RECENT ACTIVITY</small>{timeline.map(n=>{const label=notificationLabel(n,chats,friends,invites);const Icon=n.kind==='friend'?UserRoundPlus:n.kind==='message'||n.kind==='comment'?MessageCircle:n.kind==='reveal'?Images:n.kind==='reaction'||n.kind==='vote'?Heart:Pencil;return <button type="button" key={n.id} className={'activity-row '+(!n.read_at?'unread':'')} onClick={()=>onEvent(n)}><span className="activity-symbol"><Icon size={20}/></span><div><strong>{label.title}</strong><p>{label.subtitle} · {clock(n.created_at)}</p></div>{!n.read_at&&<i/>}</button>})}</>}
+ {activityError&&<button className="sheet-link" onClick={onRetry}>Could not sync activity. Try again.</button>}
+ {!invites.length&&!unread.length&&!ready.length&&!timeline.length&&!legacyFriends.length&&!activityError&&(loaded?<section className="activity-empty"><div className="activity-empty-illustration" aria-hidden="true"><svg viewBox="0 0 180 150" fill="none" stroke="#2843AA" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M37 99q-9-15 1-27l9-10V47q0-24 23-30q26-7 39 15q5 8 5 17v13l10 12q8 11 1 25z" fill="#EEF1FA"/><path d="M70 101q1 14 12 14t13-14M79 15v-5M60 42q4-12 15-15"/><path d="M129 24l3 9 10 3-10 3-3 10-3-10-10-3 10-3z" fill="#FFD9CA"/><path d="M24 37v15m-7-7h14M139 82v12m-6-6h12M21 112l9 5M145 116l8-6"/><path d="M55 132q30 6 59 0" strokeDasharray="1 7"/></svg></div><h2>You’re all caught up</h2><p>New invites, messages and doodles will show up here.</p><Btn secondary onClick={onChats}>Go to chats</Btn></section>:<Waiting message="Checking for updates…"/>)}</div>
 }
 function FriendResult({toast,title,heading,friend,text,primary,onPrimary,secondary,onSecondary,onBack}){
  return <div className="screen add-friend">
@@ -580,7 +586,7 @@ function Doodl() {
  const loadFriendNotices=useCallback(()=>pendingFriendNotices().then(setFriendNotices).catch(()=>{}),[]);
  useEffect(()=>{if(!user?.id)return;loadFriendNotices();loadFriends();return watchFriendships(user.id,()=>{loadFriendNotices();loadFriends()})},[user?.id,loadFriendNotices,loadFriends]);
  // A friend used my code: show the "New friend" screen once onboarding is done, but never interrupt drawing.
- useEffect(()=>{if(notifyDone&&friendNotices.length&&(screen==='home'||screen==='addfriend'))setScreen('friendjoined')},[notifyDone,friendNotices,screen]);
+
  const openNewChat=id=>{setNewChatReturn(screen==='profile'?'profile':screen==='addfriend'?(friendReturn==='newchat'?newChatReturn:friendReturn):'home');if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
  const dismissFriendNotice=async()=>{const n=friendNotices[0];if(n){try{await markFriendNoticeSeen(n.friend_id)}catch{}}setFriendNotices(l=>l.slice(1));setScreen('home')};
  const[duoRows,setDuoRows]=useState([]),[reacts,setReacts]=useState([]),[morePicker,setMorePicker]=useState(false),[myPts,setMyPts]=useState(0),[chats,setChats]=useState([]),[invites,setInvites]=useState([]),[chatsLoaded,setChatsLoaded]=useState(false),[respondBusy,setRespondBusy]=useState(false),[status,setStatus]=useState([]);
@@ -640,10 +646,17 @@ function Doodl() {
   useEffect(()=>{
    if(!user?.id)return;
    loadChats();
-   const stop=watchChatInvites(user.id,loadChats),t=setInterval(()=>{if(screen==='home'||screen==='menu'||screen==='activity')loadChats()},15000);
-   return()=>{stop();clearInterval(t)};
+   return watchChatInvites(user.id,loadChats);
   },[user?.id,screen,loadChats]);
-  useEffect(()=>{if(screen==='room'&&group)markChatRead(group.id).catch(()=>{})},[screen,group?.id,chat.length]);
+  const activity=useActivity({userId:user?.id,screen,groupId,ready:tutorialDone&&!replaying,modal,refresh:async()=>{await Promise.all([loadChats(),loadFriends(),loadFriendNotices()])}});
+  const unreadEvents=activity.events.filter(n=>!n.read_at);
+  const unreadChats=chats.filter(c=>Number(c.unread_count)>0);
+  const activeUnread=unreadEvents.filter(n=>n.kind!=='invite'&&!(n.kind==='message'&&unreadChats.some(c=>c.circle_id===n.circle_id))&&!(n.kind==='friend'&&friendNotices.some(f=>f.friend_id===n.actor_id)));
+  const activityCount=invites.length+unreadChats.length+friendNotices.length+activeUnread.length;
+  const readChatEvents=useCallback(async()=>{if(!group||!board||screen!=='room'||document.hidden||loading)return;const seen=new Set(chat.map(m=>m.id));const ids=activity.events.filter(n=>n.circle_id===group.id&&!n.read_at&&n.kind==='message'&&seen.has(n.event_key.slice(8))).map(n=>n.id);if(ids.length)await activity.mark(ids);await markChatRead(group.id).catch(()=>{});setChats(old=>old.map(c=>c.circle_id===group.id?{...c,unread_count:0}:c));},[group?.id,board?.round?.id,screen,loading,chat,activity.events,activity.mark]);
+  useEffect(()=>{if(screen==='room'&&board&&chat.length&&!document.hidden)readChatEvents();const resume=()=>{if(!document.hidden&&screen==='room'&&board&&chat.length)readChatEvents()};document.addEventListener('visibilitychange',resume);return()=>document.removeEventListener('visibilitychange',resume)},[readChatEvents]);
+  const openActivityEvent=async n=>{activity.dismiss();await activity.mark([n.id]);if(n.kind==='friend'&&n.actor_id){await markFriendNoticeSeen(n.actor_id).catch(()=>{});await loadFriendNotices();openNewChat(n.actor_id);return}if(n.kind==='invite'){setActivityReturn(screen==='menu'?'menu':'home');switchTab('activity');return}if(n.circle_id&&chats.some(c=>c.circle_id===n.circle_id)){setGroupId(n.circle_id);switchTab('room');return}setActivityReturn(screen==='menu'?'menu':'home');switchTab('activity')};
+  const markAllActivity=async()=>{try{await Promise.all([activity.mark(unreadEvents.filter(n=>n.kind!=='invite').map(n=>n.id)),...unreadChats.map(c=>markChatRead(c.circle_id)),...friendNotices.map(n=>markFriendNoticeSeen(n.friend_id))]);await Promise.all([loadChats(),loadFriendNotices()])}catch(e){handleError(e)}};
   const refreshProfile=useCallback(async()=>{
   if(!user)return;
   setProfileLoading(true);
@@ -825,13 +838,13 @@ function Doodl() {
  return <div className="live-app">
   
   <main ref={scrollRegion} className="live-scroll" data-screen={screen}>
-   {screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu} profile={profile} chats={chats} loaded={chatsLoaded} invites={invites} onActivity={()=>{setActivityReturn('menu');switchTab('activity')}}/>}
+   {screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu} profile={profile} chats={chats} loaded={chatsLoaded} invites={invites} activityCount={activityCount} onActivity={()=>{setActivityReturn('menu');switchTab('activity')}}/>}
    {['home'].includes(screen)&&(!chatsLoaded||(!chats.length&&!invites.length))&&<div className="menu-back-wrap"><button className="back-btn" aria-label="Back to main menu" onClick={()=>switchTab('menu')}><ArrowLeft size={22}/></button></div>}
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
    {screen==='newchat'&&<NewChat key={chatWith} friends={friends} startWith={chatWith} onBack={()=>switchTab(newChatReturn)} onAddFriend={()=>{setFriendReturn('newchat');switchTab('addfriend')}} busy={busy} onStart={startChat}/>}
    {screen==='friendjoined'&&friendNotices[0]&&<FriendJoined friend={friendNotices[0]} onBack={dismissFriendNotice} onChat={f=>openNewChat(f.id)}/>}
    {screen==='addfriend'&&<AddFriend onBack={()=>switchTab(friendReturn)} onAdded={loadFriends} onChat={f=>openNewChat(f.id)} onNotice={alert}/>}
-   {screen==='home'&&(!chatsLoaded?<Waiting message="Opening your chats…"/>:(!chats.length&&!invites.length)?<div className="screen home-screen"><NewPlayerHome onActivity={()=>{setActivityReturn('home');switchTab('activity')}} onRanks={()=>switchTab('friendsrank')} onNewChat={()=>openNewChat('')} onJoin={()=>{setFriendReturn('home');switchTab('addfriend')}} onNotice={alert}/></div>:<div className="screen home-screen"><ChatsHome onActivity={()=>{setActivityReturn('home');switchTab('activity')}} onRanks={()=>{loadFriends();switchTab('friendsrank')}} me={user.id} displayName={profile?.display_name} onBack={()=>switchTab('menu')} points={myPts} pointsByFriend={friendPts} chats={chats} groups={groups} invites={invites} respondBusy={respondBusy} onOpen={c=>{setGroupId(c.circle_id);setScreen('room')}} onNewChat={()=>openNewChat('')} onNotice={alert} onRespond={respondInvite}/></div>)}
+   {screen==='home'&&(!chatsLoaded?<Waiting message="Opening your chats…"/>:(!chats.length&&!invites.length)?<div className="screen home-screen"><NewPlayerHome activityCount={activityCount} onActivity={()=>{setActivityReturn('home');switchTab('activity')}} onRanks={()=>switchTab('friendsrank')} onNewChat={()=>openNewChat('')} onJoin={()=>{setFriendReturn('home');switchTab('addfriend')}} onNotice={alert}/></div>:<div className="screen home-screen"><ChatsHome activityCount={activityCount} onActivity={()=>{setActivityReturn('home');switchTab('activity')}} onRanks={()=>{loadFriends();switchTab('friendsrank')}} me={user.id} displayName={profile?.display_name} onBack={()=>switchTab('menu')} points={myPts} pointsByFriend={friendPts} chats={chats} groups={groups} invites={invites} respondBusy={respondBusy} onOpen={c=>{setGroupId(c.circle_id);setScreen('room')}} onNewChat={()=>openNewChat('')} onNotice={alert} onRespond={respondInvite}/></div>)}
   {screen==='room'&&group&&(()=>{
    const other=members.find(m=>m.user_id!==user.id),title=group.kind==='duo'?(other?.profile?.display_name||group.name):group.name;
    const stateOf=id=>status.find(s=>s.user_id===id)?.state||'not_started';
@@ -863,7 +876,7 @@ function Doodl() {
    </section>
   </div>})()}
   {screen==='month'&&group&&<ChatMonth key={group.id} group={group} today={(()=>{const d=groupDate(group.timezone,now);return d.year+'-'+d.month+'-'+d.day})()} blocked={blocked} onBack={()=>switchTab('room')}/>}
-  {screen==='activity'&&<ActivityScreen chats={chats} invites={invites} loaded={chatsLoaded} onChats={()=>switchTab('home')} busy={respondBusy} onBack={()=>switchTab(activityReturn)} onOpen={c=>{setGroupId(c.circle_id);switchTab('room')}} onRespond={respondInvite} onMark={async()=>{try{await Promise.all(chats.filter(c=>c.unread_count>0).map(c=>markChatRead(c.circle_id)));await loadChats()}catch(e){handleError(e)}}}/>}
+  {screen==='activity'&&<ActivityScreen chats={chats} invites={invites} loaded={chatsLoaded&&activity.loaded} events={activity.events} friends={friends} friendNotices={friendNotices} activityError={activity.error} onRetry={()=>activity.reload(true)} onEvent={openActivityEvent} onFriend={async f=>{await markFriendNoticeSeen(f.friend_id).catch(()=>{});await loadFriendNotices();openNewChat(f.friend_id)}} onChats={()=>switchTab('home')} busy={respondBusy} onBack={()=>switchTab(activityReturn)} onOpen={c=>{setGroupId(c.circle_id);switchTab('room')}} onRespond={async(i,accept)=>{await respondInvite(i,accept);await activity.mark(activity.events.filter(n=>n.kind==='invite'&&n.circle_id===i.circle_id).map(n=>n.id))}} onMark={markAllActivity}/>}
   {screen==='friendsrank'&&<FriendsLeaderboard friends={friends} me={user.id} profile={profile} points={myPts} onBack={()=>switchTab('home')}/>}
   {screen==='grouprank'&&group&&<FriendsLeaderboard title="Leaderboard" description={group.name+' · Points earned in this chat'} friends={members.filter(m=>m.user_id!==user.id).map(m=>({friend_id:m.user_id,display_name:m.profile?.display_name||'Artist',points:scores.find(s=>s.user_id===m.user_id)?.points||0}))} me={user.id} profile={profile} points={scores.find(s=>s.user_id===user.id)?.points||0} onBack={()=>switchTab('room')}/>}
   {screen==='duoboard'&&group&&(()=>{
@@ -952,6 +965,7 @@ function Doodl() {
  {modal==='previous'&&previous&&<Modal title={THEMES[previous.theme_index]?.name||'Previous round'} subtitle="Earlier artwork" onClose={()=>setModal('')}><div className="previous-gallery">{previous.submissions.map(s=><div key={s.id} className="previous-art">{s.url?<img src={s.url} alt="Earlier drawing"/>:<ImageIcon size={24}/>}</div>)}</div><Btn secondary icon={Images} onClick={()=>previewCombined(previous)}>View combined artwork</Btn><p className="sheet-help">Only contributing artists can approve sharing.</p>{mode!=='solo'&&contributed(previous,user.id)&&<button className="consent-toggle" onClick={()=>setSharing(previous)}>{previous.consents?.some(c=>c.user_id===user.id&&c.approved)?'Withdraw permission':'Approve sharing'}</button>}<Btn secondary icon={Share2} onClick={()=>exportArt(previous)} disabled={busy||(mode!=='solo'&&!canShareRound(previous))}>Save or share</Btn></Modal>}
  {modal==='name'&&<Modal title="What should we call you?" subtitle="Your friends will see this name." onClose={()=>{sessionStorage.setItem('doodl-name-prompt-'+user.id,'1');setModal('')}}><label className="field-label" htmlFor="first-name">YOUR NAME</label><input id="first-name" className="field-input" maxLength={32} value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your name"/><Btn icon={ArrowRight} disabled={busy||displayName.trim().length<2} onClick={saveProfile}>Continue</Btn><button className="sheet-link" onClick={()=>{sessionStorage.setItem('doodl-name-prompt-'+user.id,'1');setModal('')}}>Not now</button></Modal>}
  {(['report','report-art','report-message','report-comment'].includes(modal))&&<Modal title="Report content" subtitle="Tell us what happened." onClose={()=>setModal('')}><label className="field-label" htmlFor="reason">WHAT HAPPENED?</label><textarea id="reason" className="field-input" rows={4} maxLength={500} value={reportReason} onChange={e=>setReportReason(e.target.value)} placeholder="Tell us what is wrong…"/><Btn icon={Flag} onClick={submitReport}>Submit report</Btn>{modal==='report'&&<button className="sheet-link" onClick={()=>block(reportTarget)}><Ban size={17}/> Block this person</button>}</Modal>}
+  {activity.banner&&<aside className="activity-banner" role="status"><button type="button" className="activity-banner-main" onClick={()=>openActivityEvent(activity.banner)}><span className="activity-symbol"><Bell size={19}/></span><span><strong>{notificationLabel(activity.banner,chats,friends,invites).title}</strong><small>{notificationLabel(activity.banner,chats,friends,invites).subtitle}</small></span><ChevronRight size={17}/></button><button type="button" className="activity-banner-close" aria-label="Dismiss notification" onClick={activity.dismiss}><X size={17}/></button></aside>}
   {toast&&<div className="global-notice" role="status">{toast}</div>}
  </div>;
 }
