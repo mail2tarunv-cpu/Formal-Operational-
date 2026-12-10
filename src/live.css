@@ -2205,3 +2205,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .doodle-art{width:min(62%,32vh)}
 .doodle-title small{white-space:normal;line-height:1.35}
 .doodle-comments-heading{flex:0 0 auto;margin:2px 0 -4px;font-size:16px;font-weight:700;color:#2843AA}
+.doodle-head{align-items:flex-start}
+.doodle-head .back-btn{height:32px;min-height:32px;display:inline-flex;align-items:center;margin-top:0}
+.doodle-title h1{line-height:32px;min-height:32px}
