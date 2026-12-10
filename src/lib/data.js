@@ -271,3 +271,8 @@ export async function listCommentLikes(submissionId) {
   if(sampleReady()&&isSampleId(submissionId))return qaCall('listCommentLikes',[submissionId]);
   return check(await client().rpc('list_comment_likes',{p_submission_id:submissionId}));
 }
+
+export async function postVotesIn(circleId) {
+  if(sampleReady()&&isSampleId(circleId))return;
+  check(await client().rpc('post_votes_in',{p_circle_id:circleId}));
+}

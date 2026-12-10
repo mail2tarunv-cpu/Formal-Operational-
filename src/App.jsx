@@ -25,7 +25,7 @@ import {
  getMembers,loadRound,getPreviousRound,submitDrawing,castVote,approveSharing,leaderboard,listMessages,sendMessage,
  listComments,postComment,reportContent,blockUser,watchCircle,startDrawingSession,startQuickRound,canExportRound,listRoundHistory,listRoundMonth,getRoundDetails,listRoundVotes,listBlocks,unblockUser,
  myFriendCode,addFriendByCode,listFriends,pendingFriendNotices,markFriendNoticeSeen,watchFriendships,
- listChats,listChatInvites,createChat,respondChatInvite,markChatRead,chatRoundStatus,watchChatInvites,myPoints,pauseDrawingSession,resumeDrawingSession,toggleReaction,listReactions,duoLeaderboard,toggleCommentLike,listCommentLikes
+ listChats,listChatInvites,createChat,respondChatInvite,markChatRead,chatRoundStatus,watchChatInvites,myPoints,pauseDrawingSession,resumeDrawingSession,toggleReaction,listReactions,duoLeaderboard,toggleCommentLike,listCommentLikes,postVotesIn
 } from './lib/data.js';
 
 const ThemeCover=({index,className='',alt=''})=><img className={'theme-cover '+className} src={themeImage(index)} alt={alt} decoding="async"/>;
@@ -326,7 +326,7 @@ function chatBadge(c){
 function chatPreview(c,me){
  if(!c.last_body)return c.member_count<2?'Waiting for friends to accept':'No messages yet';
  const who=c.last_kind==='system'?'Doodl Connect':c.last_sender_id===me?'You':(c.last_sender_name||'Artist');
- return who+': '+c.last_body;
+ return who+': '+c.last_body.replace(/\n/g,' ');
 }
 const REACTIONS=['\u2764\uFE0F','\u{1F602}','\u{1F62E}','\u{1F44F}','\u{1F525}','\u{1F60D}','\u{1F3A8}','\u{1F44D}'];
 function ChatDeck({chats,groups,me,displayName,pointsByFriend,onOpen}){
@@ -792,9 +792,10 @@ function Doodl() {
   if(!silent)setLoading(true);
   try{
    const [m,b,msg,rank,blocks]=await Promise.all([getMembers(requested),loadRound(requested,user.id),listMessages(requested),group.player_count>=3?leaderboard(requested):Promise.resolve([]),listBlocks(user.id)]);
+   let msg2=msg;if(b.phase==='revealed'&&group.player_count>=3&&!msg.some(x=>x.kind==='system'&&x.round_id===b.round.id)){try{await postVotesIn(requested);msg2=await listMessages(requested)}catch{}}
    const [past,votes,stat]=await Promise.all([listRoundHistory(requested,b.round.day),b.phase==='revealed'&&group.player_count>=3?listRoundVotes(b.round.id):Promise.resolve([]),chatRoundStatus(b.round.id).catch(()=>[])]);
    if(activeGroupRef.current!==requested)return;
-   setMembers(m);setBoard(b);setChat(msg);setScores(rank);setBlocked(blocks.map(x=>x.blocked_id));setRoundVotes(votes);setStatus(stat);setHistory(old=>old.length>24&&old[0]?.id===past[0]?.id?old:past);setHistoryMore(old=>past.length===24&&(history.length<=24||old));
+   setMembers(m);setBoard(b);setChat(msg2);setScores(rank);setBlocked(blocks.map(x=>x.blocked_id));setRoundVotes(votes);setStatus(stat);setHistory(old=>old.length>24&&old[0]?.id===past[0]?.id?old:past);setHistoryMore(old=>past.length===24&&(history.length<=24||old));
   }catch(e){if(activeGroupRef.current===requested)handleError(e)}
   finally{if(!silent&&activeGroupRef.current===requested)setLoading(false)}
  },[group?.id,group?.player_count,user?.id,history.length>24]);
@@ -990,7 +991,7 @@ function Doodl() {
    
    </>}
    </PinnedChallenge>
-    <div className="messages-scroll">{chat.length===0?<p className="room-note">No messages yet. Say hi!</p>:chat.map(m=>m.kind==='system'?<div className="message system" key={m.id}><p><b>Doodl Connect</b>{m.body}</p></div>:<div className={'message '+(m.user_id===user.id?'mine':'')} key={m.id}>{m.user_id!==user.id&&<Avatar profile={people[m.user_id]} size={28}/>}<div>{m.user_id!==user.id&&<span className="message-name">{people[m.user_id]?.display_name||'Unknown sender'}</span>}<p>{m.body}</p><div className="message-meta"><time>{new Date(m.created_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>{m.user_id!==user.id&&<button type="button" aria-label="Report message" onClick={()=>{setReportTarget(m.id);setReportReason('');setModal('report-message')}}><Flag size={14}/></button>}</div></div></div>)}<div ref={chatEnd}/></div>
+    <div className="messages-scroll">{chat.length===0?<p className="room-note">No messages yet. Say hi!</p>:chat.map(m=>m.kind==='system'&&m.body.startsWith('Votes are in!')?<div className="message votes-in" key={m.id}><span className="votes-in-avatar" aria-hidden="true">D</span><div className="votes-in-card"><small>Doodl Connect</small><div className="votes-in-body"><strong>Votes are in!</strong><p>{m.body.split('\n')[1]}</p><Btn onClick={()=>{setGalleryFromMenu(false);switchTab('galleryround')}}>See results</Btn></div></div></div>:m.kind==='system'?<div className="message system" key={m.id}><p><b>Doodl Connect</b>{m.body}</p></div>:<div className={'message '+(m.user_id===user.id?'mine':'')} key={m.id}>{m.user_id!==user.id&&<Avatar profile={people[m.user_id]} size={28}/>}<div>{m.user_id!==user.id&&<span className="message-name">{people[m.user_id]?.display_name||'Unknown sender'}</span>}<p>{m.body}</p><div className="message-meta"><time>{new Date(m.created_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>{m.user_id!==user.id&&<button type="button" aria-label="Report message" onClick={()=>{setReportTarget(m.id);setReportReason('');setModal('report-message')}}><Flag size={14}/></button>}</div></div></div>)}<div ref={chatEnd}/></div>
     </div>
     <form className="message-compose" onSubmit={send}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={800} placeholder={'Message '+title+'…'} aria-label="Message"/><button type="submit" aria-label="Send message" disabled={!message.trim()||sending}><Send size={19}/></button></form>
    </section>

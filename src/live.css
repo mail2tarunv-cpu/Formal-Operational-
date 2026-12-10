@@ -2218,3 +2218,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .doodle-title .pts-outline{padding:0 8px;line-height:20px;font-size:11px}
 .doodle-comment>.doodle-comment-body{flex:1 1 auto;min-width:0}
 .doodle-comment>.doodle-comment-actions{flex:none;margin-left:auto}
+.message.votes-in{display:flex;align-items:flex-start;gap:8px;align-self:stretch;max-width:100%}
+.votes-in-avatar{flex:none;width:34px;height:34px;border-radius:10px;background:#111;color:#fff;font-weight:800;display:grid;place-items:center}
+.votes-in-card{flex:1;min-width:0}
+.votes-in-card>small{display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+.votes-in-body{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.votes-in-body strong{font-size:17px;color:var(--ink)}
+.votes-in-body p{margin:0 0 8px;color:var(--muted);font-size:14px}

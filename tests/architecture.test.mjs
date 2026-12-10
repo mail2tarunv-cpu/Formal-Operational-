@@ -160,3 +160,9 @@ test('comment likes are member-only RPCs and the comment card has like and repor
  const app=read('src/App.jsx');
  assert.ok(app.includes('aria-label="Report comment"')&&app.includes('Like comment'));
 });
+test('votes-in message is a once-per-round system message with a See results card',()=>{
+ const m=read('supabase/migrations/20261210030000_doodl_votes_in_message.sql');
+ for(const s of ['Votes are in!','post_votes_in_message','after insert on public.votes','on conflict (circle_id, round_id)','player_count >= 3'])assert.ok(m.includes(s),s);
+ const app=read('src/App.jsx');
+ assert.ok(app.includes('votes-in-card')&&app.includes('See results'));
+});
