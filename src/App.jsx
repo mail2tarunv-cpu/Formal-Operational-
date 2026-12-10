@@ -106,9 +106,9 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
  </div>
 </main>}
 const tutorialPages=[
- {title:'Draw together',body:'Draw your part of the theme in 10 minutes. At the end, see what everyone made.',note:'01 / How to draw'},
- {title:'Add a friend',body:'Add friends using their invite code in Chats or your profile.',note:'02 / Friends'},
- {title:'New doodles',body:'Each chat gets a new theme every day. Turn on reminders anytime in Settings.',note:'03 / Notifications'},
+ {title:'Add friends with a code',body:'Find your code in Chats or Profile. Share it, or enter a friend’s code to add them.',note:'01 / Friends',caption:'Only people with your code can add you.'},
+ {title:'Draw your part',body:'Each day, your chat gets a theme and everyone gets a different part. Finish by tonight.',note:'02 / Draw',caption:'Theme: A City on Mars. Your part: The sky.'},
+ {title:'Vote, then see the big picture',body:'Vote for your favorite doodle in the evening. In the morning, every doodle is stitched into one picture.',note:'03 / Vote',caption:'Votes you get earn points on the leaderboard.'},
  {title:'Make it yours',body:'Enter your name and choose your avatar.',note:'04 / Your profile'}
 ];
 function NotebookTutorial({onFinish,profile,onSave}){
@@ -132,7 +132,7 @@ function NotebookTutorial({onFinish,profile,onSave}){
  const reading=(turn?turn.to:page)!==3;
  const sheet=(index,side,extra='')=>{
   const item=tutorialPages[index];
-  return <section className={'notebook-page notebook-'+side+' '+(side==='left'?'notebook-text ':'notebook-support ')+extra}>{side==='left'?<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p></>:<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===0&&<><img src={emptyChatArt} alt="Two friends drawing together"/><p className="notebook-vote-note">In group chats, you can vote for a drawing.</p></>}</div></>}</section>
+  return <section className={'notebook-page notebook-'+side+' '+(side==='left'?'notebook-text ':'notebook-support ')+extra}>{side==='left'?<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p></>:<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===1&&<img src={emptyChatArt} alt="Two friends drawing together"/>}{item.caption&&<p className="notebook-vote-note">{item.caption}</p>}</div></>}</section>
  };
  const forward=turn?.delta===1;
  return <main className={"live-app tutorial-book onboarding-book"+(opening?" book-opening":"")+(closing?" book-closing":"")+(reading?" notebook-reading":"")+(turn?" notebook-turning":"")} aria-label="Doodl Connect tutorial">

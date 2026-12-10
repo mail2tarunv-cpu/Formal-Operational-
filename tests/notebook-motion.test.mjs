@@ -9,8 +9,7 @@ test('onboarding has four chapters, no invite or notification controls, and save
  assert.ok(book.includes('<CharacterPicker'));
  assert.ok(book.includes('setClosing(true)'));
  for(const label of ['myFriendCode()','addFriendByCode(','Allow notifications','Not now','onboard-code','Copy invite code'])assert.ok(!book.includes(label),label);
- assert.ok(book.includes('Chats or your profile'));
- assert.ok(book.includes('in Settings'));
+ assert.ok(book.includes('Chats or Profile'));
 });
 test('notebook opens on first chapter, then translates to a fixed reading position without a page-dependent size jump',()=>{
  assert.ok(book.includes('useState(()=>!reducedMotion())'));

@@ -130,7 +130,7 @@ test('tutorial explains drawing in the book and never opens a practice canvas',(
  assert.ok(!book.includes('Try drawing'));
  assert.ok(!book.includes('setMode('));
  assert.ok(!book.includes('<Canvas'));
- assert.ok(book.includes('01 / How to draw'));
+ assert.ok(book.includes('02 / Draw'));
 });
 
 test('activity empty state has a working chats action and settings retain safety controls',()=>{
