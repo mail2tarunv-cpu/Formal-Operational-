@@ -30,7 +30,7 @@ function makeBoard(circle,phase,theme,offset=0,artists){
  const parts=circle.people.map((user_id,prompt_index)=>({user_id,prompt_index}));
  const participants=artists??(theme===12&&phase==='drawing'?[]:phase==='drawing'?circle.people.slice(1,2):circle.people);
  const submissions=participants.map((user_id,i)=>({id:id('art'),round_id:round.id,user_id,prompt_index:parts.find(p=>p.user_id===user_id)?.prompt_index,storage_path:'',url:art(theme,parts.find(p=>p.user_id===user_id)?.prompt_index??i),submitted_at:now()}));
- const consents=submissions.map(s=>({user_id:s.user_id,approved:s.user_id!==me}));
+ const consents=submissions.map(s=>({user_id:s.user_id,approved:offset<0?((-offset)%2===0||s.user_id!==me):s.user_id!==me}));
  const board={round,phase,parts,submissions,myVote:null,consents,session:null};boards[round.id]=board;
  if(phase==='revealed')votes[round.id]=submissions.map(s=>({submission_id:s.id}));
  for(const sub of submissions){comments[sub.id]=[{id:id('comment'),user_id:circle.people.find(p=>p!==sub.user_id)||me,body:'Love the colours on this one!',created_at:now()}];reactions[sub.id]=[{emoji:'❤️',count:2,mine:false},{emoji:'🔥',count:1,mine:false}]}

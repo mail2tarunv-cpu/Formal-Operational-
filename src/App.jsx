@@ -229,8 +229,8 @@ function ChatMonth({group,today,onBack,blocked=[]}){
 }
 
 // Paper sheets share one layout at thumbnail and reader sizes.
-function GalleryPaper({round,detail,dateLabel,shareArea}){
- return <div className="gallery-paper-content"><div className="gallery-paper-meta"><span>{dateLabel(round.day)}</span><strong>{(THEMES[round.theme_index]?.label||'Shared doodle')}</strong></div><div className="gallery-paper-art"><MonthArtwork round={detail}/></div>{shareArea}<span className="gallery-paper-chat">{chatTitle(round.chat)}{sampleTag(round.chat)}</span></div>
+function GalleryPaper({round,detail,dateLabel}){
+ return <div className="gallery-paper-content"><div className="gallery-paper-meta"><span>{dateLabel(round.day)}</span><strong>{(THEMES[round.theme_index]?.label||'Shared doodle')}</strong></div><div className="gallery-paper-art"><MonthArtwork round={detail}/></div><span className="gallery-paper-chat">{chatTitle(round.chat)}{sampleTag(round.chat)}</span></div>
 }
 function PaperGalleryViewer({items,details,selected,onSelect,onClose,onChat,dateLabel,origin,findTile}){
  const frame=useRef(null),sheet=useRef(null),drag=useRef(null),transition=useRef(null),closeRef=useRef(false),timer=useRef(null),focusRef=useRef(null),latest=useRef(null),wheelTime=useRef(0);
@@ -266,9 +266,9 @@ function PaperGalleryViewer({items,details,selected,onSelect,onClose,onChat,date
  return <div className={'paper-viewer '+(closing?'paper-viewer-closing':'')} role="dialog" aria-modal="true" aria-label="View gallery artwork. Swipe or use arrow keys to browse.">
   <header className="paper-viewer-nav"><button ref={focusRef} className="paper-control" aria-label="Back to gallery" onClick={close}><ArrowLeft size={22}/></button><span>{index+1} / {items.length}</span><button className="paper-control" aria-label="Return to paper grid" onClick={close}><Images size={22}/></button></header>
   <div ref={frame} className={'paper-viewer-stage '+(dragging?'paper-dragging':'')} onPointerDown={down} onPointerMove={motion} onPointerUp={up} onPointerCancel={up}>
-    {nearby.map(({r,offset})=><div className="paper-viewer-slot" key={r.id} style={{'--paper-x':(offset.x*travelX()+shift)+'px','--paper-y':(offset.y*travelY()+vertical)+'px','--paper-shrink':1}}><div ref={offset.x===0&&offset.y===0?sheet:null} className="gallery-paper paper-enlarged"><GalleryPaper round={r} detail={details[r.id]} dateLabel={dateLabel} shareArea={details[r.id]?.submissions?<div className="gallery-share" onPointerDown={e=>e.stopPropagation()}>{details[r.id].everyoneAgreed?<button type="button" className="gallery-share-btn" disabled={sharing===r.id} onClick={()=>shareStitched(r,details[r.id])}>{sharing===r.id?'Preparing…':'Save or share'}</button>:<p className="gallery-share-note">This doodle cannot be saved or shared because all creators of this doodle did not give share permissions.</p>}</div>:null}/></div></div>)}
+    {nearby.map(({r,offset})=><div className="paper-viewer-slot" key={r.id} style={{'--paper-x':(offset.x*travelX()+shift)+'px','--paper-y':(offset.y*travelY()+vertical)+'px','--paper-shrink':1}}><div ref={offset.x===0&&offset.y===0?sheet:null} className="gallery-paper paper-enlarged"><GalleryPaper round={r} detail={details[r.id]} dateLabel={dateLabel}/></div></div>)}
   </div>
-  <footer className="paper-viewer-footer"><button type="button" className="paper-open-chat" onClick={()=>onChat(active.chat)}>Open chat</button></footer>
+  <footer className="paper-viewer-footer">{details[active.id]?.submissions&&<div className="gallery-share">{details[active.id].everyoneAgreed?<button type="button" className="gallery-share-btn" disabled={sharing===active.id} onClick={()=>shareStitched(active,details[active.id])}>{sharing===active.id?'Preparing…':'Save or share'}</button>:<p className="gallery-share-note">This doodle cannot be saved or shared because all creators of this doodle did not give share permissions.</p>}</div>}<button type="button" className="paper-open-chat" onClick={()=>onChat(active.chat)}>Open chat</button></footer>
  </div>
 }
 function GalleryMasonry({chats,groups,blocked=[],me,onBack,onChat,hasChat,onCreate}){
