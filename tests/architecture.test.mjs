@@ -166,3 +166,8 @@ test('votes-in message is a once-per-round system message with a See results car
  const app=read('src/App.jsx');
  assert.ok(app.includes('votes-in-card')&&app.includes('See results'));
 });
+test('theme display names come from one shared label',()=>{
+ const c=read('src/lib/client.js'),app=read('src/App.jsx');
+ assert.ok(c.includes('t.label = challengeTitle(i)'));
+ assert.ok(!/titleCase\((THEMES\[|theme\??\.name|th\.name)/.test(app));
+});

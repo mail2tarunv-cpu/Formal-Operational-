@@ -1,5 +1,6 @@
 import {PLAYTEST_DEVICE,deviceAuthOptions} from './playtest.js';
 import { UNDERWATER_THEME } from './underwater.js';
+import { challengeTitle } from './challengeCard.js';
 import { createClient } from '@supabase/supabase-js';
 
 export const backendConfigured = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
@@ -62,3 +63,5 @@ export const THEMES = [
   {name:'THE MIDNIGHT MUSEUM',category:'Create a place',prompt:['The entrance','An exhibit','The guard','A corridor','The gift shop'],description:['Draw the museum after dark.','Create an exhibit that comes alive.','Design the night guard.','Sketch a mysterious hallway.','Invent a very strange souvenir.']},
   UNDERWATER_THEME
 ];
+// One display name per theme, shared with the prompt card, so every screen says the same thing.
+THEMES.forEach((t, i) => { t.label = challengeTitle(i); });
