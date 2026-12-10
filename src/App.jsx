@@ -155,7 +155,6 @@ function NotebookTutorial({onFinish,profile,onSave}){
 
  {problem&&<p role="alert">{problem}</p>}
  </div><footer className="tutorial-controls"><button className="tutorial-arrow" onClick={()=>move(-1)} disabled={page===0||opening||!!turn||busy||closing} aria-label="Previous page"><ArrowLeft size={22}/></button><div className="tutorial-dots" aria-label={'Page '+(page+1)+' of 4'}>{tutorialPages.map((_,i)=><span key={i} className={i===page?'active':''}/>)}</div><button className="tutorial-arrow" disabled={opening||!!turn||busy||closing||(page===3&&name.trim().length<2)} onClick={next} aria-label={page===3?'Finish tutorial':'Next page'}>{page===3?<Check size={23}/>:<ArrowRight size={22}/>}</button></footer>
-  {page===2&&<span className="tutorial-next-label">Next chapter</span>}
  </main>
 }
 function IllustratedMenu({onNavigate,profile,chats=[],loaded=true,invites=[],activityCount,onActivity}){
