@@ -2215,3 +2215,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .doodle-comment-actions button{display:inline-flex;align-items:center;gap:4px;min-width:34px;height:34px;justify-content:center;border-radius:17px;color:#2843AA;font-size:12px;font-weight:700;padding:0 6px}
 .doodle-comment-actions button.liked{background:#eef1fa}
 .doodle-comment-actions button:active{background:#eef1fa}
+.doodle-title .pts-outline{padding:0 8px;line-height:20px;font-size:11px}
+.doodle-comment>.doodle-comment-body{flex:1 1 auto;min-width:0}
+.doodle-comment>.doodle-comment-actions{flex:none;margin-left:auto}

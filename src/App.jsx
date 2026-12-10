@@ -1024,7 +1024,7 @@ function Doodl() {
    const visibleComments=comments.filter(c=>!blocked.includes(c.user_id));
    return <div className="screen doodle-screen">
     <div className="doodle-head"><button type="button" className="back-btn" aria-label="Back to chat" onClick={()=>switchTab('room')}><ArrowLeft size={24}/></button>
-     <div className="doodle-title"><h1>{ownerName} doodle{pts!=null&&<em className="pts-outline">{pts} pts</em>}</h1><small>Theme: {titleCase(theme?.name||'')}<br/>Part: {part} · Done</small></div>
+     <div className="doodle-title"><h1>{ownerName} doodle{pts!=null&&<em className="pts-outline">{pts} pts</em>}</h1><small>Theme: {challengeTitle(board.round.theme_index)}<br/>Part: {part} · Done</small></div>
      </div>
     <div className="doodle-strip">{ordered.map(m=>{const s=board.submissions.find(x=>x.user_id===m.user_id);return <button type="button" key={m.user_id} className={'doodle-thumb'+(m.user_id===sub.user_id?' selected':'')} disabled={!s} onClick={()=>s&&viewDoodle(m.user_id)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' doodle'}>
      <span>{s?.url?<img src={s.url} alt=""/>:null}</span><small>{m.user_id===user.id?'You':m.profile.display_name}</small></button>})}</div>
