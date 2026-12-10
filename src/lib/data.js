@@ -262,3 +262,12 @@ export async function listRoundMonth(circleId,start,end){
   if(sampleReady()&&isSampleId(circleId))return qaCall('listRoundMonth',[circleId,start,end]);
  return check(await client().from('rounds').select('id,day,circle_id,theme_index').eq('circle_id',circleId).gte('day',start).lt('day',end).order('day',{ascending:true}));
 }
+
+export async function toggleCommentLike(commentId) {
+  if(sampleReady()&&isSampleId(commentId))return qaCall('toggleCommentLike',[commentId]);
+  return check(await client().rpc('toggle_comment_like',{p_comment_id:commentId}));
+}
+export async function listCommentLikes(submissionId) {
+  if(sampleReady()&&isSampleId(submissionId))return qaCall('listCommentLikes',[submissionId]);
+  return check(await client().rpc('list_comment_likes',{p_submission_id:submissionId}));
+}

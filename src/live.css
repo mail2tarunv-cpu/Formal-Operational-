@@ -2208,3 +2208,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .doodle-head{align-items:flex-start}
 .doodle-head .back-btn{height:32px;min-height:32px;display:inline-flex;align-items:center;margin-top:0}
 .doodle-title h1{line-height:32px;min-height:32px}
+.doodle-comments{gap:10px}
+.doodle-comment{align-items:center;gap:10px;padding:10px 12px;background:#fff;border:1px solid #2843AA;border-radius:14px}
+.doodle-comment .chat-avatar{flex:none}
+.doodle-comment-actions{display:flex;align-items:center;gap:4px;flex:none}
+.doodle-comment-actions button{display:inline-flex;align-items:center;gap:4px;min-width:34px;height:34px;justify-content:center;border-radius:17px;color:#2843AA;font-size:12px;font-weight:700;padding:0 6px}
+.doodle-comment-actions button.liked{background:#eef1fa}
+.doodle-comment-actions button:active{background:#eef1fa}

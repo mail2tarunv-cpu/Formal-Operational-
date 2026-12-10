@@ -2,6 +2,7 @@
 let me=null;
 const now=()=>new Date().toISOString(), clone=x=>JSON.parse(JSON.stringify(x));
 const day=(offset=0)=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));const d=new Date(Date.UTC(+v.year,+v.month-1,+v.day+offset));return d.toISOString().slice(0,10)};
+const commentLikes={};
 const today=day(), profiles={}, circles={}, boards={}, messages={}, comments={}, reactions={}, votes={}, friendIds=new Set(), blocked=new Set(), invites=[], notices=[], unread={};
 let serial=0, points=310;
 const runId=Date.now().toString(36);const id=prefix=>'qa-'+runId+'-'+prefix+'-'+(++serial);
@@ -58,7 +59,7 @@ export const isSampleId=id=>typeof id==='string'&&id.startsWith('qa-');
 export const sampleReady=()=>!!sampleOwner;
 export function initSampleData(uid){
  if(!uid||sampleOwner===uid)return;
- for(const table of [circles,boards,messages,comments,reactions,votes,unread])for(const key of Object.keys(table))delete table[key];
+ for(const table of [circles,boards,messages,comments,reactions,votes,unread,commentLikes])for(const key of Object.keys(table))delete table[key];
  friendIds.clear();blocked.clear();invites.length=0;notices.length=0;
  if(sampleOwner)delete profiles[sampleOwner];
  sampleOwner=uid;me=uid;profiles[uid]={id:uid,display_name:'You',avatar_path:'',avatar_url:'',points:0};
@@ -120,6 +121,8 @@ export const qa={
  resumeDrawingSession:rid=>{const b=findBoard(rid);b.session.deadline=new Date(Date.now()+(b.session.remaining??600000)).toISOString();return b.session.deadline},
  toggleReaction:(sid,emoji)=>{const rows=reactions[sid]??=[];const same=rows.find(x=>x.emoji===emoji&&x.mine);const prev=rows.find(x=>x.mine);if(prev){prev.count-=1;prev.mine=false}if(same){reactions[sid]=rows.filter(x=>x.count>0);return false}let r=rows.find(x=>x.emoji===emoji);if(!r){r={emoji,count:0,mine:false};rows.push(r)}r.count+=1;r.mine=true;reactions[sid]=rows.filter(x=>x.count>0);return true},
  listReactions:sid=>reactions[sid]||[],
+ toggleCommentLike:cid=>{const l=commentLikes[cid]??={count:0,mine:false};l.count+=l.mine?-1:1;l.mine=!l.mine;return l.mine},
+ listCommentLikes:sid=>(comments[sid]||[]).filter(c=>commentLikes[c.id]?.count>0).map(c=>({comment_id:c.id,count:commentLikes[c.id].count,mine:commentLikes[c.id].mine})),
  duoLeaderboard:cid=>findCircle(cid).people.map((user_id,i)=>({user_id,chat_points:80-i*10,total_points:user_id===me?points:profiles[user_id].points})),
  unblockUser:(uid,bid)=>blocked.delete(bid),
  listRoundMonth:(cid,start,end)=>histories(cid).filter(b=>b.round.day>=start&&b.round.day<end).map(b=>b.round)

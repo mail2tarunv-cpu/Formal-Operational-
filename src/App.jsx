@@ -25,7 +25,7 @@ import {
  getMembers,loadRound,getPreviousRound,submitDrawing,castVote,approveSharing,leaderboard,listMessages,sendMessage,
  listComments,postComment,reportContent,blockUser,watchCircle,startDrawingSession,startQuickRound,canExportRound,listRoundHistory,listRoundMonth,getRoundDetails,listRoundVotes,listBlocks,unblockUser,
  myFriendCode,addFriendByCode,listFriends,pendingFriendNotices,markFriendNoticeSeen,watchFriendships,
- listChats,listChatInvites,createChat,respondChatInvite,markChatRead,chatRoundStatus,watchChatInvites,myPoints,pauseDrawingSession,resumeDrawingSession,toggleReaction,listReactions,duoLeaderboard
+ listChats,listChatInvites,createChat,respondChatInvite,markChatRead,chatRoundStatus,watchChatInvites,myPoints,pauseDrawingSession,resumeDrawingSession,toggleReaction,listReactions,duoLeaderboard,toggleCommentLike,listCommentLikes
 } from './lib/data.js';
 
 const ThemeCover=({index,className='',alt=''})=><img className={'theme-cover '+className} src={themeImage(index)} alt={alt} decoding="async"/>;
@@ -694,7 +694,7 @@ function Doodl() {
 
  const openNewChat=id=>{if(isSampleId(id)){const sample=chats.find(c=>c.sample&&c.kind==='duo'&&c.other_user_id===id);if(sample){setGroupId(sample.circle_id);setScreen('room')}else alert('This is a sample friend. Add a real friend to create a group.');return}setNewChatReturn(screen==='profile'?'profile':screen==='addfriend'?(friendReturn==='newchat'?newChatReturn:friendReturn):'home');if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
  const dismissFriendNotice=async()=>{const n=friendNotices[0];if(n){try{await markFriendNoticeSeen(n.friend_id)}catch{}}setFriendNotices(l=>l.slice(1));setScreen('home')};
- const[duoRows,setDuoRows]=useState([]),[reacts,setReacts]=useState([]),[morePicker,setMorePicker]=useState(false),[myPts,setMyPts]=useState(0),[chats,setChats]=useState([]),[invites,setInvites]=useState([]),[chatsLoaded,setChatsLoaded]=useState(false),[respondBusy,setRespondBusy]=useState(false),[status,setStatus]=useState([]);
+ const[duoRows,setDuoRows]=useState([]),[commentLikes,setCommentLikes]=useState({}),[reacts,setReacts]=useState([]),[morePicker,setMorePicker]=useState(false),[myPts,setMyPts]=useState(0),[chats,setChats]=useState([]),[invites,setInvites]=useState([]),[chatsLoaded,setChatsLoaded]=useState(false),[respondBusy,setRespondBusy]=useState(false),[status,setStatus]=useState([]);
   const activeDrawingRef=useRef(null);
  const group=groups.find(g=>g.id===groupId)||null;
  const board=loadedBoard?.round?.circle_id===groupId?loadedBoard:null;
@@ -861,16 +861,17 @@ function Doodl() {
  };
  const loadSocial=async(item)=>{
    const id=group?.id;
-   try{const [rows,rx]=await Promise.all([listComments(item.id),listReactions(item.id).catch(()=>[])]);
-    if(activeGroupRef.current===id&&activeDrawingRef.current===item.id){setComments(rows);setReacts(rx)}}catch(e){handleError(e)}
+   try{const [rows,rx,likes]=await Promise.all([listComments(item.id),listReactions(item.id).catch(()=>[]),listCommentLikes(item.id).catch(()=>[])]);
+    if(activeGroupRef.current===id&&activeDrawingRef.current===item.id){setComments(rows);setReacts(rx);setCommentLikes(Object.fromEntries(likes.map(l=>[l.comment_id,{count:Number(l.count),mine:!!l.mine}])))}}catch(e){handleError(e)}
   };
   const viewDoodle=userId=>{
    const item=board?.submissions.find(s=>s.user_id===userId);if(!item)return;
-   activeDrawingRef.current=item.id;setSelectedDrawing(item);setComments([]);setReacts([]);setComment('');setMorePicker(false);setScreen('doodle');
+   activeDrawingRef.current=item.id;setSelectedDrawing(item);setComments([]);setReacts([]);setCommentLikes({});setComment('');setMorePicker(false);setScreen('doodle');
    loadSocial(item);
   };
   const openDrawing=item=>viewDoodle(item.user_id);
-  const react=async emoji=>{
+  const likeComment=async cid=>{try{await toggleCommentLike(cid);await loadSocial(selectedDrawing)}catch(e){handleError(e)}};
+ const react=async emoji=>{
    if(!selectedDrawing)return;
    try{await toggleReaction(selectedDrawing.id,emoji);setMorePicker(false);await loadSocial(selectedDrawing)}
    catch(e){handleError(e)}
@@ -1033,7 +1034,7 @@ function Doodl() {
      {!mineDoodle&&<button type="button" className="reaction-add" aria-label="More reactions" onClick={()=>setMorePicker(v=>!v)}><Plus size={18}/></button>}
      {!mineDoodle&&<button type="button" className="reaction-flag" aria-label="Report doodle" onClick={()=>{setReportTarget(sub.id);setReportReason('');setModal('report-art')}}><Flag size={16}/></button>}</div>
     {morePicker&&<div className="reaction-picker">{REACTIONS.map(e=><button type="button" key={e} className={isMine(e)?'mine':''} onClick={()=>react(e)}>{e}</button>)}</div>}
-    <h2 className="doodle-comments-heading">Comments</h2><div className="doodle-comments">{visibleComments.length===0?<p className="room-note">No comments yet.</p>:visibleComments.map(c=><div className="doodle-comment" key={c.id}><span className="chat-avatar" aria-hidden="true"><IllustratedAvatar name={people[c.user_id]?.display_name}/></span><div><strong>{c.user_id===user.id?'You':people[c.user_id]?.display_name||'Artist'}</strong><p>{c.body}</p></div>{c.user_id!==user.id&&<button type="button" aria-label="Report comment" onClick={()=>{setReportTarget(c.id);setReportReason('');setModal('report-comment')}}><Flag size={14}/></button>}</div>)}</div>
+    <h2 className="doodle-comments-heading">Comments</h2><div className="doodle-comments">{visibleComments.length===0?<p className="room-note">No comments yet.</p>:visibleComments.map(c=>{const lk=commentLikes[c.id];return <div className="doodle-comment" key={c.id}><span className="chat-avatar" aria-hidden="true"><IllustratedAvatar name={people[c.user_id]?.display_name}/></span><div className="doodle-comment-body"><strong>{c.user_id===user.id?'You':people[c.user_id]?.display_name||'Artist'}</strong><p>{c.body}</p></div><div className="doodle-comment-actions"><button type="button" className={'comment-like'+(lk?.mine?' liked':'')} aria-pressed={!!lk?.mine} aria-label={lk?.mine?'Unlike comment':'Like comment'} onClick={()=>likeComment(c.id)}><Heart size={16} fill={lk?.mine?'currentColor':'none'}/>{lk?.count>0&&<span>{lk.count}</span>}</button>{c.user_id!==user.id&&<button type="button" aria-label="Report comment" onClick={()=>{setReportTarget(c.id);setReportReason('');setModal('report-comment')}}><Flag size={16}/></button>}</div></div>})}</div>
     <form className="message-compose doodle-compose" onSubmit={sendComment}><input value={comment} onChange={e=>setComment(e.target.value)} maxLength={350} placeholder="Add a comment on this doodle…" aria-label="Comment"/><button type="submit" disabled={!comment.trim()}>Send</button></form></>}
    </div>})()}
   {screen==='gallery'&&<GalleryMasonry key={galleryFromMenu?'all':groupId} chats={galleryFromMenu?chats:chats.filter(c=>c.circle_id===groupId)} groups={groups} blocked={blocked} me={user.id} hasChat={chats.length>0} onBack={()=>switchTab(galleryFromMenu?galleryReturn:'room')} onCreate={()=>{setFriendReturn('home');switchTab(chats.length?'home':'addfriend')}} onChat={c=>{setGroupId(c.circle_id);setGalleryFromMenu(false);switchTab('room')}}/>}

@@ -154,3 +154,9 @@ test('sharing permission is final once given',()=>{
  const app=read('src/App.jsx');
  assert.ok(!app.includes('Withdraw permission')&&app.includes('Permission given'));
 });
+test('comment likes are member-only RPCs and the comment card has like and report buttons',()=>{
+ const m=read('supabase/migrations/20261210020000_doodl_comment_likes.sql');
+ for(const s of ['toggle_comment_like','list_comment_likes','is_circle_member','enable row level security','revoke all on public.comment_likes'])assert.ok(m.includes(s),s);
+ const app=read('src/App.jsx');
+ assert.ok(app.includes('aria-label="Report comment"')&&app.includes('Like comment'));
+});
