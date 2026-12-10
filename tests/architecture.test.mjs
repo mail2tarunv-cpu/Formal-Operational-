@@ -148,3 +148,9 @@ test('a person can leave only one reaction per doodle; a new emoji replaces the 
  const m=read('supabase/migrations/20261208010000_doodl_one_reaction.sql');
  assert.ok(m.includes('reactions_one_per_user')&&m.includes('where submission_id = p_submission_id and user_id = me;'));
 });
+test('sharing permission is final once given',()=>{
+ const m=read('supabase/migrations/20261210010000_doodl_consent_final.sql');
+ assert.ok(m.includes('old.approved and not new.approved'));
+ const app=read('src/App.jsx');
+ assert.ok(!app.includes('Withdraw permission')&&app.includes('Permission given'));
+});
