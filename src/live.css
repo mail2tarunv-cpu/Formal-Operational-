@@ -2248,3 +2248,4 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .gallery-share{flex:none}
 .paper-viewer-footer{flex-direction:column;gap:12px;align-items:center}
 .paper-viewer-footer .gallery-share{margin:0}
+.gallery-paper-chat .sample-tag{font-size:.72em;line-height:1.2;padding:.2em .55em;border-radius:.4em;margin-left:.5em;vertical-align:baseline}
