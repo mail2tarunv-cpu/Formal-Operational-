@@ -2190,3 +2190,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .deck-name-row .pts-outline,.deck-name-row .sample-tag{flex:none}
 .reveal-complete .reveal-heading{margin-top:clamp(12px,3vh,26px)}.reveal-complete .reveal-heading h2{font-size:32px;line-height:1.15;margin-top:0}
 .reveal-complete .reveal-artwork{margin-top:18px;margin-bottom:18px}
+.editorial-prompt>.prompt-details{display:flex;flex-direction:column;gap:14px;margin:0 12px}
+.editorial-prompt .prompt-line{font-family:var(--font-display);font-weight:500;font-size:clamp(22px,6.2vw,28px);line-height:1.2;color:#2843AA;letter-spacing:-.3px;text-indent:0;margin:0}
+.editorial-prompt .prompt-line strong{font-weight:600}
+.editorial-prompt .prompt-description{font-family:var(--font-interface,'DM Sans',sans-serif);font-size:16px;line-height:1.45;color:#5b5b5b;margin:0;text-indent:0}
