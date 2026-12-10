@@ -2202,3 +2202,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .draw-prompt-card h1{font-size:clamp(20px,5.6vw,24px);line-height:1.2}
 .deck-new-pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 11px;margin-left:6px;border:1.5px solid #2843AA;border-radius:100px;background:#fff;color:#2843AA;font-size:14px;font-weight:700;white-space:nowrap;flex:none}
 .deck-new-pill:active{background:#eef1fa}
+.doodle-art{width:min(62%,32vh)}
+.doodle-title small{white-space:normal;line-height:1.35}
+.doodle-comments-heading{flex:0 0 auto;margin:2px 0 -4px;font-size:16px;font-weight:700;color:#2843AA}
