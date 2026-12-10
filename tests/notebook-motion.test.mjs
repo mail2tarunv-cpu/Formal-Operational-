@@ -5,9 +5,9 @@ const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8'),css=rea
 const book=app.slice(app.indexOf('const tutorialPages='),app.indexOf('function IllustratedMenu('));
 test('onboarding has four chapters, no invite or notification controls, and saves the real profile',()=>{
  assert.ok(book.includes('const [page,setPage]=useState(0)'));
- assert.ok(book.includes('await onSave(name.trim(),avatar,avatarTouched);move(1)'));
+ assert.ok(book.includes('await onSave(name.trim(),avatar,avatarTouched);setClosing(true)'));
  assert.ok(book.includes('<CharacterPicker'));
- assert.ok(book.includes('else complete()'));
+ assert.ok(book.includes('setClosing(true)'));
  for(const label of ['myFriendCode()','addFriendByCode(','Allow notifications','Not now','onboard-code','Copy invite code'])assert.ok(!book.includes(label),label);
  assert.ok(book.includes('Chats or your profile'));
  assert.ok(book.includes('in Settings'));
@@ -16,7 +16,7 @@ test('notebook opens on first chapter, then translates to a fixed reading positi
  assert.ok(book.includes('useState(()=>!reducedMotion())'));
  assert.ok(book.includes('opening||closing'));
  assert.ok(book.includes("e.animationName==='notebook-enter-frame'"));
- assert.ok(book.includes('const reading=(turn?turn.to:page)>0'));
+ assert.ok(book.includes('const reading=(turn?turn.to:page)!==3'));
  assert.ok(!book.includes('page===1?" notebook-reading"'));
  assert.ok(css.includes('grid-row:2/4;align-self:center;transform:translate3d(0,var(--notebook-y),0)'));
  assert.ok(css.includes('transition:transform 680ms'));

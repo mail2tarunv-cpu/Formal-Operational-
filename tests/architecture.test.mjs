@@ -126,11 +126,11 @@ test('home activity opens the real activity view and returns to the originating 
 test('tutorial explains drawing in the book and never opens a practice canvas',()=>{
  const app=read('src/App.jsx');
  const book=app.slice(app.indexOf('const tutorialPages='),app.indexOf('function IllustratedMenu('));
- assert.ok(book.includes('const next=()=>{if(page===0)save();else if(page<3)move(1);else complete()};'));
+ assert.ok(book.includes('const next=()=>{if(page===3)save();else move(1)};'));
  assert.ok(!book.includes('Try drawing'));
  assert.ok(!book.includes('setMode('));
  assert.ok(!book.includes('<Canvas'));
- assert.ok(book.includes('02 / How to draw'));
+ assert.ok(book.includes('01 / How to draw'));
 });
 
 test('activity empty state has a working chats action and settings retain safety controls',()=>{

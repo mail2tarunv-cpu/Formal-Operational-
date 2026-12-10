@@ -106,10 +106,10 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
  </div>
 </main>}
 const tutorialPages=[
- {title:'Make it yours',body:'Enter your name and choose your avatar.',note:'01 / Your profile'},
- {title:'Draw together',body:'Draw your part of the theme in 10 minutes. At the end, see what everyone made.',note:'02 / How to draw'},
- {title:'Add a friend',body:'Add friends using their invite code in Chats or your profile.',note:'03 / Friends'},
- {title:'New doodles',body:'Each chat gets a new theme every day. Turn on reminders anytime in Settings.',note:'04 / Notifications'}
+ {title:'Draw together',body:'Draw your part of the theme in 10 minutes. At the end, see what everyone made.',note:'01 / How to draw'},
+ {title:'Add a friend',body:'Add friends using their invite code in Chats or your profile.',note:'02 / Friends'},
+ {title:'New doodles',body:'Each chat gets a new theme every day. Turn on reminders anytime in Settings.',note:'03 / Notifications'},
+ {title:'Make it yours',body:'Enter your name and choose your avatar.',note:'04 / Your profile'}
 ];
 function NotebookTutorial({onFinish,profile,onSave}){
  const [page,setPage]=useState(0),[turn,setTurn]=useState(null);
@@ -127,13 +127,12 @@ function NotebookTutorial({onFinish,profile,onSave}){
   if(reducedMotion()){setPage(to);return}
   lock.current=true;target.current=to;setTurn({from:page,to,delta});timer.current=setTimeout(finishTurn,960);
  };
- const save=async()=>{if(opening||closing||busy||lock.current||saveLock.current||name.trim().length<2)return;saveLock.current=true;setBusy(true);setProblem('');if(document.activeElement?.id==='onboard-name')document.activeElement.blur();try{await onSave(name.trim(),avatar,avatarTouched);move(1)}catch(e){setProblem(explainError(e))}finally{saveLock.current=false;setBusy(false)}};
- const complete=()=>{if(opening||busy||closing||lock.current)return;setClosing(true)};
- const next=()=>{if(page===0)save();else if(page<3)move(1);else complete()};
- const reading=(turn?turn.to:page)>0;
+ const save=async()=>{if(opening||closing||busy||lock.current||saveLock.current||name.trim().length<2)return;saveLock.current=true;setBusy(true);setProblem('');if(document.activeElement?.id==='onboard-name')document.activeElement.blur();try{await onSave(name.trim(),avatar,avatarTouched);setClosing(true)}catch(e){setProblem(explainError(e))}finally{saveLock.current=false;setBusy(false)}};
+ const next=()=>{if(page===3)save();else move(1)};
+ const reading=(turn?turn.to:page)!==3;
  const sheet=(index,side,extra='')=>{
   const item=tutorialPages[index];
-  return <section className={'notebook-page notebook-'+side+' '+(side==='left'?'notebook-text ':'notebook-support ')+extra}>{side==='left'?<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p></>:<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===1&&<><img src={emptyChatArt} alt="Two friends drawing together"/><p className="notebook-vote-note">In group chats, you can vote for a drawing.</p></>}</div></>}</section>
+  return <section className={'notebook-page notebook-'+side+' '+(side==='left'?'notebook-text ':'notebook-support ')+extra}>{side==='left'?<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p></>:<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===0&&<><img src={emptyChatArt} alt="Two friends drawing together"/><p className="notebook-vote-note">In group chats, you can vote for a drawing.</p></>}</div></>}</section>
  };
  const forward=turn?.delta===1;
  return <main className={"live-app tutorial-book onboarding-book"+(opening?" book-opening":"")+(closing?" book-closing":"")+(reading?" notebook-reading":"")+(turn?" notebook-turning":"")} aria-label="Doodl Connect tutorial">
@@ -152,11 +151,11 @@ function NotebookTutorial({onFinish,profile,onSave}){
    </div>
   </div>
   <div className="onboarding-actions" aria-label="Chapter actions" inert={opening||reading||closing||undefined}>
- {page===0&&<><label htmlFor="onboard-name">What should we call you?</label><input id="onboard-name" enterKeyHint="next" onKeyDown={e=>{if(e.key==='Enter'&&!opening&&!busy&&!turn){e.preventDefault();save()}}} className="field-input" maxLength={32} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/><CharacterPicker value={avatar} currentUrl={!avatarTouched?profile?.avatar_url:undefined} onChange={i=>{setAvatar(i);setAvatarTouched(true)}}/></>}
+ {page===3&&<><label htmlFor="onboard-name">What should we call you?</label><input id="onboard-name" enterKeyHint="next" onKeyDown={e=>{if(e.key==='Enter'&&!opening&&!busy&&!turn){e.preventDefault();save()}}} className="field-input" maxLength={32} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/><CharacterPicker value={avatar} currentUrl={!avatarTouched?profile?.avatar_url:undefined} onChange={i=>{setAvatar(i);setAvatarTouched(true)}}/></>}
 
  {problem&&<p role="alert">{problem}</p>}
- </div><footer className="tutorial-controls"><button className="tutorial-arrow" onClick={()=>move(-1)} disabled={page===0||opening||!!turn||busy||closing} aria-label="Previous page"><ArrowLeft size={22}/></button><div className="tutorial-dots" aria-label={'Page '+(page+1)+' of 4'}>{tutorialPages.map((_,i)=><span key={i} className={i===page?'active':''}/>)}</div><button className="tutorial-arrow" disabled={opening||!!turn||busy||closing||(page===0&&name.trim().length<2)} onClick={next} aria-label={page===3?'Finish tutorial':'Next page'}>{page===3?<Check size={23}/>:<ArrowRight size={22}/>}</button></footer>
-  {page>=2&&<span className="tutorial-next-label">{page===3?'Finish setup':'Next chapter'}</span>}
+ </div><footer className="tutorial-controls"><button className="tutorial-arrow" onClick={()=>move(-1)} disabled={page===0||opening||!!turn||busy||closing} aria-label="Previous page"><ArrowLeft size={22}/></button><div className="tutorial-dots" aria-label={'Page '+(page+1)+' of 4'}>{tutorialPages.map((_,i)=><span key={i} className={i===page?'active':''}/>)}</div><button className="tutorial-arrow" disabled={opening||!!turn||busy||closing||(page===3&&name.trim().length<2)} onClick={next} aria-label={page===3?'Finish tutorial':'Next page'}>{page===3?<Check size={23}/>:<ArrowRight size={22}/>}</button></footer>
+  {page===2&&<span className="tutorial-next-label">Next chapter</span>}
  </main>
 }
 function IllustratedMenu({onNavigate,profile,chats=[],loaded=true,invites=[],activityCount,onActivity}){
