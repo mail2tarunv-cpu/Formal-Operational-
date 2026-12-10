@@ -678,7 +678,7 @@ function Doodl() {
  const[splashDone,setSplashDone]=useState(false);
  const[tutorialDone,setTutorialDone]=useState(false);
  useEffect(()=>{if(!PLAYTEST_DEVICE||!user?.id||window.parent===window)return;window.parent.postMessage({type:'DOODL_PLAYTEST_READY',slot:PLAYTEST_DEVICE,userId:user.id,name:profile?.display_name||''},window.location.origin)},[user?.id,profile?.display_name]);
- const finishTutorial=()=>{setTutorialDone(true);setNotifyDone(true);setReplaying(false);setScreen('menu')};
+ const finishTutorial=()=>{const again=replaying;setTutorialDone(true);setNotifyDone(again);setReplaying(false);setScreen('menu')};
  useEffect(()=>{const url=new URL(window.location.href);if(url.searchParams.has('demo')||url.searchParams.has('tutorial')){url.searchParams.delete('demo');url.searchParams.delete('tutorial');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash)}},[]);
  const[notifyDone,setNotifyDone]=useState(tutorialDone),[notifyBusy,setNotifyBusy]=useState(false);
  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),2000);return()=>clearTimeout(t)},[]);
@@ -971,6 +971,7 @@ function Doodl() {
  if(user===undefined)return <Waiting message="Opening your studio…"/>;
  if(!user)return <GuestUnavailable error={guestError} onRetry={bootGuest}/>;
  if(!tutorialDone||replaying){if(!profile)return <Waiting message="Preparing your notebook…"/>;return <NotebookTutorial key={user.id} profile={profile} onFinish={finishTutorial} onSave={async(name,index,changed)=>{const rename=name!==profile.display_name;if(rename)await updateProfile(user.id,{display_name:name});if(changed||!profile.avatar_path){await saveCharacter(user.id,index);try{appStorage.setItem('doodl-avatar-'+name,String(index))}catch{}}else if(rename){try{const previous=appStorage.getItem('doodl-avatar-'+profile.display_name);if(previous!==null)appStorage.setItem('doodl-avatar-'+name,previous)}catch{}}if(rename||changed||!profile.avatar_path)await refreshProfile()}}/>;}
+ if(tutorialDone&&!replaying&&!notifyDone)return <NotificationPrompt busy={notifyBusy} onAllow={async()=>{setNotifyBusy(true);try{await enablePush(user.id,group?.timezone)}catch(e){setError(e.message||'Notifications could not be turned on.')}finally{setNotifyBusy(false);setNotifyDone(true)}}} onSkip={()=>setNotifyDone(true)}/>;
  if(screen==='prompt'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <main className="live-app"><EditorialPrompt theme={theme} prompt={prompt} onBack={()=>switchTab('room')} onStart={()=>switchTab('draw')}/></main>;
  if(screen==='draw'&&group&&roomReady&&mine&&!mySubmission&&board?.phase==='drawing')return <><Canvas key={board.round.id+user.id} roundId={board.round.id} userId={user.id} prompt={prompt} theme={theme} existing={mySubmission} session={board.session} onStartSession={startSession} onPauseSession={()=>pauseDrawingSession(board.round.id)} onResumeSession={()=>resumeDrawingSession(board.round.id)} onClose={()=>{switchTab('room');refreshGroup(true)}} onSubmit={onSubmit} onMessage={alert}/>{toast&&<div className="global-notice">{toast}</div>}</>;
  return <div className="live-app">

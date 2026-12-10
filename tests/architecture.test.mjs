@@ -181,3 +181,7 @@ test('group admin is listed first, tagged, and is the only one who can remove pe
  const app=read('src/App.jsx');
  assert.ok(app.includes('CHAT MEMBERS')&&app.includes('admin-tag')&&app.includes('meAdmin'));
 });
+test('notification permission screen follows the onboarding flow',()=>{
+ const app=read('src/App.jsx');
+ assert.ok(app.includes('tutorialDone&&!replaying&&!notifyDone')&&app.includes('<NotificationPrompt')&&app.includes('setNotifyDone(again)'));
+});
