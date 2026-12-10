@@ -366,7 +366,7 @@ function ChatsHome({me,displayName,points,pointsByFriend,chats,groups=[],invites
    <button type="button" className="deck-back" aria-label="Back to main menu" onClick={onBack}><ChevronRight className="nav-back-chevron" size={23}/></button><svg className="deck-logo" viewBox="0 0 451 244" role="img" aria-label="Doodl Connect"><defs><filter id="deck-blue-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .157 0 0 0 0 .263 0 0 0 0 .667 -1.19 0 0 0 1.19"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><image href={brandLogo} width="451" height="244" filter="url(#deck-blue-ink)"/></svg>
    <div className="chats-actions">
     <button type="button" className="deck-icon bell-btn" aria-label="Activity" onClick={onActivity}><Bell size={20}/>{activityCount>0&&<span className="bell-count">{activityCount>9?"9+":activityCount}</span>}</button>
-    <button type="button" className="deck-icon" aria-label={'Leaderboard, '+points+' points'} onClick={onRanks}><Trophy size={20}/></button><button type="button" className="deck-icon" aria-label="New chat" onClick={onNewChat}><Plus size={23}/></button>
+    <button type="button" className="deck-icon" aria-label={'Leaderboard, '+points+' points'} onClick={onRanks}><Trophy size={20}/></button><button type="button" className="deck-new-pill" onClick={onNewChat}><Plus size={18} strokeWidth={2.2}/>New Chat</button>
    </div>
   </div>
   {chats.length===0?<p className="chats-none">No chats yet. Tap + to start one with a friend.</p>:<ChatDeck chats={chats} groups={groups} me={me} displayName={displayName} pointsByFriend={pointsByFriend} onOpen={onOpen}/>}
