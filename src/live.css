@@ -2188,3 +2188,4 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .deck-name-row{display:flex;align-items:center;gap:8px;min-width:0}
 .deck-name-row strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .deck-name-row .pts-outline,.deck-name-row .sample-tag{flex:none}
+.reveal-complete .reveal-heading{margin-top:clamp(12px,3vh,26px)}.reveal-complete .reveal-heading h2{font-size:32px;line-height:1.15;margin-top:0}
