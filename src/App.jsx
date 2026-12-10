@@ -2,6 +2,7 @@ import {PLAYTEST_DEVICE,appStorage,appSessionStorage} from './lib/playtest.js';
 import {UNDERWATER_INDEX,composeUnderwater} from './lib/underwater.js';
 import {challengeTitle,challengeStatus} from './lib/challengeCard.js';
 import {canOpenDrawing} from './lib/drawingAccess.js';
+import {createRefreshQueue,roomNeedsRefresh} from './lib/refreshQueue.js';
 import {eligibleDrawings,resultRows,revealKey,votingProgress,rankRows,topDoodles} from './lib/roundExperience.js';
 import {GALLERY_COLUMNS,galleryNeighbor,gridOffset,activityTab} from './lib/galleryNavigation.js';
 import { useActivity, notificationLabel } from './lib/activity.js';
@@ -703,6 +704,8 @@ function Doodl() {
  const[reportTarget,setReportTarget]=useState(null),[reportReason,setReportReason]=useState('');
  const[loading,setLoading]=useState(false),[profileLoading,setProfileLoading]=useState(false);
  const activeGroupRef=useRef('');
+ const refreshQueues=useRef(null);if(!refreshQueues.current)refreshQueues.current=createRefreshQueue();
+ const activeAccount=useRef(user?.id);activeAccount.current=user?.id;
  const namePrompted=useRef(false);
  const[friendNotices,setFriendNotices]=useState([]),[friends,setFriends]=useState([]),[chatWith,setChatWith]=useState('');
  const loadFriends=useCallback(()=>listFriends().then(setFriends).catch(()=>{}),[]);
@@ -753,24 +756,31 @@ function Doodl() {
  useEffect(()=>{const interval=setInterval(()=>setNow(new Date()),30000);return()=>clearInterval(interval)},[]);
  
  useEffect(()=>{if(screen==='draw'&&board&&board.phase!=='drawing')setScreen('gallery');},[screen,board?.phase]);
- const refreshCircles=useCallback(async()=>{
+ const refreshCircles=useCallback(async(fresh=true)=>{
   if(!user)return;
-  const data=await readCircles(user.id);
-  setGroups(data);
-  setGroupId(previousId=>data.some(g=>g.id===previousId)?previousId:(data[0]?.id||''));
-  return data;
+  return refreshQueues.current.run('circles:'+user.id,async()=>{
+   const data=await readCircles(user.id);
+   if(activeAccount.current!==user.id)return data;
+   setGroups(data);setGroupId(previousId=>data.some(g=>g.id===previousId)?previousId:(data[0]?.id||''));
+   return data;
+  },fresh);
  },[user?.id]);
- const loadChats=useCallback(async()=>{
+ const loadChats=useCallback(async(fresh=true)=>{
    if(!user?.id)return;
-   try{const [c,i,pts]=await Promise.all([listChats(),listChatInvites(),myPoints().catch(()=>0)]);setChats(c);setInvites(i);setMyPts(pts);await refreshCircles();setChatsLoaded(true)}
-   catch(e){setChatsLoaded(true);handleError(e)}
+   return refreshQueues.current.run('chats:'+user.id,async()=>{
+    try{const [c,i,pts]=await Promise.all([listChats(),listChatInvites(),myPoints().catch(()=>0)]);
+     if(activeAccount.current!==user.id)return;setChats(c);setInvites(i);setMyPts(pts);setChatsLoaded(true);await refreshCircles(false)}
+    catch(e){if(activeAccount.current===user.id){setChatsLoaded(true);handleError(e)}}
+   },fresh===true);
   },[user?.id,refreshCircles]);
   useEffect(()=>{
    if(!user?.id)return;
-   loadChats();
-   return watchChatInvites(user.id,loadChats);
-  },[user?.id,screen,loadChats]);
-  const activity=useActivity({userId:user?.id,screen,groupId,ready:tutorialDone&&!replaying,modal,refresh:async()=>{await Promise.all([loadChats(),loadFriends(),loadFriendNotices()])}});
+   loadChats(false);
+   let timer;const stop=watchChatInvites(user.id,()=>{clearTimeout(timer);timer=setTimeout(()=>loadChats(false),250)});
+   return()=>{clearTimeout(timer);stop()};
+  },[user?.id,loadChats]);
+  useEffect(()=>{if(screen==='home'&&user?.id)loadChats(false)},[screen,user?.id,loadChats]);
+  const activity=useActivity({userId:user?.id,screen,groupId,ready:tutorialDone&&!replaying,modal,refresh:async()=>{await Promise.all([loadChats(false),loadFriends(),loadFriendNotices()])}});
   const unreadEvents=activity.events.filter(n=>!n.read_at);
   const unreadChats=chats.filter(c=>Number(c.unread_count)>0);
   const activeUnread=unreadEvents.filter(n=>n.kind!=='invite'&&!(n.kind==='message'&&unreadChats.some(c=>c.circle_id===n.circle_id))&&!(n.kind==='friend'&&friendNotices.some(f=>f.friend_id===n.actor_id)));
@@ -802,31 +812,36 @@ function Doodl() {
  },[user?.id]);
 
  useEffect(()=>{if(!user){setGroups([]);setProfile(null);setBoard(null);return}
-  Promise.all([refreshProfile(),refreshCircles()]).catch(handleError);
+  Promise.all([refreshProfile(),refreshCircles(false)]).catch(handleError);
  },[user?.id,refreshProfile,refreshCircles]);
- const refreshGroup=useCallback(async(silent=false)=>{
+ const refreshGroup=useCallback(async(silent=false,fresh=true)=>{
   if(!group||!user)return;
   const requested=group.id;
+  return refreshQueues.current.run('room:'+user.id+':'+requested,async()=>{
+  if(activeGroupRef.current!==requested||activeAccount.current!==user.id)return;
   if(!silent)setLoading(true);
   try{
    const [m,b,msg,rank,blocks]=await Promise.all([getMembers(requested),loadRound(requested,user.id),listMessages(requested),group.player_count>=3?leaderboard(requested):Promise.resolve([]),listBlocks(user.id)]);
    let msg2=msg;if(b.phase==='revealed'&&group.player_count>=3&&!msg.some(x=>x.kind==='system'&&x.round_id===b.round.id)){try{await postVotesIn(requested);msg2=await listMessages(requested)}catch{}}
    const [past,votes,stat]=await Promise.all([listRoundHistory(requested,b.round.day),b.phase==='revealed'&&group.player_count>=3?listRoundVotes(b.round.id):Promise.resolve([]),chatRoundStatus(b.round.id).catch(()=>[])]);
-   if(activeGroupRef.current!==requested)return;
+   if(activeGroupRef.current!==requested||activeAccount.current!==user.id)return;
    setMembers(m);setBoard(b);setChat(msg2);setScores(rank);setBlocked(blocks.map(x=>x.blocked_id));setRoundVotes(votes);setStatus(stat);setHistory(old=>old.length>24&&old[0]?.id===past[0]?.id?old:past);setHistoryMore(old=>past.length===24&&(history.length<=24||old));
   }catch(e){if(activeGroupRef.current===requested)handleError(e)}
-  finally{if(!silent&&activeGroupRef.current===requested)setLoading(false)}
+  finally{if(activeGroupRef.current===requested&&activeAccount.current===user.id)setLoading(false)}
+  },fresh);
  },[group?.id,group?.player_count,user?.id,history.length>24]);
  useEffect(()=>{setBoard(null);setMembers([]);setChat([]);setScores([]);setPrevious(null);setHistory([]);setHistoryMore(false);setRoundVotes([]);activeDrawingRef.current=null;setSelectedDrawing(null);setComments([]);setMessage('');setComment('')},[groupId]);
  useEffect(()=>{const el=chatScroll.current;if(screen==='room'&&el&&!el.querySelector('.pinned-challenge.is-expanded'))el.scrollTop=el.scrollHeight;},[chat.length,screen,group?.id,board?.round?.id]);
+ const needsRoom=roomNeedsRefresh(screen);
+ useEffect(()=>{if(group&&needsRoom)refreshGroup(false,false)},[group?.id,refreshGroup,needsRoom]);
  useEffect(()=>{
-  if(!group)return;
-  refreshGroup();
-  const update=()=>refreshGroup(true);
+  if(!group||!needsRoom)return;
+  let timer;const update=()=>{clearTimeout(timer);if(!document.hidden)timer=setTimeout(()=>refreshGroup(true,false),250)};
   const stop=watchCircle(group.id,update,board?.round?.id);
   const interval=setInterval(update,20000);
-  return()=>{stop();clearInterval(interval)};
- },[group?.id,refreshGroup,board?.round?.id]);
+  document.addEventListener('visibilitychange',update);
+  return()=>{stop();clearInterval(interval);clearTimeout(timer);document.removeEventListener('visibilitychange',update)};
+ },[group?.id,refreshGroup,board?.round?.id,needsRoom]);
  const switchTab=(name)=>{setScreen(name);setModal('');setError('')};
  const [galleryFromMenu,setGalleryFromMenu]=useState(false);
  const navigateMenu=name=>{if(name==='Gallery'){setGalleryReturn('menu');setGalleryFromMenu(true);switchTab('gallery')}else if(name==='Profile'){switchTab('profile')}else switchTab(name==='Chats'?'home':'settings')};

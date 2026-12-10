@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRefreshQueue,roomNeedsRefresh} from '../src/lib/refreshQueue.js';
+test('overlapping background requests share a single flight',async()=>{const q=createRefreshQueue();let calls=0,release;const task=()=>{calls++;return new Promise(r=>release=r)};const a=q.run('room',task),b=q.run('room',task);assert.equal(a,b);await Promise.resolve();assert.equal(calls,1);release(7);assert.equal(await b,7);});
+test('mutation refreshes coalesce into one trailing request',async()=>{const q=createRefreshQueue();let release,calls=0;const first=q.run('room',()=>{calls++;return new Promise(r=>release=r)});await Promise.resolve();const second=q.run('room',()=>++calls,true);const third=q.run('room',()=>++calls,true);assert.equal(second,third);release(1);await first;assert.equal(await second,2);assert.equal(calls,2)});
+test('failure releases queue and room refresh runs only for relevant routes',async()=>{const q=createRefreshQueue();await assert.rejects(q.run('a',()=>{throw Error('offline')}));assert.equal(await q.run('a',()=>3),3);for(const route of ['menu','home','profile','settings','gallery','activity'])assert.equal(roomNeedsRefresh(route),false);for(const route of ['room','draw','doodle','galleryround'])assert.equal(roomNeedsRefresh(route),true)});
