@@ -1,4 +1,5 @@
 // Local starter examples attached to an authenticated guest. No network or production writes.
+import {challengeTitle} from "./challengeCard.js";
 let me=null;
 const now=()=>new Date().toISOString(), clone=x=>JSON.parse(JSON.stringify(x));
 const day=(offset=0)=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));const d=new Date(Date.UTC(+v.year,+v.month-1,+v.day+offset));return d.toISOString().slice(0,10)};
@@ -66,6 +67,7 @@ export function initSampleData(uid){
  points=310;seedExamples();blocked.delete('qa-taylor');
 }
 export function setSampleProfile(profile){if(sampleReady()&&profile?.id===sampleOwner)profiles[sampleOwner]={...profiles[sampleOwner],...profile};}
+const ensureVotesIn=cid=>{const c=circles[cid];if(!c||c.people.length<3)return;const b=current(cid);if(b.phase!=='revealed')return;const list=messages[cid]??=[];if(!list.some(m=>m.kind==='system'&&m.round_id===b.round.id))list.push({id:id('message'),circle_id:cid,user_id:null,kind:'system',round_id:b.round.id,body:'Votes are in!\nTheme: '+challengeTitle(b.round.theme_index),created_at:now()})};
 const findBoard=round=>{const b=boards[round];if(!b)throw Error('Round not found');return b};
 const findCircle=cid=>{const c=circles[cid];if(!c)throw Error('Chat not found');return c};
 const visible=b=>({...b,voteCount:(votes[b.round.id]||[]).length,submissions:b.submissions.map(s=>({...s,url:b.phase==='drawing'&&s.user_id!==me?'':s.url})).filter(s=>!blocked.has(s.user_id))});
@@ -96,7 +98,7 @@ export const qa={
  canExportRound:rid=>{const b=findBoard(rid);return b.submissions.every(s=>b.consents.some(c=>c.user_id===s.user_id&&c.approved))},
  castVote:(rid,sid)=>{const b=findBoard(rid);b.myVote=sid;(votes[rid]??=[]).push({submission_id:sid});{for(const p of b.parts.filter(p=>p.user_id!==me))votes[rid].push({submission_id:b.submissions.find(s=>s.user_id!==p.user_id).id})}b.phase='revealed';points+=10;return true},
  leaderboard:cid=>findCircle(cid).people.map((user_id,i)=>({user_id,points:90-i*20})),
- listMessages:cid=>(messages[cid]||[]).filter(m=>!blocked.has(m.user_id)),
+ listMessages:cid=>{ensureVotesIn(cid);return (messages[cid]||[]).filter(m=>!blocked.has(m.user_id))},
  sendMessage:(cid,uid,body)=>{const m={id:id('message'),circle_id:cid,user_id:uid,body,kind:'user',created_at:now()};(messages[cid]??=[]).push(m);return m},
  deleteMessage:(mid,uid)=>{for(const cid of Object.keys(messages))messages[cid]=messages[cid].filter(m=>m.id!==mid||m.user_id!==uid);return true},
  listComments:sid=>(comments[sid]||[]).filter(c=>!blocked.has(c.user_id)),
