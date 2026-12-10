@@ -171,3 +171,7 @@ test('theme display names come from one shared label',()=>{
  assert.ok(c.includes('t.label = challengeTitle(i)'));
  assert.ok(!/titleCase\((THEMES\[|theme\??\.name|th\.name)/.test(app));
 });
+test('gallery shows Save or share only when everyone agreed, else the permission note',()=>{
+ const app=read('src/App.jsx');
+ assert.ok(app.includes('everyoneAgreed')&&app.includes('Save or share')&&app.includes('did not give share permissions'));
+});

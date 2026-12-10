@@ -2241,3 +2241,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .personal-greeting .greeting-avatar{flex:none;width:38px;height:38px;border-radius:50%;overflow:hidden;background:#eee9e1;display:inline-grid;place-items:center}
 .personal-greeting .greeting-avatar>*{width:100%;height:100%}
 .personal-greeting h1 .pts-outline{font-family:var(--font-interface,'DM Sans',sans-serif);font-size:13px;font-weight:600;letter-spacing:0;line-height:20px;padding:2px 10px;border-radius:12px}
+.gallery-share{margin:10px 0 0;display:flex;flex-direction:column;align-items:center}
+.gallery-share-btn{height:40px;padding:0 20px;border-radius:20px;background:#2843AA;color:#fff;font-weight:650;font-size:14px}
+.gallery-share-btn:disabled{opacity:.6}
+.gallery-share-note{margin:0;font-size:12px;line-height:1.4;color:#666;text-align:center}
+.gallery-share{flex:none}
