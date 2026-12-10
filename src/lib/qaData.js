@@ -118,7 +118,7 @@ export const qa={
  myPoints:()=>points,
  pauseDrawingSession:rid=>{const b=findBoard(rid);if(b.session)b.session.remaining=Math.max(0,Date.parse(b.session.deadline)-Date.now());return true},
  resumeDrawingSession:rid=>{const b=findBoard(rid);b.session.deadline=new Date(Date.now()+(b.session.remaining??600000)).toISOString();return b.session.deadline},
- toggleReaction:(sid,emoji)=>{const rows=reactions[sid]??=[];let r=rows.find(x=>x.emoji===emoji);if(!r){r={emoji,count:0,mine:false};rows.push(r)}r.count+=r.mine?-1:1;r.mine=!r.mine;return true},
+ toggleReaction:(sid,emoji)=>{const rows=reactions[sid]??=[];const same=rows.find(x=>x.emoji===emoji&&x.mine);const prev=rows.find(x=>x.mine);if(prev){prev.count-=1;prev.mine=false}if(same){reactions[sid]=rows.filter(x=>x.count>0);return false}let r=rows.find(x=>x.emoji===emoji);if(!r){r={emoji,count:0,mine:false};rows.push(r)}r.count+=1;r.mine=true;reactions[sid]=rows.filter(x=>x.count>0);return true},
  listReactions:sid=>reactions[sid]||[],
  duoLeaderboard:cid=>findCircle(cid).people.map((user_id,i)=>({user_id,chat_points:80-i*10,total_points:user_id===me?points:profiles[user_id].points})),
  unblockUser:(uid,bid)=>blocked.delete(bid),
