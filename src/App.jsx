@@ -133,7 +133,7 @@ function NotebookTutorial({onFinish,profile,onSave}){
  const reading=(turn?turn.to:page)>0;
  const sheet=(index,side,extra='')=>{
   const item=tutorialPages[index];
-  return <section className={'notebook-page notebook-'+side+' '+extra}>{side==='left'?<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===1&&<><img src={emptyChatArt} alt="Two friends drawing together"/><p className="notebook-vote-note">In group chats, you can vote for a drawing.</p></>}</div></>:<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p></>}</section>
+  return <section className={'notebook-page notebook-'+side+' '+(side==='left'?'notebook-text ':'notebook-support ')+extra}>{side==='left'?<><small>{item.note}</small><h2>{item.title}</h2><p>{item.body}</p></>:<><span className="notebook-page-number">{String(index+1).padStart(2,'0')}</span><div className="notebook-art-space">{index===1&&<><img src={emptyChatArt} alt="Two friends drawing together"/><p className="notebook-vote-note">In group chats, you can vote for a drawing.</p></>}</div></>}</section>
  };
  const forward=turn?.delta===1;
  return <main className={"live-app tutorial-book onboarding-book"+(opening?" book-opening":"")+(closing?" book-closing":"")+(reading?" notebook-reading":"")+(turn?" notebook-turning":"")} aria-label="Doodl Connect tutorial">
