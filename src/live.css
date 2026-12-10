@@ -2172,3 +2172,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .doodl-large-text .notebook-text{overflow-y:auto}
 @media(max-height:580px){.notebook-text{padding:14px 12px 24px}}
 .notebook-vote-note{white-space:pre-line}
+
+/* In-app confirmation dialog on the drawing screen */
+.draw-confirm-overlay{position:absolute;inset:0;z-index:120;display:grid;place-items:center;padding:24px;background:#24242466;backdrop-filter:blur(4px)}
+.draw-confirm{width:100%;max-width:340px;background:#fff;color:#242424;border-radius:20px;padding:22px 20px 18px;box-shadow:0 20px 60px #0004}
+.draw-confirm h2{margin:0 0 6px;font-size:20px;font-weight:700;color:#2843AA}
+.draw-confirm p{margin:0 0 18px;font-size:14px;line-height:1.45;color:#454545}
+.draw-confirm-actions{display:flex;gap:10px}
+.draw-confirm-actions button{flex:1;min-height:46px;border-radius:100px;border:1.5px solid #2843AA;background:#fff;color:#2843AA;font-weight:700;font-size:15px}
+.draw-confirm-actions button.primary{background:#2843AA;color:#fff}

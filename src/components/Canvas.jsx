@@ -16,6 +16,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
   catch{return EMPTY();}
  });
  const [sessionInfo,setSessionInfo]=useState(session||null);
+ const [ask,setAsk]=useState('');
  const [seconds,setSeconds]=useState(()=>remaining(session?.deadline));
   const [busy,setBusy]=useState(false);
  const [starting,setStarting]=useState(false);
@@ -146,12 +147,17 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
      <div className="markup-tool-group">
       <button type="button" className="markup-color-button" aria-label="Choose colour" aria-expanded={toolPanel==='color'} aria-controls={toolPanel==='color'?'drawing-tool-options':undefined} onClick={()=>setToolPanel(p=>p==='color'?'':'color')}><span style={{backgroundColor:state.color}}/></button>
       <button type="button" aria-label="Brush thickness" aria-expanded={toolPanel==='size'} aria-controls={toolPanel==='size'?'drawing-tool-options':undefined} onClick={()=>setToolPanel(p=>p==='size'?'':'size')}><SlidersHorizontal size={22}/></button>
-      <button type="button" disabled={!state.strokes.length} aria-label="Clear canvas" onClick={()=>{setToolPanel('');if(window.confirm('Clear your canvas?'))commit({strokes:[],redo:state.strokes.slice().reverse()})}}><Trash2 size={20}/></button>
+      <button type="button" disabled={!state.strokes.length} aria-label="Clear canvas" onClick={()=>{setToolPanel('');setAsk('clear')}}><Trash2 size={20}/></button>
      </div>
     </div>
    </div>
    {uploadError&&<p className="draw-note" role="alert">{uploadError}</p>}
-   <button className="draw-submit" onClick={()=>{if(practice||window.confirm('Submit your doodle? You can’t change it afterwards.'))submit()}} disabled={!state.strokes.length||busy||(!practice&&!sessionInfo)||(ended&&!uploadError)}>{busy?'Finishing…':practice?'Done':'Submit doodle'} <Check size={18}/></button>
+   <button className="draw-submit" onClick={()=>{if(practice)submit();else setAsk('submit')}} disabled={!state.strokes.length||busy||(!practice&&!sessionInfo)||(ended&&!uploadError)}>{busy?'Finishing…':practice?'Done':'Submit doodle'} <Check size={18}/></button>
   </div>
+ {ask&&<div className="draw-confirm-overlay" role="presentation" onClick={()=>setAsk('')}><div className="draw-confirm" role="alertdialog" aria-modal="true" aria-labelledby="draw-confirm-title" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape')setAsk('')}}>
+  <h2 id="draw-confirm-title">{ask==='clear'?'Clear your canvas?':'Submit your doodle?'}</h2>
+  <p>{ask==='clear'?'This removes everything you have drawn so far.':'You can’t change it after you submit.'}</p>
+  <div className="draw-confirm-actions"><button type="button" autoFocus onClick={()=>setAsk('')}>{ask==='clear'?'Keep drawing':'Not yet'}</button><button type="button" className="primary" onClick={()=>{const kind=ask;setAsk('');if(kind==='clear')commit({strokes:[],redo:state.strokes.slice().reverse()});else submit()}}>{ask==='clear'?'Clear canvas':'Submit doodle'}</button></div>
+ </div></div>}
  </section>;
 }
