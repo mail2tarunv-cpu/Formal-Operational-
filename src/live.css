@@ -2155,3 +2155,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 
 /* Identify the sender without adding another row to outgoing or system messages. */
 .compact-chat-room .message-name{display:block;color:#2843aa;font-size:12px;font-weight:650;line-height:1.35;margin:0 0 4px 3px;overflow-wrap:anywhere}
+
+/* Onboarding: lift the name/character fields away from the page arrows to avoid mistaps */
+.onboarding-book>.onboarding-actions{justify-content:flex-start;padding-bottom:0;box-sizing:border-box}
+.onboarding-book>.tutorial-controls{margin-top:22px}
