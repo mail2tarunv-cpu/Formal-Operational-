@@ -108,7 +108,7 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
 const tutorialPages=[
  {title:'Add friends with a code',body:'Find your code in Chats or Profile. Share it, or enter a friend’s code to add them.',note:'01 / Friends',caption:'Only people with your code can add you.'},
  {title:'Draw your part',body:'Each day, your chat gets a theme and everyone gets a different part. Finish by evening.',note:'02 / Draw',caption:'Theme: A City on Mars.\nYour part: The sky.'},
- {title:'Vote, then see the big picture',body:'Vote for your favorite doodle in the evening. In the morning, every doodle is stitched into one picture.',note:'03 / Vote',caption:'Votes you get earn points on the leaderboard.'},
+ {title:'Vote for your favorite',body:'Voting happens in the evening. By morning, every doodle is stitched into one picture.',note:'03 / Vote',caption:'The more votes your doodle gets, the more points you earn.'},
  {title:'Make it yours',body:'Enter your name and choose your avatar.',note:'04 / Your profile'}
 ];
 function NotebookTutorial({onFinish,profile,onSave}){
