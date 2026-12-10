@@ -1,6 +1,7 @@
 import {appStorage} from '../lib/playtest.js';
 import StirLoader,{minimumLoaderTime} from './StirLoader.jsx';
-import React, {useCallback,useEffect,useRef,useState} from 'react';
+import React, {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {createStrokeBuffer,createFramePainter} from '../lib/strokeBuffer.js';
 import {ChevronLeft,Check,Clock3,Eraser,Highlighter,Pencil,Pause,Play,RotateCcw,RotateCw,Trash2,X,SlidersHorizontal} from 'lucide-react';
 import {titleCase} from '../lib/themeArt.js';
 const W=1000,H=1000;
@@ -23,7 +24,9 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  const [toolPanel,setToolPanel]=useState('');
  const autoStarted=useRef(false);
  const pauseRef=useRef(null);pauseRef.current=()=>{if(sessionInfo)Promise.resolve(onPauseSession?.()).catch(()=>{})};
- const node=useRef(null),active=useRef(null),raf=useRef(0),uploading=useRef(false),autoAttempt=useRef(false),activePointer=useRef(null);
+ const node=useRef(null),bufferRef=useRef(null),painterRef=useRef(null),uploading=useRef(false),autoAttempt=useRef(false),activePointer=useRef(null);
+ if(!bufferRef.current)bufferRef.current=createStrokeBuffer(state);
+ const buffer=bufferRef.current;
  const[uploadError,setUploadError]=useState('');
  const commit=useCallback(patch=>setState(s=>({...s,...patch})),[]);
  useEffect(()=>{if(!practice&&session?.deadline){setSessionInfo(session);setSeconds(remaining(session.deadline));}},[session?.deadline]);
@@ -37,7 +40,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
   const c=node.current;if(!c)return;
   const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
   if(!transparent){ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,c.width,c.height)}ctx.save();
-  for(const stroke of [...state.strokes,...(active.current?[active.current]:[])]){
+  for(const stroke of buffer.visible()){
    if(!stroke.points.length)continue;
    ctx.globalCompositeOperation=transparent&&stroke.tool==='eraser'?'destination-out':'source-over';
     ctx.globalAlpha=stroke.tool==='marker'?.45:1;
@@ -50,15 +53,19 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
    ctx.stroke();
   }ctx.restore();
   if(practice){ctx.save();ctx.strokeStyle='#2843AA';ctx.lineWidth=7;ctx.lineJoin='round';for(const [x,y,w,h,fill] of [[85,650,220,220,'#e7b58e'],[320,490,300,380,'#c8d0d6'],[635,700,245,170,'#f1d9aa']]){ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(x,870);ctx.lineTo(x,y+30);ctx.lineTo(x+w,y);ctx.lineTo(x+w,870);ctx.closePath();ctx.fill();ctx.stroke();for(let j=y+65;j<820;j+=76)for(let k=x+32;k<x+w-30;k+=78){ctx.fillStyle='#a9d0e3';ctx.fillRect(k,j,35,43);ctx.strokeRect(k,j,35,43)}}ctx.beginPath();ctx.moveTo(30,870);ctx.lineTo(970,870);ctx.stroke();ctx.restore()}
- },[state.strokes,transparent]);
- useEffect(()=>{drawAll()},[drawAll]);
+ },[buffer,transparent,practice]);
+ const paintRef=useRef(drawAll);paintRef.current=drawAll;
+ if(!painterRef.current)painterRef.current=createFramePainter(()=>paintRef.current(),cb=>requestAnimationFrame(cb),id=>cancelAnimationFrame(id));
+ const painter=painterRef.current;
+ useLayoutEffect(()=>{painter.flush()},[drawAll,painter]);
+ const syncHistory=()=>{const history=buffer.snapshot();setState(s=>({...s,...history}));painter.flush()};
  useEffect(()=>{if(practice)return;try{appStorage.setItem(key,JSON.stringify({...state,paused:true}))}catch{}},[state,key]);
  useEffect(()=>{
   const hide=()=>{if(!practice&&document.hidden){setState(s=>({...s,paused:true}));pauseRef.current?.()}};
   document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',hide);
   return()=>{document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',hide)};
  },[]);
- useEffect(()=>{pauseRef.current?.();return()=>{pauseRef.current?.();if(raf.current)cancelAnimationFrame(raf.current)}},[]);
+ useEffect(()=>{pauseRef.current?.();return()=>{pauseRef.current?.();painter.cancel()}},[]);
  const point=e=>{
   const rect=node.current.getBoundingClientRect();
   return [Math.max(0,Math.min(W,(e.clientX-rect.left)*W/rect.width)),
@@ -69,21 +76,21 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
   setToolPanel('');
   activePointer.current=e.pointerId;
   e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
-  active.current={tool:state.tool,color:state.color,size:state.size,points:[point(e)]};drawAll();
+  buffer.begin({tool:state.tool,color:state.color,size:state.size,points:[point(e)]});painter.flush();
  };
  const move=e=>{
-  if(!active.current||activePointer.current!==e.pointerId||(!practice&&remaining(sessionInfo?.deadline)<=0))return;
-  e.preventDefault();const events=e.nativeEvent?.getCoalescedEvents?.();for(const ev of events?.length?events:[e])active.current.points.push(point(ev));
-  if(raf.current)cancelAnimationFrame(raf.current);
-  raf.current=requestAnimationFrame(drawAll);
+  if(!buffer.active||activePointer.current!==e.pointerId||(!practice&&remaining(sessionInfo?.deadline)<=0))return;
+  e.preventDefault();const events=e.nativeEvent?.getCoalescedEvents?.();for(const ev of events?.length?events:[e])buffer.add(point(ev));
+  painter.schedule();
  };
  const finish=e=>{
   if(e&&activePointer.current!==e.pointerId)return;
-  activePointer.current=null;if(!active.current)return;const stroke=active.current;active.current=null;
-  setState(s=>({...s,strokes:[...s.strokes,stroke],redo:[]}));
+  if(e?.type==='pointerup'&&buffer.active&&(practice||remaining(sessionInfo?.deadline)>0))buffer.add(point(e));
+  activePointer.current=null;
+  if(buffer.finish())syncHistory();
  };
- const undo=()=>setState(s=>s.strokes.length?{...s,strokes:s.strokes.slice(0,-1),redo:[...s.redo,s.strokes.at(-1)]}:s);
- const redo=()=>setState(s=>s.redo.length?{...s,strokes:[...s.strokes,s.redo.at(-1)],redo:s.redo.slice(0,-1)}:s);
+ const undo=()=>{if(buffer.active)return;if(buffer.undo())syncHistory()};
+ const redo=()=>{if(buffer.active)return;if(buffer.redo())syncHistory()};
  const start=async()=>{
   const minimum=minimumLoaderTime(1000);
   setStarting(true);
@@ -101,17 +108,17 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  useEffect(()=>{if(!practice&&!sessionInfo&&!autoStarted.current){autoStarted.current=true;void start()}},[]);
  const submit=async()=>{
   if(uploading.current)return;
-  if(!state.strokes.length&&!active.current)return onMessage('Draw something first.');
+  if(!buffer.snapshot().strokes.length&&!buffer.active)return onMessage('Draw something first.');
   if(!practice&&!sessionInfo)return;
-  uploading.current=true;setBusy(true);setUploadError('');drawAll();finish();commit({paused:true});
+  uploading.current=true;setBusy(true);setUploadError('');finish();painter.flush();commit({paused:true});
   try{
    const blob=await new Promise((resolve,reject)=>node.current.toBlob(b=>b?resolve(b):reject(new Error('Could not export drawing')),'image/png'));
    await onSubmit(blob);
    // Retain editable strokes so returning before deadline does not blank the drawing.
   }catch(err){setUploadError('Upload failed. Your draft is still on this device.');onMessage(err.message||'Upload failed.');setBusy(false);uploading.current=false;}
  };
- const downloadDraft=()=>node.current?.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='doodl-draft.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000)},'image/png');
- useEffect(()=>{if(!practice&&sessionInfo&&seconds<=0&&!autoAttempt.current&&(state.strokes.length||active.current)&&!uploading.current){autoAttempt.current=true;void submit()}},[sessionInfo?.deadline,seconds,state.strokes.length]);
+ const downloadDraft=()=>{painter.flush();node.current?.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='doodl-draft.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000)},'image/png')};
+ useEffect(()=>{if(!practice&&sessionInfo&&seconds<=0&&!autoAttempt.current&&(state.strokes.length||buffer.active)&&!uploading.current){autoAttempt.current=true;void submit()}},[sessionInfo?.deadline,seconds,state.strokes.length]);
  const pauseDrawing=async()=>{if(practice||busy||state.paused||!sessionInfo)return;setBusy(true);try{await onPauseSession();commit({paused:true})}catch(e){onMessage(e.message||'Could not pause drawing.')}finally{setBusy(false)}};
  const ended=Boolean(sessionInfo)&&seconds<=0;
  const time=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
@@ -125,7 +132,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
   <div className="draw-main">
    <div className="draw-prompt-card studio-brief"><div><small>{practice?'A little city':'Theme: '+(theme?.label||'')}</small><h1>{practice?'Finish the sky':'Your part: '+prompt.label}</h1>{practice&&<p>Add a cloud, a sun, or anything you like.</p>}</div>{!practice&&<button type="button" className="studio-pause-control" onClick={state.paused?start:pauseDrawing} disabled={busy||ended} aria-label={state.paused?'Resume drawing':'Pause drawing'}>{state.paused?<Play size={19}/>:<Pause size={19}/>}</button>}</div>
    <div className="draw-stage"><div className="draw-canvas">
-    <canvas ref={node} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="Drawing canvas" style={{touchAction:'none',background:transparent?'#fffdf8':undefined}} />
+    <canvas ref={node} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label="Drawing canvas" style={{touchAction:'none',background:transparent?'#fffdf8':undefined}} />
     {!practice&&(!sessionInfo||state.paused||ended)&&<div className="draw-screen-cover">
       <div className="draw-cover-icon">{ended?<Clock3 size={28}/>:state.paused&&sessionInfo?<Pause size={28}/>:<Pencil size={28}/>}</div>
       <h2>{ended?"Time's up":sessionInfo?'Resume doodling':'Ready to draw?'}</h2>
@@ -157,7 +164,7 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
  {ask&&<div className="draw-confirm-overlay" role="presentation" onClick={()=>setAsk('')}><div className="draw-confirm" role="alertdialog" aria-modal="true" aria-labelledby="draw-confirm-title" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape')setAsk('')}}>
   <h2 id="draw-confirm-title">{ask==='clear'?'Clear your canvas?':'Submit your doodle?'}</h2>
   <p>{ask==='clear'?'This removes everything you have drawn so far. Once you clear it, you can’t get it back.':'You can’t change it after you submit.'}</p>
-  <div className="draw-confirm-actions"><button type="button" autoFocus onClick={()=>setAsk('')}>{ask==='clear'?'Keep drawing':'Not yet'}</button><button type="button" className="primary" onClick={()=>{const kind=ask;setAsk('');if(kind==='clear')commit({strokes:[],redo:[]});else submit()}}>{ask==='clear'?'Clear canvas':'Submit doodle'}</button></div>
+  <div className="draw-confirm-actions"><button type="button" autoFocus onClick={()=>setAsk('')}>{ask==='clear'?'Keep drawing':'Not yet'}</button><button type="button" className="primary" onClick={()=>{const kind=ask;setAsk('');if(kind==='clear'){activePointer.current=null;buffer.clear();syncHistory()}else submit()}}>{ask==='clear'?'Clear canvas':'Submit doodle'}</button></div>
  </div></div>}
  </section>;
 }
