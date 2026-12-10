@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {canOpenDrawing} from '../src/lib/drawingAccess.js';
+const own={user_id:'me',url:'https://example.test/own.png'},peer={user_id:'friend',url:'https://example.test/peer.png'};
+test('unfinished and locked drawings cannot open even if a submission record exists',()=>{const ctx={me:'me',phase:'drawing',underwater:true};assert.equal(canOpenDrawing(null,ctx),false);assert.equal(canOpenDrawing({...peer,url:''},ctx),false);assert.equal(canOpenDrawing({...peer,url:null},ctx),false);assert.equal(canOpenDrawing(peer,ctx),false);assert.equal(canOpenDrawing(own,ctx),true)});
+test('submitted peer drawings unlock during voting and remain available after reveal; blocked or missing art stays locked',()=>{for(const phase of ['voting','revealed']){const ctx={me:'me',phase,underwater:true};assert.equal(canOpenDrawing(peer,ctx),true);assert.equal(canOpenDrawing({...peer,url:''},ctx),false);assert.equal(canOpenDrawing(peer,{...ctx,blocked:['friend']}),false)}});
+test('legacy rounds still respect existing server-issued image access',()=>{assert.equal(canOpenDrawing(peer,{me:'me',phase:'drawing'}),true);assert.equal(canOpenDrawing({...peer,url:''},{me:'me',phase:'drawing'}),false)});
+test('room tiles, thumbnails, gallery and detail navigation share the same access guard',()=>{const a=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');assert.ok(a.includes('if(!canViewDrawing(item))return'));assert.ok(a.includes('disabled={!canView} onClick={canView?()=>viewDoodle(m.user_id):undefined}'));assert.ok(a.includes('const sub=accessibleDrawing;'));assert.ok(a.includes('disabled={!canViewDrawing(s)}'));assert.ok(a.includes("screen==='doodle'&&board&&!accessibleDrawing"));assert.ok(!a.includes('disabled={!sub} onClick={()=>sub&&viewDoodle'));assert.ok(!a.includes('||selectedDrawing;'));});

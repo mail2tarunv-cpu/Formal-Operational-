@@ -1,6 +1,7 @@
 import {PLAYTEST_DEVICE,appStorage,appSessionStorage} from './lib/playtest.js';
 import {UNDERWATER_INDEX,composeUnderwater} from './lib/underwater.js';
 import {challengeTitle,challengeStatus} from './lib/challengeCard.js';
+import {canOpenDrawing} from './lib/drawingAccess.js';
 import {eligibleDrawings,resultRows,revealKey,votingProgress,rankRows,topDoodles} from './lib/roundExperience.js';
 import {GALLERY_COLUMNS,galleryNeighbor,gridOffset,activityTab} from './lib/galleryNavigation.js';
 import { useActivity, notificationLabel } from './lib/activity.js';
@@ -877,30 +878,35 @@ function Doodl() {
   try{await sendMessage(id,user.id,body);if(activeGroupRef.current===id){setMessage('');const fresh=await listMessages(id);if(activeGroupRef.current===id)setChat(fresh);}}
   catch(e){handleError(e)}finally{setSending(false)}
  };
+ const canViewDrawing=item=>canOpenDrawing(item,{me:user?.id,phase,underwater:isUnderwater,blocked});
+ const currentDrawing=board?.submissions.find(s=>s.id===selectedDrawing?.id);
+ const accessibleDrawing=canViewDrawing(currentDrawing)?currentDrawing:null;
  const loadSocial=async(item)=>{
+   if(!canViewDrawing(item))return;
    const id=group?.id;
    try{const [rows,rx,likes]=await Promise.all([listComments(item.id),listReactions(item.id).catch(()=>[]),listCommentLikes(item.id).catch(()=>[])]);
     if(activeGroupRef.current===id&&activeDrawingRef.current===item.id){setComments(rows);setReacts(rx);setCommentLikes(Object.fromEntries(likes.map(l=>[l.comment_id,{count:Number(l.count),mine:!!l.mine}])))}}catch(e){handleError(e)}
   };
   const viewDoodle=userId=>{
-   const item=board?.submissions.find(s=>s.user_id===userId);if(!item)return;
+   const item=board?.submissions.find(s=>s.user_id===userId);if(!canViewDrawing(item))return;
    activeDrawingRef.current=item.id;setSelectedDrawing(item);setComments([]);setReacts([]);setCommentLikes({});setComment('');setMorePicker(false);setScreen('doodle');
    loadSocial(item);
   };
   const openDrawing=item=>viewDoodle(item.user_id);
-  const likeComment=async cid=>{try{await toggleCommentLike(cid);await loadSocial(selectedDrawing)}catch(e){handleError(e)}};
+  const likeComment=async cid=>{if(!accessibleDrawing)return;try{await toggleCommentLike(cid);await loadSocial(accessibleDrawing)}catch(e){handleError(e)}};
  const react=async emoji=>{
-   if(!selectedDrawing)return;
-   try{await toggleReaction(selectedDrawing.id,emoji);setMorePicker(false);await loadSocial(selectedDrawing)}
+   if(!accessibleDrawing)return;
+   try{await toggleReaction(accessibleDrawing.id,emoji);setMorePicker(false);await loadSocial(accessibleDrawing)}
    catch(e){handleError(e)}
   };
   useEffect(()=>{
-   if(screen!=='doodle'||!selectedDrawing)return;
-   const t=setInterval(()=>loadSocial(selectedDrawing),8000);return()=>clearInterval(t);
-  },[screen,selectedDrawing?.id,phase,group?.id]);
+   if(screen!=='doodle'||!accessibleDrawing)return;
+   const t=setInterval(()=>loadSocial(accessibleDrawing),8000);return()=>clearInterval(t);
+  },[screen,accessibleDrawing?.id,phase,group?.id]);
+ useEffect(()=>{if(screen==='doodle'&&board&&!accessibleDrawing){activeDrawingRef.current=null;setSelectedDrawing(null);setComments([]);setReacts([]);setCommentLikes({});setComment('');setMorePicker(false);setScreen('room')}},[screen,board,accessibleDrawing?.id]);
  const sendComment=async e=>{
-  e.preventDefault();if(!comment.trim()||!selectedDrawing)return;
-  try{await postComment(selectedDrawing.id,user.id,comment.trim());setComment('');setComments(await listComments(selectedDrawing.id))}
+  e.preventDefault();if(!comment.trim()||!accessibleDrawing)return;
+  try{const id=accessibleDrawing.id;await postComment(id,user.id,comment.trim());if(activeDrawingRef.current===id){setComment('');const rows=await listComments(id);if(activeDrawingRef.current===id)setComments(rows)}}
   catch(e){handleError(e)}
  };
  const shareCode=async()=>{
@@ -1000,8 +1006,8 @@ function Doodl() {
     <small>Your part to draw</small><h2>{prompt.label}</h2>{phase==='drawing'&&prompt.description&&<p className="pinned-prompt-description">{prompt.description}</p>}
     <div className="room-chips">{phase==='drawing'?<><span>10 min · pause any time</span><span>{board.round.quick_started_at?'Quick round':'Open until 7 PM'}</span></>:phase==='voting'?<><span>All doodles submitted</span><span>Voting closes at 7 AM</span></>:phase==='revealed'?(group.kind==='duo'?<><span>All doodles submitted</span><span>+10 pts each</span></>:<span>Results are in</span>):<span>Opens at 7 AM</span>}</div>
     <small className="room-space">Everyone’s drawing space · tap to view</small>
-    <div className="room-tiles">{members.map(m=>{const sub=board.submissions.find(s=>s.user_id===m.user_id),st=sub?'done':stateOf(m.user_id);return <div key={m.user_id}>
-     <button type="button" className={'room-tile'+(st==='not_started'?' empty':'')} disabled={!sub} onClick={()=>sub&&viewDoodle(m.user_id)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' drawing space'}>{sub?.url?<img src={sub.url} alt=""/>:st==='done'?<LockKeyhole size={20}/>:st==='drawing'?<Pencil size={20}/>:null}</button>
+    <div className="room-tiles">{members.map(m=>{const sub=board.submissions.find(s=>s.user_id===m.user_id),st=sub?'done':stateOf(m.user_id),canView=canViewDrawing(sub);return <div key={m.user_id}>
+     <button type="button" className={'room-tile'+(st==='not_started'?' empty':'')} disabled={!canView} onClick={canView?()=>viewDoodle(m.user_id):undefined} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' drawing space'+(!canView?' · '+(st==='done'?'Locked':label[st]):'')}>{canView?<img src={sub.url} alt=""/>:st==='done'?<LockKeyhole size={20}/>:st==='drawing'?<Pencil size={20}/>:null}</button>
      <strong>{m.user_id===user.id?'You':m.profile.display_name}</strong><small>{label[st]}</small></div>})}</div>
     {phase==='drawing'?(drawingExpired&&!mySubmission?<p className="room-note">Drawing time ended. Your next prompt opens with the next round.</p>:<Btn className="room-action" onClick={()=>switchTab(board.session?'draw':'prompt')} disabled={!roomReady||!mine||Boolean(mySubmission)}>{mySubmission?'Doodle submitted':board.session?'Continue doodling':'Start doodling'}</Btn>):
      phase==='voting'||phase==='revealed'?<Btn className="room-action" onClick={()=>{setGalleryFromMenu(false);switchTab('galleryround')}}>{phase==='voting'?(board.myVote?'Voting progress':'Vote now'):group.kind==='duo'?'See the doodles':'See results'}</Btn>:null}
@@ -1031,7 +1037,7 @@ function Doodl() {
      <b>{Number(r.chat_points)} pts</b></div>)}
    </div>})()}
   {screen==='doodle'&&group&&(()=>{
-   const sub=selectedDrawing&&board?.submissions.find(s=>s.id===selectedDrawing.id)||selectedDrawing;
+   const sub=accessibleDrawing;
    if(!sub||!board)return <div className="screen"><Btn secondary onClick={()=>switchTab('room')}>Back to chat</Btn></div>;
    const owner=members.find(m=>m.user_id===sub.user_id),mineDoodle=sub.user_id===user.id,social=true;
    const ownerName=mineDoodle?'Your':(owner?.profile?.display_name||'Artist')+'’s';
@@ -1045,8 +1051,8 @@ function Doodl() {
     <div className="doodle-head"><button type="button" className="back-btn" aria-label="Back to chat" onClick={()=>switchTab('room')}><ArrowLeft size={24}/></button>
      <div className="doodle-title"><h1>{ownerName} doodle{pts!=null&&<em className="pts-outline">{pts} pts</em>}</h1><small>Theme: {challengeTitle(board.round.theme_index)}<br/>Part: {part} · Done</small></div>
      </div>
-    <div className="doodle-strip">{ordered.map(m=>{const s=board.submissions.find(x=>x.user_id===m.user_id);return <button type="button" key={m.user_id} className={'doodle-thumb'+(m.user_id===sub.user_id?' selected':'')} disabled={!s} onClick={()=>s&&viewDoodle(m.user_id)} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' doodle'}>
-     <span>{s?.url?<img src={s.url} alt=""/>:null}</span><small>{m.user_id===user.id?'You':m.profile.display_name}</small></button>})}</div>
+    <div className="doodle-strip">{ordered.map(m=>{const s=board.submissions.find(x=>x.user_id===m.user_id),canView=canViewDrawing(s);return <button type="button" key={m.user_id} className={'doodle-thumb'+(m.user_id===sub.user_id?' selected':'')} disabled={!canView} onClick={canView?()=>viewDoodle(m.user_id):undefined} aria-label={(m.user_id===user.id?'Your':m.profile.display_name+'’s')+' doodle'+(!canView?(s?' · Locked':' · Not submitted'):'')}>
+     <span>{canView?<img src={s.url} alt=""/>:s?<LockKeyhole size={20}/>:<Pencil size={20}/>}</span><small>{m.user_id===user.id?'You':m.profile.display_name}</small></button>})}</div>
     <div className="doodle-art">{sub.url?<img src={sub.url} alt={ownerName+' doodle'}/>:<ImageIcon size={38}/>}</div>
     {!social?<p className="room-note">Reactions and comments open once everyone has finished.</p>:<>
     <div className="reaction-row">{quick.map(e=><button type="button" key={e} className={'reaction-pill'+(isMine(e)?' mine':'')} disabled={mineDoodle} onClick={()=>react(e)} aria-pressed={isMine(e)}>{e} {countOf(e)}</button>)}
@@ -1066,8 +1072,8 @@ function Doodl() {
   {phase==='drawing'&&<p className="helper-note"><LockKeyhole size={16}/> Only your drawing is visible until voting opens.</p>}
   {board.submissions.length===0?<EmptyGallery hasChat ready={phase==='drawing'&&roomReady&&!!mine&&!drawingExpired} waiting={phase==='drawing'&&(!roomReady||!mine||drawingExpired)} past={phase==='revealed'} onCreate={()=>switchTab(phase==='drawing'&&roomReady&&mine&&!drawingExpired?'prompt':'home')}/>:
    <div className={'drawing-grid '+(phase==='revealed'?'revealed-grid':'')}>{board.submissions.map(s=><article className="drawing-card" key={s.id}>
-    <button className="drawing-image" onClick={()=>openDrawing(s)}>{s.url?<img src={s.url} alt={'Drawing by '+(people[s.user_id]?.display_name||'Artist')}/>:<ImageIcon size={30}/>}</button>
-    <div className="drawing-person"><Avatar profile={people[s.user_id]} size={31}/><span>{s.user_id===user.id?'You':people[s.user_id]?.display_name||'Artist'}</span>{phase!=='drawing'&&<button aria-label="View comments" onClick={()=>openDrawing(s)}><MessageCircle size={19}/></button>}</div>
+    <button className="drawing-image" disabled={!canViewDrawing(s)} onClick={canViewDrawing(s)?()=>openDrawing(s):undefined}>{canViewDrawing(s)?<img src={s.url} alt={'Drawing by '+(people[s.user_id]?.display_name||'Artist')}/>:<LockKeyhole size={24}/>}</button>
+    <div className="drawing-person"><Avatar profile={people[s.user_id]} size={31}/><span>{s.user_id===user.id?'You':people[s.user_id]?.display_name||'Artist'}</span>{phase!=='drawing'&&canViewDrawing(s)&&<button aria-label="View comments" onClick={()=>openDrawing(s)}><MessageCircle size={19}/></button>}</div>
    </article>)}</div>}
 
   {phase==='revealed'&&board.submissions.length>0&&<section className="gallery-export"><Btn secondary icon={Images} onClick={()=>previewCombined({...board.round,submissions:board.submissions})}>View combined artwork</Btn>
@@ -1090,8 +1096,8 @@ function Doodl() {
   {modal==='switch'&&<Modal title="Your rooms" subtitle="Choose where to draw." onClose={()=>setModal('')}><div className="circle-list">{groups.map(g=><button key={g.id} className={'circle-row '+(g.id===group?.id?'selected':'')} onClick={()=>{setGroupId(g.id);setModal('');setScreen('home')}}><span className="circle-icon"><UsersRound size={22}/></span><span><strong>{g.name}</strong><small>{g.player_count} players</small></span>{g.id===group?.id?<CheckCircle2 size={18}/>:<ChevronRight size={18}/>}</button>)}</div><div className="room-menu-actions"><Btn icon={Plus} onClick={()=>setModal('create')}>Create room</Btn><Btn secondary onClick={()=>setModal('join')}>Join with code</Btn>{group&&<button className="sheet-link" onClick={()=>setModal('members')}>Room details <ChevronRight size={15}/></button>}</div></Modal>}
  {removeTarget&&<Modal title={'Remove '+removeTarget.profile.display_name+'?'} subtitle="They will no longer be able to see this chat." onClose={()=>setRemoveTarget(null)}><div className="remove-confirm"><Btn secondary onClick={()=>setRemoveTarget(null)}>Cancel</Btn><Btn disabled={busy} onClick={confirmRemove}>Remove</Btn></div></Modal>}
  {modal==='members'&&group&&!removeTarget&&<Modal title={group.kind==='duo'?'Chat options':group.name} subtitle={members.length+' of '+group.player_count+' people'} onClose={()=>setModal('')}><div className="list-section-label">CHAT MEMBERS</div><MemberPicker circle={group} members={members} me={user.id} onRemove={setRemoveTarget} onReport={id=>{setReportTarget(id);setModal('report')}}/><button className="danger-link" onClick={exitCircle}><Trash2 size={16}/>{group.owner_id===user.id?'Delete chat':'Leave chat'}</button></Modal>}
- {modal==='drawing'&&selectedDrawing&&<Modal title={people[selectedDrawing.user_id]?.display_name||'Doodle'} subtitle="Submitted artwork" onClose={()=>setModal('')}>
-    <div className="detail-art">{selectedDrawing.url?<img src={selectedDrawing.url} alt="Selected friend's drawing"/>:<ImageIcon size={38}/>}</div>
+ {modal==='drawing'&&accessibleDrawing&&<Modal title={people[selectedDrawing.user_id]?.display_name||'Doodle'} subtitle="Submitted artwork" onClose={()=>setModal('')}>
+    <div className="detail-art"><img src={accessibleDrawing.url} alt="Selected friend's drawing"/></div>
     <div className="detail-caption"><Avatar profile={people[selectedDrawing.user_id]} size={35}/><strong>{people[selectedDrawing.user_id]?.display_name||'Artist'}</strong>
      {selectedDrawing.user_id!==user.id&&<button className="flag-icon" onClick={()=>{setReportTarget(selectedDrawing.id);setModal('report-art')}} aria-label="Report drawing"><Flag size={17}/></button>}
     </div>
