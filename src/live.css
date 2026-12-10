@@ -2227,3 +2227,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .votes-in-body p{margin:0 0 8px;color:var(--muted);font-size:14px}
 .votes-in-avatar{width:28px;height:28px;border-radius:50%;background:#2843AA;font-size:13px}
 .message.votes-in .votes-in-body p{background:transparent;border:0;padding:0;border-radius:0;box-shadow:none;margin:0 0 10px}
+.compact-chat-room .votes-in-card>small{color:#2843aa;font-size:12px;font-weight:650;line-height:1.35;margin:0 0 4px 3px}
+.compact-chat-room .votes-in-body{background:#fff;border:1px solid #e6e9f4}
+.compact-chat-room .votes-in-body strong{color:#2843aa;font-size:17px;font-weight:700;line-height:1.25}
+.compact-chat-room .message.votes-in .votes-in-body p{color:#252b42;font-size:14px;line-height:1.4}
