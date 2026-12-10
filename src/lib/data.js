@@ -276,3 +276,8 @@ export async function postVotesIn(circleId) {
   if(sampleReady()&&isSampleId(circleId))return;
   check(await client().rpc('post_votes_in',{p_circle_id:circleId}));
 }
+
+export async function removeMember(circleId,userId) {
+  if(sampleReady()&&isSampleId(circleId))return qaCall('removeMember',[circleId,userId]);
+  return check(await client().rpc('remove_circle_member',{p_circle_id:circleId,p_user_id:userId}));
+}

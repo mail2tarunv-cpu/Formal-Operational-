@@ -2249,3 +2249,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .paper-viewer-footer{flex-direction:column;gap:12px;align-items:center}
 .paper-viewer-footer .gallery-share{margin:0}
 .gallery-paper-chat .sample-tag{font-size:.72em;line-height:1.2;padding:.2em .55em;border-radius:.4em;margin-left:.5em;vertical-align:baseline}
+.admin-tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;background:#2843AA;color:#fff;font-size:10px;font-weight:700;vertical-align:middle}
+.member-remove{width:35px;height:35px;border:1px solid #c5cbe6;border-radius:9px;display:grid;place-items:center;color:#2843AA;background:#fff;flex:none}
+.remove-confirm{display:flex;gap:10px;padding:8px 0}
+.remove-confirm>*{flex:1}

@@ -84,6 +84,7 @@ export const qa={
  createCircle:(name,count)=>makeCircle(name,[me], 'upcoming',0,false,'group').id,
  joinCircle:()=>{throw Error('Use a friend invite in this test.')},
  leaveCircle:cid=>{delete circles[cid];return true},
+ removeMember:(cid,uid)=>{const c=findCircle(cid);c.people=c.people.filter(p=>p!==uid);return true},
  getMembers:cid=>findCircle(cid).people.map(user_id=>({user_id,joined_at:now(),profile:profiles[user_id]})),
  loadRound:cid=>visible(current(cid)),
  listDrawings:rid=>visible(findBoard(rid)).submissions,

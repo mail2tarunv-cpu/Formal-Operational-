@@ -13,7 +13,7 @@ import { ArrowLeft, ArrowRight, Bell, Check, CheckCircle2, ChevronDown, ChevronR
  Copy, Download, Ellipsis, Eye, Heart, Home, Image as ImageIcon, Images, Info, LockKeyhole,
  LogOut, MessageCircle, Pencil, Plus, Send, Settings, Share2, Shield, SlidersHorizontal,
  Sparkles, Trash2, Trophy, UploadCloud, UserRound, UserRoundPlus, UsersRound, X, Flag, Ban,
- Clock3, CalendarDays, RotateCw, Play, Palette, CheckCheck, Rocket, Waves, Gamepad2, Store, Globe2, BookOpen, FerrisWheel, Flower2, TrainFront, Coffee, Cloud, Landmark
+ Clock3, CalendarDays, UserMinus, RotateCw, Play, Palette, CheckCheck, Rocket, Waves, Gamepad2, Store, Globe2, BookOpen, FerrisWheel, Flower2, TrainFront, Coffee, Cloud, Landmark
 } from 'lucide-react';
 import Canvas from './components/Canvas.jsx';
 import {themeImage,titleCase,formatInvite,normalizeInvite} from './lib/themeArt.js';
@@ -25,7 +25,7 @@ import {
  getMembers,loadRound,getPreviousRound,submitDrawing,castVote,approveSharing,leaderboard,listMessages,sendMessage,
  listComments,postComment,reportContent,blockUser,watchCircle,startDrawingSession,startQuickRound,canExportRound,listRoundHistory,listRoundMonth,getRoundDetails,listRoundVotes,listBlocks,unblockUser,
  myFriendCode,addFriendByCode,listFriends,pendingFriendNotices,markFriendNoticeSeen,watchFriendships,
- listChats,listChatInvites,createChat,respondChatInvite,markChatRead,chatRoundStatus,watchChatInvites,myPoints,pauseDrawingSession,resumeDrawingSession,toggleReaction,listReactions,duoLeaderboard,toggleCommentLike,listCommentLikes,postVotesIn
+ listChats,listChatInvites,createChat,respondChatInvite,markChatRead,chatRoundStatus,watchChatInvites,myPoints,pauseDrawingSession,resumeDrawingSession,toggleReaction,listReactions,duoLeaderboard,toggleCommentLike,listCommentLikes,postVotesIn,removeMember
 } from './lib/data.js';
 
 const ThemeCover=({index,className='',alt=''})=><img className={'theme-cover '+className} src={themeImage(index)} alt={alt} decoding="async"/>;
@@ -608,9 +608,12 @@ function RoundExperience({board,group,theme,me,members,people,blocked,scores,vot
  const approved=board.submissions.filter(s=>board.consents?.some(c=>c.user_id===s.user_id&&c.approved)).length,ownConsent=board.consents?.some(c=>c.user_id===me&&c.approved);
  return <section className="screen round-flow round-blue reveal-complete">{nav(group.name,()=>setResults(true),'Back to results')}<div className="reveal-heading"><h2>Look what<br/>we made!</h2></div><figure className="reveal-artwork"><img src={art} alt={'Combined '+title+' artwork'}/><figcaption>{title}</figcaption></figure>{avatarRow()}<p className="reveal-byline">By {nameList}</p><footer className="round-flow-footer"><section className="reveal-sharing"><h3>Share your doodle</h3><p>Everyone who drew must agree before sharing.</p><p>{approved} of {board.submissions.length} agreed</p>{contributed(board,me)&&<Btn disabled={busy||ownConsent} icon={ownConsent?Check:undefined} onClick={onShare}>{ownConsent?'Permission given':'Agree to share'}</Btn>}<Btn secondary disabled={busy||!canShareRound(board)} onClick={onExport}>Save or share</Btn></section><Btn secondary onClick={()=>setResults(true)}>Back to results</Btn><button type="button" className="round-text-button" onClick={onBack}>Back to chat</button></footer></section>;
 }
-function MemberPicker({circle,members,me,onReport,onBlock}){
- return <div className="member-list">{members.map(member=><div className="member-row" key={member.user_id}>
-  <Avatar profile={member.profile} size={42}/><div className="member-identity"><strong>{member.profile.display_name}{member.user_id===me?' (you)':''}</strong><small>{member.user_id===circle.owner_id?'Host':'Member'}</small></div>
+function MemberPicker({circle,members,me,onReport,onBlock,onRemove}){
+ const isGroup=circle.kind!=='duo',meAdmin=isGroup&&circle.owner_id===me;
+ const ordered=[...members].sort((a,b)=>(b.user_id===circle.owner_id)-(a.user_id===circle.owner_id));
+ return <div className="member-list">{ordered.map(member=><div className="member-row" key={member.user_id}>
+  <Avatar profile={member.profile} size={42}/><div className="member-identity"><strong>{member.profile.display_name}{member.user_id===me?' (you)':''}{isGroup&&member.user_id===circle.owner_id&&<span className="admin-tag">Admin</span>}</strong><small>{member.user_id===circle.owner_id?(isGroup?'Created this chat':'Host'):'Member'}</small></div>
+  {meAdmin&&member.user_id!==me&&<button type="button" className="member-remove" onClick={()=>onRemove(member)} aria-label={'Remove '+member.profile.display_name}><UserMinus size={16}/></button>}
   {member.user_id!==me&&<button className="member-report" onClick={()=>onReport(member.user_id)} aria-label={'Report '+member.profile.display_name}><Flag size={16}/></button>}
  </div>)}</div>;
 }
@@ -708,7 +711,7 @@ function Doodl() {
 
  const openNewChat=id=>{if(isSampleId(id)){const sample=chats.find(c=>c.sample&&c.kind==='duo'&&c.other_user_id===id);if(sample){setGroupId(sample.circle_id);setScreen('room')}else alert('This is a sample friend. Add a real friend to create a group.');return}setNewChatReturn(screen==='profile'?'profile':screen==='addfriend'?(friendReturn==='newchat'?newChatReturn:friendReturn):'home');if(friendNotices.some(n=>n.friend_id===id))markFriendNoticeSeen(id).catch(()=>{});setChatWith(id||'');setFriendNotices(l=>l.filter(n=>n.friend_id!==id));setScreen('newchat')};
  const dismissFriendNotice=async()=>{const n=friendNotices[0];if(n){try{await markFriendNoticeSeen(n.friend_id)}catch{}}setFriendNotices(l=>l.slice(1));setScreen('home')};
- const[duoRows,setDuoRows]=useState([]),[commentLikes,setCommentLikes]=useState({}),[reacts,setReacts]=useState([]),[morePicker,setMorePicker]=useState(false),[myPts,setMyPts]=useState(0),[chats,setChats]=useState([]),[invites,setInvites]=useState([]),[chatsLoaded,setChatsLoaded]=useState(false),[respondBusy,setRespondBusy]=useState(false),[status,setStatus]=useState([]);
+ const[duoRows,setDuoRows]=useState([]),[removeTarget,setRemoveTarget]=useState(null),[commentLikes,setCommentLikes]=useState({}),[reacts,setReacts]=useState([]),[morePicker,setMorePicker]=useState(false),[myPts,setMyPts]=useState(0),[chats,setChats]=useState([]),[invites,setInvites]=useState([]),[chatsLoaded,setChatsLoaded]=useState(false),[respondBusy,setRespondBusy]=useState(false),[status,setStatus]=useState([]);
   const activeDrawingRef=useRef(null);
  const group=groups.find(g=>g.id===groupId)||null;
  const board=loadedBoard?.round?.circle_id===groupId?loadedBoard:null;
@@ -957,6 +960,7 @@ function Doodl() {
   try{await blockUser(user.id,userId);setBlocked(old=>[...old,userId]);await refreshGroup(true);setModal('');alert('Person blocked.')}
   catch(e){handleError(e)}
  };
+ const confirmRemove=async()=>{const t=removeTarget;if(!t||!group)return;setBusy(true);try{await removeMember(group.id,t.user_id);setRemoveTarget(null);await refreshGroup(true)}catch(e){handleError(e)}finally{setBusy(false)}};
  const exitCircle=async()=>{
   if(!window.confirm(group?.owner_id===user.id?'Delete this chat and its artwork for everyone?':'Leave this chat? Your permission to share its artwork will be withdrawn.'))return;
   try{await leaveCircle(group.id,group.owner_id===user.id);setModal('');setScreen('home');await loadChats();alert(group.owner_id===user.id?'Chat deleted.':'You left the chat.')}
@@ -1084,7 +1088,8 @@ function Doodl() {
   {modal==='created'&&group&&<Modal title="Invite your friends" subtitle="Share a link or room code." onClose={()=>setModal('')}><h3>{group.name}</h3><RoomSlots members={members} count={group.player_count}/><div className="field-label">PRIVATE INVITE CODE</div><div className="created-code" role="status">{formatInvite(group.invite_code)}</div><button className="copy-invite" onClick={copyCode}><Copy size={16}/> Copy code</button><p className="sheet-help">{group.player_count===1?'Start your drawing whenever the round opens.':'Send the code or link to friends. They can join without signing in.'}</p>{group.player_count>1&&<Btn icon={Share2} onClick={shareCode}>Share invite code</Btn>}<Btn secondary onClick={()=>{setModal('');setScreen('home')}}>Open room <ArrowRight size={16}/></Btn></Modal>}
    {modal==='join'&&<Modal title="Join a room" subtitle="Enter the invitation code from your friend." onClose={()=>setModal('')}><label className="field-label" htmlFor="invite">INVITATION CODE</label><input className="field-input invite-code-input" id="invite" value={joinCode} onChange={e=>setJoinCode(normalizeInvite(e.target.value))} maxLength={23} placeholder="ENTER CODE" autoCapitalize="characters"/><Btn icon={ArrowRight} disabled={busy||joinCode.trim().length!==16} onClick={join}>Join room</Btn></Modal>}
   {modal==='switch'&&<Modal title="Your rooms" subtitle="Choose where to draw." onClose={()=>setModal('')}><div className="circle-list">{groups.map(g=><button key={g.id} className={'circle-row '+(g.id===group?.id?'selected':'')} onClick={()=>{setGroupId(g.id);setModal('');setScreen('home')}}><span className="circle-icon"><UsersRound size={22}/></span><span><strong>{g.name}</strong><small>{g.player_count} players</small></span>{g.id===group?.id?<CheckCircle2 size={18}/>:<ChevronRight size={18}/>}</button>)}</div><div className="room-menu-actions"><Btn icon={Plus} onClick={()=>setModal('create')}>Create room</Btn><Btn secondary onClick={()=>setModal('join')}>Join with code</Btn>{group&&<button className="sheet-link" onClick={()=>setModal('members')}>Room details <ChevronRight size={15}/></button>}</div></Modal>}
- {modal==='members'&&group&&<Modal title={group.kind==='duo'?'Chat options':group.name} subtitle={members.length+' of '+group.player_count+' people'} onClose={()=>setModal('')}><div className="list-section-label">PLAYERS</div><MemberPicker circle={group} members={members} me={user.id} onReport={id=>{setReportTarget(id);setModal('report')}}/><button className="danger-link" onClick={exitCircle}><Trash2 size={16}/>{group.owner_id===user.id?'Delete chat':'Leave chat'}</button></Modal>}
+ {removeTarget&&<Modal title={'Remove '+removeTarget.profile.display_name+'?'} subtitle="They will no longer be able to see this chat." onClose={()=>setRemoveTarget(null)}><div className="remove-confirm"><Btn secondary onClick={()=>setRemoveTarget(null)}>Cancel</Btn><Btn disabled={busy} onClick={confirmRemove}>Remove</Btn></div></Modal>}
+ {modal==='members'&&group&&<Modal title={group.kind==='duo'?'Chat options':group.name} subtitle={members.length+' of '+group.player_count+' people'} onClose={()=>setModal('')}><div className="list-section-label">{group.kind==='duo'?'PLAYERS':'CHAT MEMBERS'}</div><MemberPicker circle={group} members={members} me={user.id} onRemove={setRemoveTarget} onReport={id=>{setReportTarget(id);setModal('report')}}/><button className="danger-link" onClick={exitCircle}><Trash2 size={16}/>{group.owner_id===user.id?'Delete chat':'Leave chat'}</button></Modal>}
  {modal==='drawing'&&selectedDrawing&&<Modal title={people[selectedDrawing.user_id]?.display_name||'Doodle'} subtitle="Submitted artwork" onClose={()=>setModal('')}>
     <div className="detail-art">{selectedDrawing.url?<img src={selectedDrawing.url} alt="Selected friend's drawing"/>:<ImageIcon size={38}/>}</div>
     <div className="detail-caption"><Avatar profile={people[selectedDrawing.user_id]} size={35}/><strong>{people[selectedDrawing.user_id]?.display_name||'Artist'}</strong>

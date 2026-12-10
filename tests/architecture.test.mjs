@@ -175,3 +175,9 @@ test('gallery shows Save or share only when everyone agreed, else the permission
  const app=read('src/App.jsx');
  assert.ok(app.includes('everyoneAgreed')&&app.includes('Save or share')&&app.includes('did not give share permissions'));
 });
+test('group admin is listed first, tagged, and is the only one who can remove people',()=>{
+ const m=read('supabase/migrations/20261210040000_doodl_admin_remove_member.sql');
+ for(const s of ['remove_circle_member','owner_id is distinct from auth.uid()',"c.kind <> 'group'"])assert.ok(m.includes(s),s);
+ const app=read('src/App.jsx');
+ assert.ok(app.includes('CHAT MEMBERS')&&app.includes('admin-tag')&&app.includes('meAdmin'));
+});
