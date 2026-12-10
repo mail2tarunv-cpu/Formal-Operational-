@@ -2235,3 +2235,5 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .round-points-note{margin:-4px 0 10px}
 .round-scoreboard .score-list-heading:has(+ .round-points-note){margin-bottom:2px}
 .round-scoreboard .round-points-note{margin:0 0 12px}
+.activity-row strong .sample-tag,.activity-row p .sample-tag{display:inline-block;margin-left:8px;vertical-align:middle}
+.gallery-paper-chat .sample-tag{margin-left:6px;vertical-align:middle}

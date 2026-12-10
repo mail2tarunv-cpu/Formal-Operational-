@@ -230,7 +230,7 @@ function ChatMonth({group,today,onBack,blocked=[]}){
 
 // Paper sheets share one layout at thumbnail and reader sizes.
 function GalleryPaper({round,detail,dateLabel}){
- return <div className="gallery-paper-content"><div className="gallery-paper-meta"><span>{dateLabel(round.day)}</span><strong>{(THEMES[round.theme_index]?.label||'Shared doodle')}</strong></div><div className="gallery-paper-art"><MonthArtwork round={detail}/></div><span className="gallery-paper-chat">{chatTitle(round.chat)}</span></div>
+ return <div className="gallery-paper-content"><div className="gallery-paper-meta"><span>{dateLabel(round.day)}</span><strong>{(THEMES[round.theme_index]?.label||'Shared doodle')}</strong></div><div className="gallery-paper-art"><MonthArtwork round={detail}/></div><span className="gallery-paper-chat">{chatTitle(round.chat)}{sampleTag(round.chat)}</span></div>
 }
 function PaperGalleryViewer({items,details,selected,onSelect,onClose,onChat,dateLabel,origin,findTile}){
  const frame=useRef(null),sheet=useRef(null),drag=useRef(null),transition=useRef(null),closeRef=useRef(false),timer=useRef(null),focusRef=useRef(null),latest=useRef(null),wheelTime=useRef(0);
@@ -314,7 +314,8 @@ function NewPlayerHome({onNewChat,onJoin,onNotice,onActivity,onRanks,activityCou
  </div>;
 }
 const clock=iso=>{if(!iso)return '';const d=new Date(iso);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString([],{month:'short',day:'numeric'})};
-const chatTitle=c=>(c.kind==='duo'?(c.other_name||c.name):c.name)+(c.sample?' · Sample':'');
+const chatTitle=c=>(c.kind==='duo'?(c.other_name||c.name):c.name);
+const sampleTag=c=>c?.sample?<span className="sample-tag">Sample</span>:null;
 const needsDrawing=c=>c.phase==='drawing'&&c.has_part&&!c.has_drawn&&c.member_count>1;
 const needsVote=c=>c.phase==='voting'&&!c.has_voted&&c.player_count>=3&&c.member_count>1;
 function chatBadge(c){
@@ -391,8 +392,8 @@ function ActivityScreen({chats,invites,busy,onBack,onOpen,onRespond,onMark,onCha
  return <div className="screen supplemental-screen activity-screen"><div className="room-head"><button className="back-btn" aria-label="Back" onClick={onBack}><ChevronRight className="nav-back-chevron" size={24}/></button><h1>Activity</h1>{(unread.length>0||events.some(n=>!n.read_at)||legacyFriends.length>0)&&<button className="activity-mark" onClick={onMark}>Mark all read</button>}</div>
  <div className="activity-tabs" role="group" aria-label="Activity categories">{tabs.map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}{categories[id]>0&&<span>{categories[id]>99?'99+':categories[id]}</span>}</button>)}</div>
  {tab==='updates'&&invites.length>0&&<><small className="activity-label">INVITES</small>{invites.map(i=><div className="activity-row unread" key={i.circle_id}><Avatar profile={{display_name:i.inviter_name}}/><div><strong>{i.inviter_name} invited you</strong><p>{i.name}{i.sample?' · Sample':''}</p><div className="invite-actions"><button disabled={busy} className="decline" onClick={()=>onRespond(i,false)}>Decline</button><button disabled={busy} className="accept" onClick={()=>onRespond(i,true)}>Accept</button></div></div></div>)}</>}
- {tab==='chats'&&unread.length>0&&<><small className="activity-label">UNREAD CHATS</small>{unread.map(c=><button className="activity-row unread" key={c.circle_id} onClick={()=>onOpen(c)}><Avatar profile={{display_name:chatTitle(c)}}/><div><strong>{chatTitle(c)}</strong><p>{c.last_body||'New activity'} · {clock(c.last_at)}</p></div><i/></button>)}</>}
- {tab==='doodles'&&ready.length>0&&<><small className="activity-label">YOUR TURNS</small>{ready.map(c=><button className="activity-row" key={c.circle_id} onClick={()=>onOpen(c)}><span className="activity-symbol">{needsVote(c)?<Heart size={20}/>:<Pencil size={20}/>}</span><div><strong>{needsVote(c)?'Time to vote':'Time to draw'}</strong><p>{chatTitle(c)}</p></div><ChevronRight size={17}/></button>)}</>}
+ {tab==='chats'&&unread.length>0&&<><small className="activity-label">UNREAD CHATS</small>{unread.map(c=><button className="activity-row unread" key={c.circle_id} onClick={()=>onOpen(c)}><Avatar profile={{display_name:chatTitle(c)}}/><div><strong>{chatTitle(c)}{sampleTag(c)}</strong><p>{c.last_body||'New activity'} · {clock(c.last_at)}</p></div><i/></button>)}</>}
+ {tab==='doodles'&&ready.length>0&&<><small className="activity-label">YOUR TURNS</small>{ready.map(c=><button className="activity-row" key={c.circle_id} onClick={()=>onOpen(c)}><span className="activity-symbol">{needsVote(c)?<Heart size={20}/>:<Pencil size={20}/>}</span><div><strong>{needsVote(c)?'Time to vote':'Time to draw'}</strong><p>{chatTitle(c)}{sampleTag(c)}</p></div><ChevronRight size={17}/></button>)}</>}
  {tab==='updates'&&legacyFriends.length>0&&<><small className="activity-label">NEW FRIENDS</small>{legacyFriends.map(f=><button type="button" className="activity-row unread" key={f.friend_id} onClick={()=>onFriend(f)}><Avatar profile={{display_name:f.display_name}}/><div><strong>{f.display_name} added you</strong><p>Start a chat</p></div><i/></button>)}</>}
  {selectedEvents.length>0&&<>{selectedEvents.map(n=>{const label=notificationLabel(n,chats,friends,invites);const Icon=n.kind==='friend'?UserRoundPlus:n.kind==='message'||n.kind==='comment'?MessageCircle:n.kind==='reveal'?Images:n.kind==='reaction'||n.kind==='vote'?Heart:Pencil;return <button type="button" key={n.id} className={'activity-row '+(!n.read_at?'unread':'')} onClick={()=>onEvent(n)}><span className="activity-symbol"><Icon size={20}/></span><div><strong>{label.title}</strong><p>{label.subtitle} · {clock(n.created_at)}</p></div>{!n.read_at&&<i/>}</button>})}</>}
  {activityError&&<button className="sheet-link" onClick={onRetry}>Could not sync activity. Try again.</button>}
