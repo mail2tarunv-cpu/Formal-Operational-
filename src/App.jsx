@@ -157,7 +157,7 @@ function NotebookTutorial({onFinish,profile,onSave}){
  </div><footer className="tutorial-controls"><button className="tutorial-arrow" onClick={()=>move(-1)} disabled={page===0||opening||!!turn||busy||closing} aria-label="Previous page"><ArrowLeft size={22}/></button><div className="tutorial-dots" aria-label={'Page '+(page+1)+' of 4'}>{tutorialPages.map((_,i)=><span key={i} className={i===page?'active':''}/>)}</div><button className="tutorial-arrow" disabled={opening||!!turn||busy||closing||(page===3&&name.trim().length<2)} onClick={next} aria-label={page===3?'Finish tutorial':'Next page'}>{page===3?<Check size={23}/>:<ArrowRight size={22}/>}</button></footer>
  </main>
 }
-function IllustratedMenu({onNavigate,profile,chats=[],loaded=true,invites=[],activityCount,onActivity,onLeaderboard}){
+function IllustratedMenu({points=0,onNavigate,profile,chats=[],loaded=true,invites=[],activityCount,onActivity,onLeaderboard}){
  const now=new Date(),date=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const first=profile?.display_name&&!isGuestName(profile.display_name)?profile.display_name.trim().split(/\s+/)[0]:'Artist';
  const draws=chats.filter(needsDrawing).length,votes=chats.filter(needsVote).length;
@@ -167,7 +167,7 @@ function IllustratedMenu({onNavigate,profile,chats=[],loaded=true,invites=[],act
  const summary=!loaded?'Checking for updates…':activityParts.length?activityParts.join(' · '):count?count+' new update'+(count===1?'':'s'):chats.length?'You’re all caught up.':'No activity yet.';
  return <div className="editorial-menu personal-home">
  <header className="personal-home-header"><svg viewBox="0 0 451 244" className="personal-wordmark" role="img" aria-label="Doodl Connect"><defs><filter id="home-white-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1.19 0 0 0 1.19"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><image href={brandLogo} width="451" height="244" filter="url(#home-white-ink)"/></svg><div className="home-header-actions"><button type="button" className="home-activity-button" onClick={onLeaderboard} aria-label="Leaderboard"><Trophy size={22} strokeWidth={1.8}/></button><button type="button" className="home-activity-button" onClick={onActivity} aria-label={count?'Activity, '+count+' updates':'Activity'}><Bell size={23} strokeWidth={1.8}/>{count>0&&<span className="home-activity-count" aria-hidden="true">{count>9?'9+':count}</span>}</button></div></header>
- <section className="personal-greeting"><time>{date}</time><h1>Hey, {first}!</h1><p>Everything starts with a doodle.</p></section><button type="button" className="home-activity-summary" onClick={onActivity} aria-label="View activity"><span className="home-activity-indicator" data-pending={count>0} aria-hidden="true"/><span aria-live="polite">{summary}</span><ChevronRight size={16} aria-hidden="true"/></button>
+ <section className="personal-greeting"><time>{date}</time><h1>Hey, <span className="greeting-avatar" aria-hidden="true"><IllustratedAvatar name={profile?.display_name}/></span><span className="greeting-name">{first}</span><em className="pts-outline">{Number(points)||0} pts</em></h1><p>Everything starts with a doodle.</p></section><button type="button" className="home-activity-summary" onClick={onActivity} aria-label="View activity"><span className="home-activity-indicator" data-pending={count>0} aria-hidden="true"/><span aria-live="polite">{summary}</span><ChevronRight size={16} aria-hidden="true"/></button>
  <nav aria-label="Main navigation">{['Chats','Gallery','Profile','Settings'].map(name=><button key={name} onClick={()=>onNavigate(name)}>{name}<ChevronRight size={20} aria-hidden="true"/></button>)}</nav><img src={drawingArtist} alt="" className="menu-artist"/>
  </div>
 }
@@ -960,7 +960,7 @@ function Doodl() {
  return <div className="live-app">
   
   <main ref={scrollRegion} className="live-scroll" data-screen={screen}>
-   {screen==='menu'&&<IllustratedMenu onNavigate={navigateMenu} profile={profile} chats={chats} loaded={chatsLoaded} invites={invites} activityCount={activityCount} onActivity={()=>{setActivityReturn('menu');switchTab('activity')}} onLeaderboard={()=>{setLeaderboardReturn('menu');loadFriends();switchTab('friendsrank')}}/>}
+   {screen==='menu'&&<IllustratedMenu points={myPts} onNavigate={navigateMenu} profile={profile} chats={chats} loaded={chatsLoaded} invites={invites} activityCount={activityCount} onActivity={()=>{setActivityReturn('menu');switchTab('activity')}} onLeaderboard={()=>{setLeaderboardReturn('menu');loadFriends();switchTab('friendsrank')}}/>}
    {['home'].includes(screen)&&(!chatsLoaded||(!chats.length&&!invites.length))&&<div className="menu-back-wrap"><button className="back-btn" aria-label="Back to main menu" onClick={()=>switchTab('menu')}><ArrowLeft size={22}/></button></div>}
    {error&&<div className="inline-error" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
    {screen==='newchat'&&<NewChat key={chatWith} friends={friends.filter(f=>!f.sample)} startWith={chatWith} onBack={()=>switchTab(newChatReturn)} onAddFriend={()=>{setFriendReturn('newchat');switchTab('addfriend')}} busy={busy} onStart={startChat}/>}
