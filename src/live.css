@@ -2253,7 +2253,3 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .member-remove{width:35px;height:35px;border:1px solid #c5cbe6;border-radius:9px;display:grid;place-items:center;color:#2843AA;background:#fff;flex:none}
 .remove-confirm{display:flex;gap:10px;padding:8px 0}
 .remove-confirm>*{flex:1}
-
-/* Locked and unfinished drawings are status indicators, not navigation targets. */
-.doodle-thumb:disabled>span{display:grid;place-items:center;color:var(--muted)}
-.room-tile:disabled,.doodle-thumb:disabled,.drawing-image:disabled{cursor:default}

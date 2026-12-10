@@ -1,6 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {supabase,check} from './client.js';
-import {createRefreshQueue} from './refreshQueue.js';
 
 export function notificationLabel(n,chats=[],friends=[],invites=[]){
  const chat=chats.find(c=>c.circle_id===n.circle_id);
@@ -18,22 +17,16 @@ export function useActivity({userId,screen,groupId,ready,modal,refresh}){
  const [events,setEvents]=useState([]),[loaded,setLoaded]=useState(false),[error,setError]=useState(false),[banner,setBanner]=useState(null);
  const seen=useRef(new Set()),pending=useRef([]),initialized=useRef(false),timer=useRef(null),refreshRef=useRef(refresh),loadRef=useRef(null),seq=useRef(0),account=useRef(userId);
  refreshRef.current=refresh;account.current=userId;
- const queue=useRef(null);if(!queue.current)queue.current=createRefreshQueue();
- const lastSync=useRef({account:null,time:0});
  const load=useCallback(async(sync=false)=>{
   if(!userId)return;
-  return queue.current.run('activity:'+userId,async()=>{
   const request=++seq.current;
   try{
-   if(sync&&(lastSync.current.account!==userId||Date.now()-lastSync.current.time>=30000)){
-    lastSync.current={account:userId,time:Date.now()};await supabase.rpc('sync_doodl_round_notices').then(check).catch(()=>{});
-   }
+   if(sync)await supabase.rpc('sync_doodl_round_notices').then(check).catch(()=>{});
    const rows=check(await supabase.from('doodl_notifications').select('*').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(150));
    if(account.current!==userId||request!==seq.current)return;
    if(initialized.current){for(const row of [...rows].reverse())if(!seen.current.has(row.id)&&!row.read_at){if(row.kind==='message')pending.current=pending.current.filter(n=>n.kind!=='message'||n.circle_id!==row.circle_id);pending.current.push(row)}}
    rows.forEach(row=>seen.current.add(row.id));initialized.current=true;setEvents(rows);setLoaded(true);setError(false);
   }catch{if(account.current===userId&&request===seq.current){setError(true);setLoaded(true)}}
-  },true);
  },[userId]);
  loadRef.current=load;
  const mark=useCallback(async(ids)=>{
@@ -48,10 +41,8 @@ export function useActivity({userId,screen,groupId,ready,modal,refresh}){
   let active=true,debounce;const update=(payload)=>{clearTimeout(debounce);debounce=setTimeout(()=>{if(active){loadRef.current?.();if(payload?.eventType==='INSERT')refreshRef.current?.()}},120)};
   const channel=supabase.channel('activity:'+userId+':'+crypto.randomUUID()).on('postgres_changes',{event:'*',schema:'public',table:'doodl_notifications',filter:'recipient_id=eq.'+userId},update).subscribe(status=>{if(status==='SUBSCRIBED')loadRef.current?.(true)});
   loadRef.current?.(true);
-  let reconciling=false,lastReconcile=0;
-  const reconcile=async()=>{if(!active||document.hidden||reconciling||Date.now()-lastReconcile<5000)return;
-   reconciling=true;lastReconcile=Date.now();try{await refreshRef.current?.();if(active)await loadRef.current?.(true)}finally{reconciling=false}};
-  const interval=setInterval(reconcile,30000);const resume=()=>{if(!document.hidden)reconcile()};document.addEventListener('visibilitychange',resume);window.addEventListener('focus',resume);
+  const reconcile=async()=>{if(!document.hidden){await refreshRef.current?.();if(active)loadRef.current?.(true)}};
+  const interval=setInterval(reconcile,15000);const resume=()=>{if(!document.hidden)reconcile()};document.addEventListener('visibilitychange',resume);window.addEventListener('focus',resume);
   return()=>{active=false;seq.current++;clearTimeout(debounce);clearTimeout(timer.current);clearInterval(interval);document.removeEventListener('visibilitychange',resume);window.removeEventListener('focus',resume);supabase.removeChannel(channel)}
  },[userId]);
  const dismiss=useCallback(()=>{clearTimeout(timer.current);setBanner(null)},[]);
