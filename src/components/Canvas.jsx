@@ -156,8 +156,8 @@ export default function Canvas({roundId,userId,prompt,theme,existing,session,onS
   </div>
  {ask&&<div className="draw-confirm-overlay" role="presentation" onClick={()=>setAsk('')}><div className="draw-confirm" role="alertdialog" aria-modal="true" aria-labelledby="draw-confirm-title" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape')setAsk('')}}>
   <h2 id="draw-confirm-title">{ask==='clear'?'Clear your canvas?':'Submit your doodle?'}</h2>
-  <p>{ask==='clear'?'This removes everything you have drawn so far.':'You can’t change it after you submit.'}</p>
-  <div className="draw-confirm-actions"><button type="button" autoFocus onClick={()=>setAsk('')}>{ask==='clear'?'Keep drawing':'Not yet'}</button><button type="button" className="primary" onClick={()=>{const kind=ask;setAsk('');if(kind==='clear')commit({strokes:[],redo:state.strokes.slice().reverse()});else submit()}}>{ask==='clear'?'Clear canvas':'Submit doodle'}</button></div>
+  <p>{ask==='clear'?'This removes everything you have drawn so far. Once you clear it, you can’t get it back.':'You can’t change it after you submit.'}</p>
+  <div className="draw-confirm-actions"><button type="button" autoFocus onClick={()=>setAsk('')}>{ask==='clear'?'Keep drawing':'Not yet'}</button><button type="button" className="primary" onClick={()=>{const kind=ask;setAsk('');if(kind==='clear')commit({strokes:[],redo:[]});else submit()}}>{ask==='clear'?'Clear canvas':'Submit doodle'}</button></div>
  </div></div>}
  </section>;
 }
