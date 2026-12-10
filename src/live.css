@@ -2171,3 +2171,4 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .doodl-large-text .notebook-text p{font-size:16px!important;line-height:1.5}
 .doodl-large-text .notebook-text{overflow-y:auto}
 @media(max-height:580px){.notebook-text{padding:14px 12px 24px}}
+.notebook-vote-note{white-space:pre-line}
