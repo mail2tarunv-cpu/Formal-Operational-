@@ -106,7 +106,7 @@ function AppLoad(){return <main className="live-app app-load" aria-label="Doodl 
  </div>
 </main>}
 const tutorialPages=[
- {title:'Make it yours',body:'Pick a name and a character your friends will recognize.',note:'01 / Your profile'},
+ {title:'Make it yours',body:'Enter your name and choose your avatar.',note:'01 / Your profile'},
  {title:'Draw together',body:'Draw your part of the theme in 10 minutes. At the end, see what everyone made.',note:'02 / How to draw'},
  {title:'Add a friend',body:'Add friends using their invite code in Chats or your profile.',note:'03 / Friends'},
  {title:'New doodles',body:'Each chat gets a new theme every day. Turn on reminders anytime in Settings.',note:'04 / Notifications'}
