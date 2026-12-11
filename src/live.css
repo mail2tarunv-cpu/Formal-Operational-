@@ -2253,3 +2253,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .member-remove{width:35px;height:35px;border:1px solid #c5cbe6;border-radius:9px;display:grid;place-items:center;color:#2843AA;background:#fff;flex:none}
 .remove-confirm{display:flex;gap:10px;padding:8px 0}
 .remove-confirm>*{flex:1}
+
+/* A centered view affordance on other players' visible artwork only. */
+.pinned-challenge-detail .room-tile{position:relative}
+.room-tile-view{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.room-tile-view svg{box-sizing:content-box;padding:8px;border-radius:50%;background:#2843AA;color:#fff;box-shadow:0 2px 6px #00000024;display:block}
